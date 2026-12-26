@@ -35,6 +35,8 @@ import Testing
     @Test func treatsLimitsBelowOneAsOne() async throws {
         let clock = ContinuousClock()
         let elapsed = try await clock.measure {
+            // Stockfish itself takes a depth of 0 for no limit.
+            _ = try await Self.engine.search(fen: longSearch, depth: 0, milliseconds: 10_000)
             _ = try await Self.engine.search(fen: longSearch, depth: .min, milliseconds: .max)
             _ = try await Self.engine.search(fen: longSearch, depth: .max, milliseconds: 0)
         }

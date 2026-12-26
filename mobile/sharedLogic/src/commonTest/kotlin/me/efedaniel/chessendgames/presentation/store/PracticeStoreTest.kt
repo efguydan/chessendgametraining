@@ -336,6 +336,110 @@ class PracticeStoreTest {
     }
 
     @Test
+    fun stoppingAnAutomaticSolveKeepsItStopped() = runTest {
+        val solving = PracticeSettings(useTablebase = false, trivialPositions = TrivialPositions.SOLVE)
+        val harness = harness(
+            ALMOST_TRIVIAL, 1 to "h8h7", 2 to "f6f7", 3 to "h7h8", 4 to "g2g7",
+            pace = 450.milliseconds, settings = solving,
+        )
+        harness.store.onAction(PracticeUiAction.Play(Move.of("g1g2")!!))
+        assertEquals(PracticeActivity.SOLVING, harness.state.activity)
+        // The opponent still replies, but then it is the player's turn.
+        harness.act(PracticeUiAction.Stop)
+        assertEquals(listOf("Qxg2", "Kh7"), harness.sans)
+        harness.play("g2g1")
+        assertEquals(4, harness.sans.size)
+        assertNull(harness.state.outcome)
+        assertTrue(harness.results.isEmpty())
+
+        // A restart is a new attempt.
+        harness.act(PracticeUiAction.Restart)
+        harness.play("g1g2")
+        assertEquals(GameEnd.CHECKMATE, harness.state.outcome?.end)
+    }
+
+    @Test
+    fun stoppingAnAcceptedSolveKeepsItStopped() = runTest {
+        val harness = harness(ALMOST_TRIVIAL, 1 to "h8h7", 3 to "h7h8", 4 to "g1g7", pace = 450.milliseconds)
+        harness.play("g1g2")
+        harness.store.onAction(PracticeUiAction.AnswerTrivialSolve(isAccepted = true))
+        harness.act(PracticeUiAction.Stop)
+        harness.settings.setPractice(PracticeSettings(useTablebase = false, trivialPositions = TrivialPositions.SOLVE))
+        harness.play("g2g1")
+        assertEquals(4, harness.sans.size)
+    }
+
+    @Test
+    fun stoppingAHintDoesNotMakeTheOpponentMove() = runTest {
+        val engine = FakePlatformEngine()
+        val harness = Harness(this, MATE_IN_TWO, PlatformChessEngine(engine))
+        harness.act(PracticeUiAction.SetManual(true))
+        harness.play("f6f7")
+        harness.act(PracticeUiAction.StepBack)
+        harness.act(PracticeUiAction.StepForward)
+        harness.store.onAction(PracticeUiAction.SetManual(false))
+        runCurrent()
+        engine.searches.single().completion.failed()
+        harness.settle()
+        assertTrue(harness.state.canRequestReply)
+
+        harness.store.onAction(PracticeUiAction.RequestHint)
+        runCurrent()
+        assertEquals(PracticeActivity.FINDING_HINT, harness.state.activity)
+        harness.act(PracticeUiAction.Stop)
+        assertEquals(2, engine.searches.size)
+        assertTrue(harness.state.canRequestReply)
+    }
+
+    @Test
+    fun helpCountsOnlyOnceItArrives() = runTest {
+        val replies = arrayOf(0 to "f6f7", 1 to "h8h7", 2 to "g1h1")
+        val harness = harness(MATE_IN_TWO, *replies, pace = 450.milliseconds)
+        for (action in listOf(PracticeUiAction.RequestHint, PracticeUiAction.Solve)) {
+            harness.store.onAction(action)
+            harness.act(PracticeUiAction.Stop)
+            assertFalse(harness.state.isAssisted, "$action was stopped in time")
+        }
+        harness.play("f6f7", "g1h1")
+        assertEquals(listOf<Attempt>(Attempt.Solved(halfMoves = 3)), harness.results)
+
+        harness.act(PracticeUiAction.Restart)
+        harness.act(PracticeUiAction.Solve)
+        assertEquals(true, harness.state.outcome?.isAssisted)
+        assertEquals(1, harness.results.size)
+    }
+
+    @Test
+    fun failedHelpDoesNotCount() = runTest {
+        val harness = harness(MATE_IN_TWO)
+        harness.act(PracticeUiAction.RequestHint)
+        harness.act(PracticeUiAction.Solve)
+        assertEquals(2, harness.notices.count { it == PracticeNotice.EngineFailed })
+        assertFalse(harness.state.isAssisted)
+    }
+
+    @Test
+    fun outcomeGoesAwayWhenPlayGoesOn() = runTest {
+        fun repeated(): Harness {
+            val harness = harness("8/3k4/8/8/8/8/2K5/2Q5 w - - 0 1", 8 to "c1d1", 9 to "d7e7")
+            harness.act(PracticeUiAction.SetManual(true))
+            harness.play("c1d1", "d7e7", "d1c1", "e7d7", "c1d1", "d7e7", "d1c1", "e7d7")
+            assertEquals(GameEnd.THREEFOLD_REPETITION, harness.state.outcome?.end)
+            harness.settings.setPractice(PracticeSettings(useTablebase = false, countsRepetition = false))
+            runCurrent()
+            return harness
+        }
+
+        val played = repeated()
+        played.play("c1e3")
+        assertNull(played.state.outcome)
+
+        val hinted = repeated()
+        hinted.store.onAction(PracticeUiAction.RequestHint)
+        assertNull(hinted.state.outcome)
+    }
+
+    @Test
     fun opponentCanBeAskedToMoveAfterSteppingBack() = runTest {
         val harness = harness(MATE_IN_TWO, 1 to "h8h7")
         assertFalse(harness.state.canRequestReply, "it is the player's turn")

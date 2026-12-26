@@ -28,6 +28,7 @@ typedef struct {
 } sf_result;
 
 /// Creates an engine using the network file in `directory`. Returns NULL if it is missing or damaged.
+/// Never create two at the same time: Stockfish sets up shared tables without locking. The app needs only one.
 sf_engine* sf_create(const char* directory);
 void       sf_destroy(sf_engine* engine);
 

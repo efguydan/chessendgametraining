@@ -23,7 +23,8 @@ di/                   AppGraph, bindings, dispatchers; createIosAppGraph in iosM
 
 - If the tablebase knows the distance to mate for every winning move, its first move is best.
 - If one move keeps the result, that is the move.
-- If several do, the engine picks among them. Should it pick a move that spoils the result, the shortest known one is played instead.
+- If several do, the engine picks among them. Should it pick a move that spoils the result, the shortest known win is played instead, or the tablebase's first draw.
+- A win that the fifty-move rule prevents counts as a draw, for the position and for every move.
 - If the tablebase cannot be reached, the engine answers and the advice says so.
 
 `LichessTablebase` sends one request at a time for the whole app. After a "too many requests" answer it stays silent for a minute, during which the engine answers and nothing counts as a failure.
@@ -39,7 +40,8 @@ di/                   AppGraph, bindings, dispatchers; createIosAppGraph in iosM
 - **Activity.** The store is idle, replying, finding a hint or solving. Moving and stepping through the line need it to be idle.
 - **Pace.** A reply takes at least 450 ms to appear, so it can be followed by eye. Hints appear at once.
 - **Waiting for a reply.** After stepping back or a failed search it can be the opponent's turn with nothing coming. `canRequestReply` says so. The player can ask with `RequestReply`, or move for the opponent.
-- **Assisted.** A hint, solving, or moving for the opponent marks the attempt, and its result is not recorded. Finishing a trivially won position automatically does not.
+- **Assisted.** A hint, solving, or moving for the opponent marks the attempt, and its result is not recorded. Help counts when it arrives, so stopping in time leaves the attempt clean. Finishing a trivially won position automatically does not count as help.
+- **Stop.** Stopping an automatic finish holds until the position is restarted. Stopping a hint changes nothing else.
 - **Tablebase failures.** The first one switches the tablebase off until the position is restarted, so an offline player does not wait for it at every move.
 
 Changes to settings apply to the game in progress.

@@ -31,12 +31,14 @@ What the code takes for granted today. Update this list in the same change that 
 
 - The app answers every search exactly once, unless it was cancelled. A second answer is ignored.
 - Cancelling is safe at any moment, including just after a search has finished.
-- Scores are from the side to move's point of view. Mate distances are in moves, not half-moves.
+- Scores are from the side to move's point of view. Mate distances are in moves, not half-moves, and count the move the engine chose. *Checked by `MoveAdvisorTest`.*
+- The app creates one engine. Creating two at the same time is not safe.
 - Below 15 centipawns the engine does not consider a side to be winning.
 
 ## Storage
 
 - One graph per process uses the player's files.
+- A device that has synced has the lineage that is in iCloud. Any other lineage belongs to a device that has not synced yet, or to another iCloud account. *Checked by `ProgressRepositoryTest`.*
 - Progress for the whole catalogue fits in iCloud's key-value store, which allows 1 MB. *Checked by `PlayerProgressTest`.*
 - Released versions of the app will read what we store today. A new format must be one that they refuse to read, for example because it has an extra field. *Checked by `ProgressRepositoryTest`.*
 

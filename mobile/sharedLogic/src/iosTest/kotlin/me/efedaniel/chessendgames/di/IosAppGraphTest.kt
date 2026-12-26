@@ -1,5 +1,8 @@
 package me.efedaniel.chessendgames.di
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
+import me.efedaniel.chessendgames.data.local.CloudStore
 import me.efedaniel.chessendgames.data.local.NoCloudStore
 import me.efedaniel.chessendgames.data.repository.SyncedProgressRepository
 import me.efedaniel.chessendgames.domain.model.Attempt
@@ -62,6 +65,20 @@ class IosAppGraphTest {
         progress.record(Attempt.Solved(9), "a")
         waitUntil { FileSystem.SYSTEM.exists(directory / "progress.preferences_pb") }
         assertEquals(emptyMap(), graph(emptyDirectory()).progressRepository.progress.value.attempts)
+    }
+
+    @Test
+    fun startsSyncingBeforeAnyScreenAsksForProgress() {
+        val reads = MutableStateFlow(0)
+        val cloud = object : CloudStore {
+            override val externalChanges = emptyFlow<Unit>()
+            override fun read(): String? = null.also { reads.value += 1 }
+            override fun write(value: String) = Unit
+        }
+        val directory = emptyDirectory()
+        val graph = createGraph(engine, """{"categories":[]}""", "[]", "TestApp/1.0", { directory }, cloud)
+        waitUntil { reads.value > 0 }
+        assertSame(cloud, graph.cloudStore)
     }
 
     /** The main dispatcher only runs while the main run loop does. */

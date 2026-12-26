@@ -23,9 +23,9 @@ class PlayerProgressTest {
     fun mergeIsTheSameInEveryOrder() {
         val phone = progress("a" to Attempt.Solved(9), "b" to Attempt.Failed, "c" to Attempt.Failed)
         val tablet = progress("a" to Attempt.Solved(7), "b" to Attempt.Solved(30), "d" to Attempt.Failed)
-        val merged = phone.merged(tablet)
-        assertEquals(merged, tablet.merged(phone))
-        assertEquals(merged, merged.merged(phone))
+        val merged = phone.joining(tablet)
+        assertEquals(merged, tablet.joining(phone))
+        assertEquals(merged, merged.joining(phone))
         assertEquals(
             mapOf(
                 "a" to Attempt.Solved(7), "b" to Attempt.Solved(30), "c" to Attempt.Failed, "d" to Attempt.Failed,
@@ -37,9 +37,27 @@ class PlayerProgressTest {
     @Test
     fun resetIsNotUndoneByAnotherDevice() {
         val tablet = progress("a" to Attempt.Solved(7))
-        val phone = tablet.reset()
-        assertTrue(phone.merged(tablet).attempts.isEmpty())
-        assertTrue(tablet.merged(phone).attempts.isEmpty())
+        val phone = tablet.cleared(onEveryDevice = true)
+        assertTrue(phone.joining(tablet).attempts.isEmpty())
+        assertTrue(tablet.joining(phone).attempts.isEmpty())
+    }
+
+    @Test
+    fun resetOfThisDeviceIsUndoneByTheOthers() {
+        val tablet = progress("a" to Attempt.Solved(7))
+        val phone = tablet.cleared(onEveryDevice = false)
+        assertTrue(phone.attempts.isEmpty())
+        assertEquals(tablet, phone.joining(tablet))
+    }
+
+    @Test
+    fun resetsDoNotConcernProgressFromElsewhere() {
+        val home = PlayerProgress(generation = 3, mapOf("a" to Attempt.Solved(7)), lineage = "home")
+        for (generation in listOf(0, 3, 8)) {
+            val phone = PlayerProgress(generation, mapOf("b" to Attempt.Solved(5)), lineage = "phone")
+            val both = PlayerProgress(3, mapOf("a" to Attempt.Solved(7), "b" to Attempt.Solved(5)), lineage = "home")
+            assertEquals(both, phone.joining(home))
+        }
     }
 
     @Test
@@ -57,6 +75,9 @@ class PlayerProgressTest {
         val progress = PlayerProgress(generation = 2, mapOf("a" to Attempt.Solved(17), "b" to Attempt.Failed))
         assertEquals(progress, ProgressCodec.decode(stored))
         assertEquals(stored, ProgressCodec.encode(progress))
+        val named = PlayerProgress(generation = 2, progress.attempts, lineage = "home")
+        assertEquals("""{"generation":2,"results":{"a":17,"b":-1},"lineage":"home"}""", ProgressCodec.encode(named))
+        assertEquals(named, ProgressCodec.decode(ProgressCodec.encode(named)))
         assertNull(ProgressCodec.decode("not progress"))
     }
 

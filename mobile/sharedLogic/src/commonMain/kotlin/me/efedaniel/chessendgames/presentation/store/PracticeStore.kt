@@ -78,6 +78,9 @@ public class PracticeStore internal constructor(
     private val startsTrivial = tree.start.isTrivialWin(this.player)
     private var hasOfferedTrivialSolve = startsTrivial
     private var isSolvingTrivialPosition = false
+
+    /** The player stopped the app from finishing a trivial position, so it must not start again by itself. */
+    private var hasStoppedTrivialSolve = false
     private var isTablebaseReachable = true
 
     private val practiceSettings: PracticeSettings get() = settings.settings.value.practice
@@ -139,6 +142,7 @@ public class PracticeStore internal constructor(
         if (!canMove || !tree.board.isLegal(move)) return
         if (tree.board.sideToMove != player) isAssisted = true
         hint = null
+        outcome = null
         val played = tree.play(move) ?: return
         pendingEvents += PracticeUiEvent.Moved(played)
         if (finishIfOver() || offerTrivialSolve()) return
@@ -146,9 +150,16 @@ public class PracticeStore internal constructor(
     }
 
     private fun stop() {
-        if (activity != PracticeActivity.SOLVING && activity != PracticeActivity.FINDING_HINT) return
-        stopThinking()
-        replyIfNeeded()
+        when (activity) {
+            PracticeActivity.SOLVING -> {
+                if (isSolvingTrivialPosition) hasStoppedTrivialSolve = true
+                stopThinking()
+                replyIfNeeded()
+            }
+            // Looking for a hint does not change whose turn it is, so no reply is due that was not before.
+            PracticeActivity.FINDING_HINT -> stopThinking()
+            PracticeActivity.IDLE, PracticeActivity.REPLYING -> Unit
+        }
     }
 
     private fun setManual(manual: Boolean) {
@@ -172,6 +183,7 @@ public class PracticeStore internal constructor(
         isManual = false
         isAskingToSolveTrivialPosition = false
         hasOfferedTrivialSolve = startsTrivial
+        hasStoppedTrivialSolve = false
         // The connection may be back.
         isTablebaseReachable = true
         begin()
@@ -208,12 +220,8 @@ public class PracticeStore internal constructor(
     private fun think(activity: PracticeActivity) {
         thinking?.cancel()
         hint = null
+        outcome = null
         this.activity = activity
-        if (activity == PracticeActivity.FINDING_HINT ||
-            (activity == PracticeActivity.SOLVING && !isSolvingTrivialPosition)
-        ) {
-            isAssisted = true
-        }
         thinking = scope.launch {
             do {
                 val advice = try {
@@ -246,10 +254,12 @@ public class PracticeStore internal constructor(
         }
         if (activity == PracticeActivity.FINDING_HINT) {
             activity = PracticeActivity.IDLE
+            isAssisted = true
             hint = advice.move
             return false
         }
         val played = tree.play(advice.move) ?: return giveUp()
+        if (activity == PracticeActivity.SOLVING && !isSolvingTrivialPosition) isAssisted = true
         pendingEvents += PracticeUiEvent.Moved(played)
         if (finishIfOver()) return false
         if (activity == PracticeActivity.SOLVING) return true
@@ -280,7 +290,7 @@ public class PracticeStore internal constructor(
 
     /** Returns `true` when it took over, either by asking or by starting to solve. */
     private fun offerTrivialSolve(): Boolean {
-        if (startsTrivial || isManual || !tree.board.isTrivialWin(player)) return false
+        if (startsTrivial || hasStoppedTrivialSolve || isManual || !tree.board.isTrivialWin(player)) return false
         when (practiceSettings.trivialPositions) {
             TrivialPositions.SOLVE -> solveTrivialPosition()
             TrivialPositions.ASK -> {
