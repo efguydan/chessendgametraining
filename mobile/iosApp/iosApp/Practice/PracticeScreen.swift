@@ -18,8 +18,8 @@ struct PracticeScreen: View {
                 PracticeContentView(state: model.state, onAction: model.send)
                     .task(id: model.session) { await model.observe() }
                     .onChange(of: scenePhase) { _, phase in
-                        // The player should see the reply that a premove answers.
-                        if phase != .inactive { model.send(.holdPremoves(phase == .background)) }
+                        // Until the app is active it is still opening, and the player cannot follow a move.
+                        if phase != .inactive { model.send(.setAway(phase == .background)) }
                     }
             } else {
                 cannotOpen

@@ -69,7 +69,8 @@ nonisolated struct BoardPalette: Equatable {
 
     /// Where the chosen piece can go.
     var destination: Color { coordinateOnDark.opacity(0.7) }
-    var premoveDestination: Color { premove.opacity(0.7) }
+    /// The colour of premoves would hardly show on dark squares.
+    func premoveDestination(onLightSquare isLight: Bool) -> Color { isLight ? premove.opacity(0.7) : destination }
 }
 
 extension EnvironmentValues {

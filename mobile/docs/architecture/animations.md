@@ -44,9 +44,9 @@ Opening another position gives every piece a new identity, so the old ones fade 
 
 A dragged piece follows the finger without animation, larger and above it. When it is let go it takes the `move` curve from there, to its new square or back.
 
-A piece with a premove stays where it is, because it has not moved yet. Its planned squares and faded copies fade in and out with `change`, and a dragged copy follows the finger. When the premove is played, the piece slides like any other and the copy on its new square fades.
+A piece with a premove stays where it is, because it has not moved yet. Its planned squares and faded copies fade in and out with `change`, and a dragged copy follows the finger. If the reply comes during the drag, the piece itself replaces the copy at the finger at once. When the premove is played, the piece slides like any other and the copy on its new square fades.
 
-In the move strip, a move's `id` comes from the shared move tree, so a move keeps its place when the line changes behind it.
+In the move strip, a move's `id` comes from the shared move tree, so a move keeps its place when the line changes behind it. When something is added at its end, a scroll anchor keeps the end in view, because an animated scroll goes to where the end was before. Stepping through the line scrolls with `change`.
 
 ## Reduce Motion
 

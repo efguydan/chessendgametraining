@@ -297,6 +297,65 @@ class PracticeStorePremoveTest {
     }
 
     @Test
+    fun aPlayerWhoComesBackSeesTheReplyForItsWholeTime() = runTest {
+        for (isReplyShownBefore in listOf(false, true)) {
+            val harness = harness(ROOK_ENDING, 1 to "f8g8")
+            harness.playAndQueue("f2f4", "g3f3")
+            if (isReplyShownBefore) pass(THINKING + SHOWN - 1.milliseconds)
+            harness.begin(PracticeUiAction.SetAway(true))
+            pass(5_000.milliseconds)
+            assertEquals(listOf("f4", "Rg8+"), harness.sans)
+            assertEquals(PracticeActivity.REPLYING, harness.state.activity)
+
+            harness.begin(PracticeUiAction.SetAway(false))
+            pass(SHOWN - 1.milliseconds)
+            assertEquals(2, harness.sans.size)
+            pass(1.milliseconds)
+            assertEquals("Kf3", harness.sans.last())
+        }
+    }
+
+    @Test
+    fun comingBackChangesNothingElse() = runTest {
+        val thinking = harness(ROOK_ENDING, 1 to "f8g8")
+        thinking.playAndQueue("f2f4", "g3f3")
+        thinking.begin(PracticeUiAction.SetAway(true))
+        thinking.begin(PracticeUiAction.SetAway(false))
+        pass(THINKING + SHOWN)
+        assertEquals("Kf3", thinking.sans.last())
+
+        // The finger that rests on the button still decides.
+        val held = harness(ROOK_ENDING, 1 to "f8g8")
+        held.playAndQueue("f2f4", "g3f3")
+        held.begin(PracticeUiAction.HoldPremoves(true))
+        pass(THINKING)
+        held.begin(PracticeUiAction.SetAway(true))
+        held.begin(PracticeUiAction.SetAway(false))
+        pass(5_000.milliseconds)
+        assertEquals(2, held.sans.size)
+
+        // Without premoves there is nothing to wait for.
+        val idle = harness(ROOK_ENDING, 1 to "f8g8")
+        idle.begin(PracticeUiAction.SetAway(true))
+        idle.playAndQueue("f2f4")
+        pass(THINKING)
+        assertTrue(idle.state.canMove)
+    }
+
+    @Test
+    fun clearingWhileAwayFromAShownReplyGivesThePlayerTheMove() = runTest {
+        val harness = harness(ROOK_ENDING, 1 to "f8g8")
+        harness.playAndQueue("f2f4", "g3f3")
+        pass(THINKING)
+        harness.begin(PracticeUiAction.SetAway(true))
+        harness.begin(PracticeUiAction.ClearPremoves)
+        harness.begin(PracticeUiAction.SetAway(false))
+        harness.settle()
+        assertTrue(harness.state.canMove)
+        assertEquals(2, harness.sans.size)
+    }
+
+    @Test
     fun clearingWhileTheReplyIsShownGivesThePlayerTheMove() = runTest {
         val harness = harness(ROOK_ENDING, 1 to "f8g8")
         harness.playAndQueue("f2f4", "g3f3")

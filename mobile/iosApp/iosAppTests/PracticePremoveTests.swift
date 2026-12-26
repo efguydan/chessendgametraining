@@ -89,6 +89,28 @@ struct PracticePremoveTests {
         }
     }
 
+    @Test func aRefusedPremoveDoesNotHideThatTheWinIsGone() async throws {
+        try await premoving { model in
+            play("f4", "f5", in: model)
+            engine.searches.last?.completion.found(move: "f8g8", centipawns: 0)
+            try await eventually("the reason shows") { model.state.status.detail != nil }
+            #expect(model.state.status.title == "The win has slipped away")
+            #expect(model.state.status.detail == "Premove cleared, f5 is not possible")
+            #expect(feedback.announcements.last
+                == "The win has slipped away. Premove cleared, pawn to f5 is not possible")
+        }
+    }
+
+    @Test func aRefusedPremoveComesBeforeGoodNews() async throws {
+        try await premoving { model in
+            play("f4", "f5", in: model)
+            engine.searches.last?.completion.found(move: "f8g8", mateIn: -9)
+            try await eventually("the reason shows") { model.state.status.detail != nil }
+            #expect(model.state.status.title == "You are in check. Your move")
+            #expect(model.state.status.detail == "Premove cleared, f5 is not possible")
+        }
+    }
+
     @Test func aPremoveCanTakeAnOwnPiecesSquare() async throws {
         try await premoving { model in
             model.send(.board(.pickUp(Square("g3"))))
@@ -223,6 +245,21 @@ struct PracticePremoveTests {
                     try await eventually("the premove plays") { model.state.strip.count == 3 }
                 }
             }
+        }
+    }
+
+    @Test func aPlayerWhoComesBackSeesTheReplyFirst() async throws {
+        try await premoving { model in
+            play("g3", "f3", in: model)
+            model.send(.setAway(true))
+            try await reply("f8g8", in: model)
+            try await Task.sleep(for: .milliseconds(800))
+            #expect(model.state.strip.count == 2)
+
+            model.send(.setAway(false))
+            try await Task.sleep(for: .milliseconds(200))
+            #expect(model.state.strip.count == 2)
+            try await eventually("the premove plays") { model.state.strip.count == 3 }
         }
     }
 

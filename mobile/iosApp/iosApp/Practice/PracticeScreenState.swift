@@ -76,8 +76,15 @@ struct PracticeStatus: Equatable {
     var spokenTitle: String?
     var detail: String?
     var spokenDetail: String?
+    /// The title says something about the position too, and not only whose turn it is.
+    var isTitleNews = false
     /// The opponent waits to be asked for a move.
     var offersReply = false
+
+    /// What VoiceOver says when it changes.
+    var announcement: String? {
+        detail.map { (isTitleNews ? title + ". " : "") + (spokenDetail ?? $0) }
+    }
 }
 
 /// The sheet that ends a game.
@@ -108,8 +115,10 @@ enum PracticeAction {
     case requestReply
     case removePremove(PremoveItem.ID)
     case clearPremoves
-    /// Keeps the next premove back until the player has decided, or is there to see it.
+    /// Keeps the next premove back until the player has decided.
     case holdPremoves(Bool)
+    /// The player went to another app, or came back.
+    case setAway(Bool)
     case answerFinish(accepted: Bool, remember: Bool)
 
     case setManual(Bool)

@@ -21,7 +21,8 @@ final class PracticeViewModel {
     @ObservationIgnored private var selected: Square?
     @ObservationIgnored private var promotion: BoardContent.Promotion?
     @ObservationIgnored private var isFlipped: Bool
-    @ObservationIgnored private var notice: (words: PracticeNotice, position: Board)?
+    /// What the shared code said about the shown position, oldest first.
+    @ObservationIgnored private var notices: (all: [PracticeNotice], position: Board)?
     @ObservationIgnored private var isOffline = false
     @ObservationIgnored private var showsResult = false
     @ObservationIgnored private var message: String?
@@ -83,10 +84,11 @@ final class PracticeViewModel {
             if case .tablebaseUnavailable = onEnum(of: noticed.notice) {
                 isOffline = true
             } else {
-                notice = (noticed.notice, shared.board)
+                if notices?.position != shared.board { notices = ([], shared.board) }
+                notices?.all.append(noticed.notice)
             }
             refresh()
-            if let detail = state.status.spokenDetail ?? state.status.detail { services.feedback.announce(detail) }
+            if let news = state.status.announcement { services.feedback.announce(news) }
         case .finished(let finished):
             services.feedback.play(finished.outcome.goalAchieved ? .solved : .missed)
             showResult(of: finished.outcome)
@@ -123,6 +125,7 @@ final class PracticeViewModel {
         case .removePremove(let id): removePremoves(PracticeUiAction.RemovePremove(id: id.value))
         case .clearPremoves: removePremoves(PracticeUiAction.ClearPremoves.shared)
         case .holdPremoves(let isHeld): game.store.onAction(PracticeUiAction.HoldPremoves(isHeld: isHeld))
+        case .setAway(let isAway): game.store.onAction(PracticeUiAction.SetAway(isAway: isAway))
         case .answerFinish(let accepted, let remember):
             if remember { rememberEasyWins(accepted ? .solve : .playOn) }
             tell(PracticeUiAction.AnswerTrivialSolve(isAccepted: accepted))
@@ -270,7 +273,7 @@ final class PracticeViewModel {
         selected = nil
         promotion = nil
         isFlipped = game.store.player == .black
-        notice = nil
+        notices = nil
         isOffline = false
         showsResult = false
         message = nil
@@ -316,7 +319,7 @@ final class PracticeViewModel {
         let best = services.graph.progressRepository.progress.value.attempt(at: store.challenge.fen)
 
         if shared.board != sprites.position { sprites.update(to: shared.board) }
-        if notice?.position != shared.board { notice = nil }
+        if notices?.position != shared.board { notices = nil }
         if shared.outcome == nil { showsResult = false }
         // What the player had begun goes on after the opponent's reply, if it still can.
         if let begun = selected, !shared.moves.contains(where: { $0.from == begun }) { selected = nil }
@@ -350,7 +353,7 @@ final class PracticeViewModel {
         next.canStepForward = canStep && shared.canStepForward
 
         next.status = message.map { PracticeStatus(title: $0) } ?? PracticePresentation.status(
-            shared, goal: store.challenge.goal, player: store.player, notice: notice?.words, isOffline: isOffline,
+            shared, goal: store.challenge.goal, player: store.player, notices: notices?.all ?? [], isOffline: isOffline,
             showsMovesToMate: settings.showsMovesToMate
         )
         next.activity = shared.activity

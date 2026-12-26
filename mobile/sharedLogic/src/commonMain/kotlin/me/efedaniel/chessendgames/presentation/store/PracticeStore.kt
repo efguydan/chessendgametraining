@@ -90,6 +90,7 @@ public class PracticeStore internal constructor(
     private var premoves = emptyList<Premove>()
     private var nextPremoveId = 0
     private val arePremovesHeld = MutableStateFlow(false)
+    private var isAway = false
     private var hintRest: Job? = null
     private var isHintResting = false
 
@@ -148,6 +149,7 @@ public class PracticeStore internal constructor(
             is PracticeUiAction.RemovePremove -> keepPremoves(premoves.indexOfFirst { it.id == action.id })
             PracticeUiAction.ClearPremoves -> keepPremoves(0)
             is PracticeUiAction.HoldPremoves -> arePremovesHeld.value = action.isHeld && premoves.isNotEmpty()
+            is PracticeUiAction.SetAway -> setAway(action.isAway)
         }
         publish()
     }
@@ -262,10 +264,22 @@ public class PracticeStore internal constructor(
         }
     }
 
-    /** Shows the reply for a moment and then plays the first premove. Returns `false` when there is none to play. */
+    private fun setAway(isAway: Boolean) {
+        this.isAway = isAway
+        if (!isShowingReply) return
+        // The time to see the reply starts when the player is back, however much of it had passed.
+        thinking?.cancel()
+        answerWithPremove()
+    }
+
+    /**
+     * Shows the reply for a moment and then plays the first premove, once the player is there to see it. Returns
+     * `false` when there is none to play.
+     */
     private fun answerWithPremove(): Boolean {
         if (premoves.isEmpty() || tree.board.sideToMove != player) return false
         activity = PracticeActivity.REPLYING
+        if (isAway) return true
         thinking = scope.launch {
             delay(REPLY_SHOWN)
             arePremovesHeld.first { !it }

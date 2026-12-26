@@ -31,8 +31,9 @@ struct PaletteTests {
             #expect(contrast(board.onPremove, board.premove) >= 4.5)
             #expect(contrast(board.coordinateOnDark, board.darkSquarePremoved) >= 4.5)
             #expect(contrast(board.coordinateOnLight, board.lightSquarePremoved) >= 2.7)
-            for square in [board.lightSquare, board.darkSquare] {
+            for (square, isLight) in [(board.lightSquare, true), (board.darkSquare, false)] {
                 #expect(contrast(board.destination, square) >= 3)
+                #expect(contrast(board.premoveDestination(onLightSquare: isLight), square) >= 3)
             }
             for square in [board.lightSquarePremoved, board.darkSquarePremoved] {
                 #expect(contrast(board.premove, square) >= 3)

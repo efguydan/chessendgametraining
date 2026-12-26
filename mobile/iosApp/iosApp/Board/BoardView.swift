@@ -155,6 +155,12 @@ private struct BoardPieces: View {
                     .position(place(of: sprite, isHeld: isHeld))
                     // With Reduce Motion a piece fades out of one square and into the next instead of sliding.
                     .id(reduceMotion ? Int(sprite.square.index) : -1)
+                    // When the reply comes during a premove, the piece itself takes over from the copy at the finger.
+                    .transaction(value: content.isPremoving) { change in
+                        guard isHeld else { return }
+                        change.animation = nil
+                        change.disablesAnimations = true
+                    }
                     .transition(.asymmetric(insertion: .opacity, removal: .opacity.animation(Motion.capture)))
                     .zIndex(isHeld ? 1_000_000 : Double(sprite.lastMoved))
             }

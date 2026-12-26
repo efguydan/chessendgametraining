@@ -125,8 +125,14 @@ public sealed class PracticeUiAction {
     public data class RemovePremove(val id: Int) : PracticeUiAction()
     public data object ClearPremoves : PracticeUiAction()
 
-    /** Keeps the next premove back, for example while a finger rests on the button that clears them. */
+    /** Keeps the next premove back while a finger rests on the button that clears them. */
     public data class HoldPremoves(val isHeld: Boolean) : PracticeUiAction()
+
+    /**
+     * The player cannot see the board, for example because another app is in front. No premove is played until they
+     * are back and have had the usual time to see the reply.
+     */
+    public data class SetAway(val isAway: Boolean) : PracticeUiAction()
 }
 
 /** Something that happened once. The state already shows it when the event arrives. */

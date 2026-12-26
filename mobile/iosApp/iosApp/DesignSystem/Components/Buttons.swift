@@ -98,8 +98,8 @@ struct HoldButton: View {
         HStack(spacing: 7) {
             Image(systemName: systemImage).imageScale(.small)
             Text(title)
-                .lineLimit(dynamicTypeSize >= .xxLarge ? 2 : 1)
-                .minimumScaleFactor(0.7)
+                .lineLimit(Self.lines(width: size.width, dynamicTypeSize))
+                .minimumScaleFactor(Self.smallestScale)
                 .contentTransition(.opacity)
         }
         .textStyle(.action)
@@ -116,6 +116,8 @@ struct HoldButton: View {
             // The gesture's own end comes first, so a hold that is left was cancelled.
             if !isTouching, isHeld { release() }
         }
+        // Something else can take the button's place under the finger, whose touch then ends unnoticed.
+        .onDisappear { if isHeld { release() } }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
         .accessibilityAddTraits(.isButton)
@@ -142,6 +144,13 @@ struct HoldButton: View {
     private func release() {
         isHeld = false
         onHold(false)
+    }
+
+    static let smallestScale: CGFloat = 0.7
+
+    /// Two lines where one would have to be too small. Elsewhere one, even if it has to shrink a little.
+    static func lines(width: CGFloat, _ dynamicTypeSize: DynamicTypeSize) -> Int {
+        width < 135 || dynamicTypeSize >= .xxLarge ? 2 : 1
     }
 }
 

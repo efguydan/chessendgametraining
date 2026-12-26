@@ -70,7 +70,8 @@ struct BoardSurface: View {
                 DestinationMark(
                     isCapture: content.position.piece(at: square) != nil,
                     isHovered: square == hovered,
-                    color: content.isPremoving ? palette.board.premoveDestination : palette.board.destination,
+                    color: content.isPremoving
+                        ? palette.board.premoveDestination(onLightSquare: square.isLight) : palette.board.destination,
                     size: geometry.square
                 )
                 .position(geometry.center(of: square))

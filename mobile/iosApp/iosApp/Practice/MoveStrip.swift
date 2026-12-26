@@ -61,25 +61,41 @@ struct MoveStrip: View {
                 }
                 .scrollIndicators(.hidden)
                 .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+                // Keeps the end in view while the strip gets longer.
+                .defaultScrollAnchor(showsEnd ? .trailing : nil)
                 .mask { edgeFade }
-                .onChange(of: currentMove, initial: true) { _, _ in show(in: scroll) }
-                .onChange(of: premoves) { _, _ in show(in: scroll) }
+                .onChange(of: shown, initial: true) { old, new in
+                    // An animated scroll goes to where the end was before the strip got longer, and leaves the newest
+                    // move out of view. The first time, there is nothing to scroll from.
+                    let isStep = old.moves == new.moves && old.premoves == new.premoves && old.move != new.move
+                    withAnimation(isStep || !showsEnd ? Motion.change : nil) { show(in: scroll) }
+                }
             }
         }
     }
 
-    /// Brings the shown move into view, or the end while there are premoves.
+    /// Brings the shown move into view, or the end when that is where it is.
     private func show(in scroll: ScrollViewProxy) {
-        withAnimation(Motion.change) {
-            if !premoves.isEmpty {
-                scroll.scrollTo(Self.content, anchor: .trailing)
-            } else if let move = currentMove ?? moves.first?.id {
-                scroll.scrollTo(move, anchor: .center)
-            }
+        if showsEnd {
+            scroll.scrollTo(Self.content, anchor: .trailing)
+        } else if let move = currentMove ?? moves.first?.id {
+            scroll.scrollTo(move, anchor: .center)
         }
     }
+
+    /// The player looks at the last move, or has premoves after it.
+    private var showsEnd: Bool { !premoves.isEmpty || (currentMove != nil && currentMove == moves.last?.id) }
 
     private static let content = "moves"
+
+    /// What decides where to scroll to.
+    private struct Shown: Equatable {
+        let move: Int32?
+        let moves: [Int32]
+        let premoves: [PremoveItem.ID]
+    }
+
+    private var shown: Shown { Shown(move: currentMove, moves: moves.map(\.id), premoves: premoves.map(\.id)) }
 
     /// Shows that there is more to scroll to.
     private var edgeFade: some View {
