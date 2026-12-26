@@ -11,11 +11,7 @@ struct HomeContentView: View {
 
     var body: some View {
         GeometryReader { proxy in
-            // With the bar, whose height changes while scrolling.
-            let height = proxy.size.height + proxy.safeAreaInsets.top + proxy.safeAreaInsets.bottom
-            let arrangement = HomeArrangement(
-                CGSize(width: proxy.size.width, height: height), hasLargeText: dynamicTypeSize.isAccessibilitySize
-            )
+            let arrangement = HomeArrangement(proxy.size, hasLargeText: dynamicTypeSize.isAccessibilitySize)
             ScrollView {
                 HomeLayout(arrangement: arrangement) {
                     NextPositionCard(next: state.next, arrangement: arrangement) { onAction(.openNext) }
@@ -28,12 +24,8 @@ struct HomeContentView: View {
             }
         }
         .background(palette.surround.ignoresSafeArea())
-        .barTitle("Chess Endgames Training", isLarge: true)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("Settings", systemImage: "slider.horizontal.3") { onAction(.settings) }
-            }
-        }
+        .barTitle(HomeToolbar.appName)
+        .toolbar { HomeToolbar { onAction(.settings) } }
     }
 
     private func categories(_ arrangement: HomeArrangement) -> some View {

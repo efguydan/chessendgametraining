@@ -49,14 +49,21 @@ Each stage ends in something that can be run and reviewed.
 - GPL-3.0 with public source, because the app builds on GPL-3.0 code and includes Stockfish.
 - The app is called Chess Endgames Training. Code uses `me.efedaniel.chessendgames`, so the display name can change without touching it.
 - Visual direction: a slate blue theme with a white main button by default, so the app does not look like chess.com. Players can switch to Green, Plum or Terracotta in Settings, which changes the app and the board together. Every theme has a dark and a light version, which follows the system setting unless the player picks one. The font is Figtree (OFL).
+- Home's bar shows the app icon and "Endgames". The app icon will feature the king; options are being designed.
 - Every screen uses the standard iOS navigation bar, which brings swipe back, accessibility and Liquid Glass with it.
 - Liquid Glass on iOS 26 and later also for our own controls that float above content: the move strip, action buttons and the result sheet. The board, cards, tiles and settings rows stay solid. iOS 17 to 25 gets solid versions of the same controls.
 - Moves to mate are hidden by default, because the number can give the answer away. A setting shows them.
 - "Report a problem" opens the repository's GitHub issues page.
 - Tips use in-app purchase. Apple does not generally accept external donation links from individual developers.
 
+## Checks on a real iPhone
+
+- Done on 26 December 2026: dragging is smooth, swipe back feels normal, and Settings sees iCloud.
+- To do: listen to the sounds and feel the vibrations, sync between two devices, play a game with VoiceOver, leave a tip.
+
 ## Open questions
 
+- Premoves are being designed. They are built only after the user approves the design.
 - The 3,571 endgame positions are credited to a blog that states no licence. The user has asked upstream where they come from (sent by 2026-12-26). Without permission, replace them with positions we generate ourselves before release. The mate puzzles are GPL-3.0 and fine.
 - GPL-3.0 and the App Store's terms conflict on paper. The user has asked upstream for permission and is waiting for an answer. Stockfish's authors cannot realistically all be asked, but Lichess's GPL app also ships Stockfish on the App Store. Submit a custom GPL licence text instead of Apple's standard one.
 - Read Lichess's terms of service for use of the tablebase by other apps. We could not load the page automatically.

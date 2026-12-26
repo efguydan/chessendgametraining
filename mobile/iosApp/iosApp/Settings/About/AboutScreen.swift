@@ -1,4 +1,3 @@
-@preconcurrency import EndgameCore
 import StoreKit
 import SwiftUI
 
@@ -41,7 +40,7 @@ struct AboutScreen: View {
 
     private var identity: some View {
         VStack(spacing: 2) {
-            PieceTile(piece: Piece(kind: .king, side: .white), size: 84, radius: Radius.largeCard)
+            AppMark(size: 84)
                 .padding(.bottom, 10)
             Text(AppInfo.name)
                 .textStyle(.goal)

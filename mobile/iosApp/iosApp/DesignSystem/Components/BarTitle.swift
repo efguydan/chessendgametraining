@@ -2,16 +2,14 @@ import SwiftUI
 
 extension View {
     /// The title of a screen in the system's navigation bar, in the app's font and the theme's colours.
-    /// - Parameter isLarge: Starts large below the bar, and moves into it when the content scrolls.
-    func barTitle(_ title: String, subtitle: String? = nil, isLarge: Bool = false) -> some View {
-        modifier(BarTitle(title: title, subtitle: subtitle, isLarge: isLarge))
+    func barTitle(_ title: String, subtitle: String? = nil) -> some View {
+        modifier(BarTitle(title: title, subtitle: subtitle))
     }
 }
 
 private struct BarTitle: ViewModifier {
     let title: String
     let subtitle: String?
-    let isLarge: Bool
 
     @Environment(\.palette) private var palette
     @Environment(\.legibilityWeight) private var legibilityWeight
@@ -20,15 +18,10 @@ private struct BarTitle: ViewModifier {
     func body(content: Content) -> some View {
         subtitled(content)
             .navigationTitle(title)
-            .navigationBarTitleDisplayMode(isLarge ? .large : .inline)
+            .navigationBarTitleDisplayMode(.inline)
             .background {
-                BarLook(
-                    look: .init(
-                        palette: palette, isBold: legibilityWeight == .bold, textSize: dynamicTypeSize,
-                        largeTitle: isLarge ? title : nil
-                    )
-                )
-                .accessibilityHidden(true)
+                BarLook(look: .init(palette: palette, isBold: legibilityWeight == .bold, textSize: dynamicTypeSize))
+                    .accessibilityHidden(true)
             }
     }
 
@@ -68,8 +61,6 @@ private struct BarLook: UIViewControllerRepresentable {
         let isBold: Bool
         /// The fonts follow the system by themselves, but only once they are set again.
         let textSize: DynamicTypeSize
-        /// Has to fit on one line.
-        let largeTitle: String?
     }
 
     let look: Look
@@ -82,7 +73,6 @@ private struct BarLook: UIViewControllerRepresentable {
         var look: Look {
             didSet { if look != oldValue { apply() } }
         }
-        private var barWidth: CGFloat = 0
 
         init(look: Look) {
             self.look = look
@@ -96,24 +86,18 @@ private struct BarLook: UIViewControllerRepresentable {
             apply()
         }
 
-        override func viewWillLayoutSubviews() {
-            super.viewWillLayoutSubviews()
-            if navigationController?.navigationBar.bounds.width != barWidth { apply() }
-        }
-
         private func apply() {
             guard let bar = navigationController?.navigationBar else { return }
-            barWidth = bar.bounds.width
-
             let standard = UINavigationBarAppearance()
             standard.configureWithDefaultBackground()
+            if #unavailable(iOS 26) {
+                // The blur alone is grey, whatever the theme.
+                standard.backgroundColor = UIColor(look.palette.surround).withAlphaComponent(0.8)
+            }
             let atTop = UINavigationBarAppearance()
             atTop.configureWithTransparentBackground()
             for appearance in [standard, atTop] {
                 appearance.titleTextAttributes = attributes(.screenTitle, growingLike: .headline, upTo: 20)
-                appearance.largeTitleTextAttributes = attributes(
-                    .appTitle, growingLike: .largeTitle, upTo: largestSize(of: .appTitle)
-                )
                 if #available(iOS 26, *) {
                     appearance.subtitleTextAttributes = attributes(
                         .caption, growingLike: .footnote, upTo: 16, color: look.palette.inkSecondary
@@ -133,15 +117,6 @@ private struct BarLook: UIViewControllerRepresentable {
                 .font: style.uiFont(growingLike: other, isBold: look.isBold, upTo: maximum),
                 .foregroundColor: UIColor(color ?? look.palette.ink)
             ]
-        }
-
-        /// The size at which the large title is as wide as the bar allows.
-        private func largestSize(of style: TextStyle) -> CGFloat {
-            guard let title = look.largeTitle, barWidth > 0 else { return .greatestFiniteMagnitude }
-            let font = style.uiFont(growingLike: .largeTitle, isBold: look.isBold, upTo: 100).withSize(100)
-            let width = (title as NSString).size(withAttributes: [.font: font]).width
-            let margins: CGFloat = 2 * 20
-            return ((barWidth - margins) / width * 100).rounded(.down)
         }
     }
 }

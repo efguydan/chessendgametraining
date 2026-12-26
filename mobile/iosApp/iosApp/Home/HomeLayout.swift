@@ -23,7 +23,6 @@ nonisolated enum HomeArrangement: Equatable {
         }
     }
 
-    /// In line with the system's large title.
     var margin: CGFloat { self == .phone || self == .low ? Spacing.large : 20 }
 
     var categoryColumns: Int { self == .low || self == .tall ? 4 : 2 }

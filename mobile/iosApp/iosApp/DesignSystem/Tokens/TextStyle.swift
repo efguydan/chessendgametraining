@@ -3,7 +3,7 @@ import SwiftUI
 /// The app's type scale. Every size grows with the player's text size.
 nonisolated enum TextStyle {
     case resultTitle
-    /// The name of the app on Home. Smaller where it would not fit on one line.
+    /// The name of the app, beside its icon.
     case appTitle
     /// What the player has to do in a position.
     case goal
@@ -32,8 +32,7 @@ nonisolated enum TextStyle {
     fileprivate var size: CGFloat {
         switch self {
         case .resultTitle: 34
-        case .appTitle: 30
-        case .goal: 22
+        case .appTitle, .goal: 22
         case .mainAction, .sectionTitle: 19
         case .number: 18
         case .cardTitle, .screenTitle, .status, .body: 17
@@ -55,8 +54,8 @@ nonisolated enum TextStyle {
 
     fileprivate var growsLike: Font.TextStyle {
         switch self {
-        case .resultTitle, .appTitle: .largeTitle
-        case .goal: .title2
+        case .resultTitle: .largeTitle
+        case .appTitle, .goal: .title2
         case .mainAction, .sectionTitle, .number: .title3
         case .cardTitle, .screenTitle: .headline
         case .status, .body: .body
@@ -69,8 +68,7 @@ nonisolated enum TextStyle {
     fileprivate var tracking: CGFloat {
         switch self {
         case .resultTitle: -0.5
-        case .appTitle: -0.4
-        case .goal: -0.2
+        case .appTitle, .goal: -0.2
         default: 0
         }
     }

@@ -21,15 +21,14 @@ struct PieceTile: View {
     let width: CGFloat?
     let height: CGFloat
     let pieceSize: CGFloat
-    var radius = Radius.tile
     @Environment(\.palette) private var palette
 
     var body: some View {
         HStack(spacing: 0) {
             ForEach(Array(pieces.enumerated()), id: \.offset) { index, piece in
                 // Each half has its own corners. Clipping both together rounds the inner corners a little too.
-                let leading = index == 0 ? radius : 0
-                let trailing = index == pieces.count - 1 ? radius : 0
+                let leading = index == 0 ? Radius.tile : 0
+                let trailing = index == pieces.count - 1 ? Radius.tile : 0
                 PieceImage(piece: piece)
                     .frame(width: pieceSize, height: pieceSize)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -47,8 +46,8 @@ struct PieceTile: View {
 }
 
 extension PieceTile {
-    init(piece: Piece, size: CGFloat = 50, radius: CGFloat = Radius.tile) {
-        self.init(pieces: [piece], width: size, height: size, pieceSize: size * 0.88, radius: radius)
+    init(piece: Piece, size: CGFloat = 50) {
+        self.init(pieces: [piece], width: size, height: size, pieceSize: size * 0.88)
     }
 }
 
