@@ -4,6 +4,6 @@ dist/
 dev-dist/
 *lock.yaml
 .env
-docs/
+/docs/
 twa/app/build/
 twa/*.apk

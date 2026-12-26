@@ -1,0 +1,48 @@
+# Project assumptions
+
+What the code takes for granted today. Update this list in the same change that adds or breaks an assumption. Decisions and their reasons belong in the [ADRs](../adrs).
+
+## Product
+
+- One player per device. There are no profiles.
+- The app is in English. Kotlin code returns no text meant for the screen.
+- Only positions from the catalogue count towards progress. Mate puzzles do not. The app decides this with `recordsResult`.
+- As in the original app, stepping back after a failed attempt and then winning counts as solved.
+- Asking the opponent to reply is not help. Moving for the opponent is.
+- Moves to mate are hidden unless the player turns them on. The shared code always reports them, and the app hides them.
+- The theme sets the board colours too. There is no separate board setting.
+
+## Positions
+
+- Upstream keeps `endgamedatabase.json` and `checkmate.json` in `code/src/static`, in their current format. Fields we do not know are ignored. *Checked by `PositionCatalogTest`.*
+- There are 3,571 endgame positions, and 1,000 mate puzzles for each of 1 to 10 moves. An upstream merge that changes this fails the tests, so that we notice. *Checked by `PositionCatalogTest`.*
+- Every bundled position is legal and not already over. *Checked by `PositionCatalogTest`.*
+- A FEN identifies a position. If upstream changes one, progress on it is lost.
+- The side to move in a position is the side the player has, unless the app says otherwise.
+
+## Tablebase
+
+- `tablebase.lichess.org` stays free to use, covers seven pieces, and keeps its answer format.
+- Its answers never change, so the system's cache may serve them without asking again.
+- Lichess wants one request at a time, a minute of silence after "too many requests", and an app name in the User-Agent. *Checked by `LichessTablebaseTest`.*
+- Three seconds without data means it is unreachable.
+
+## Engine
+
+- The app answers every search exactly once, unless it was cancelled. A second answer is ignored.
+- Cancelling is safe at any moment, including just after a search has finished.
+- Scores are from the side to move's point of view. Mate distances are in moves, not half-moves, and count the move the engine chose. *Checked by `MoveAdvisorTest`.*
+- The app creates one engine. Creating two at the same time is not safe.
+- Below 15 centipawns the engine does not consider a side to be winning.
+
+## Storage
+
+- One graph per process uses the player's files.
+- A device that has synced has the lineage that is in iCloud. Any other lineage belongs to a device that has not synced yet, or to another iCloud account. *Checked by `ProgressRepositoryTest`.*
+- Progress for the whole catalogue fits in iCloud's key-value store, which allows 1 MB. *Checked by `PlayerProgressTest`.*
+- Released versions of the app will read what we store today. A new format must be one that they refuse to read, for example because it has an extra field. *Checked by `ProgressRepositoryTest`.*
+
+## Threads
+
+- Stores are used from the main thread only, and their dispatcher never runs a new coroutine before the current code returns.
+- Repositories can be used from any thread.

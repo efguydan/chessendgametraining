@@ -1,0 +1,55 @@
+# Architecture overview
+
+Chess Endgames Training is a Kotlin Multiplatform app with a native UI on each platform. The [iOS app plan](../plans/ios-app.md) has the product decisions and what comes next. This page describes how the parts fit together.
+
+## Modules
+
+| Folder | What it holds | Language |
+| --- | --- | --- |
+| `mobile/sharedLogic` | Chess rules, positions, game flow, tablebase client, settings, progress | Kotlin |
+| `mobile/engine` | Stockfish behind a C interface, and `StockfishKit`, its Swift wrapper | C++, C, Swift |
+| `mobile/iosApp` | The iOS app. Coming next, in its own pull request | Swift |
+| `code/src/static` | Upstream's position files, read in place and never copied | JSON |
+
+`sharedLogic` and `engine` do not know each other. The app connects them.
+
+## Flow
+
+The Swift parts at the top come with the iOS app.
+
+```txt
+SwiftUI view
+   │  actions                      ▲  state, events
+   ▼                               │
+Swift view model  ─────────────────┘
+   │
+   ▼
+AppGraph (EndgameCore.framework)
+   ├─ PracticeStoreFactory ─► PracticeStore        one per visit to a position
+   │                             ├─ MoveTree, Board      rules and explored lines
+   │                             ├─ MoveAdvisor ─┬─► LichessTablebase ─► Lichess
+   │                             │               └─► PlatformEngine   ─► app ─► StockfishKit
+   │                             └─ ResultRecorder ─► progress
+   ├─ PositionCatalog                              from the two position files
+   ├─ ProgressRepository ─► file on the device, iCloud
+   └─ SettingsRepository ─► file on the device
+```
+
+- The app creates the graph once with `createIosAppGraph(...)`. It passes in the engine, the contents of the two position files, and the name it uses towards Lichess. This reads the player's files and starts syncing.
+- Views talk to Swift view models, and view models talk to stores and repositories. Views never do.
+- Business rules stay in Kotlin. Swift decides how things look, sound and move.
+
+## Building
+
+The iOS app will run `./gradlew :sharedLogic:embedAndSignAppleFrameworkForXcode` from `mobile/` before Xcode compiles its Swift. The framework is static, so nothing is embedded in the app bundle.
+
+```bash
+cd mobile
+./gradlew :sharedLogic:jvmTest                  # fast
+./gradlew :sharedLogic:iosSimulatorArm64Test    # the same tests, and the iOS-only ones
+```
+
+## More
+
+- [Shared logic](shared-logic.md), [persistence](persistence.md), [project assumptions](project-assumptions.md)
+- Decisions: [Kotlin with native UI](../adrs/0001-kotlin-multiplatform-with-native-ui.md), [Stockfish in-process](../adrs/0002-stockfish-in-process-with-small-network.md), [progress sync](../adrs/0003-progress-sync-by-merging-through-icloud.md)

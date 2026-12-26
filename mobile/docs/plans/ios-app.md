@@ -1,0 +1,65 @@
+# iOS app
+
+## Goal
+
+Release Chess Endgames Training on the App Store: a native app for practising endgames against best play, with its own look and progress that syncs between the player's Apple devices.
+
+Version 1 covers all 3,571 endgame positions and the mate-in-1-to-10 puzzles, on iPhone and iPad, iOS 17 or later, in English. The app is free, with an optional tip.
+
+## Current state
+
+- Upstream is a web app (`code/`), and its Android app is a wrapper around that website. Neither gives us native code to build on.
+- `mobile/sharedLogic` and `mobile/engine` are done and tested (stages 1 and 2).
+- The screens are designed and approved (stage 3), and the practice screen is being built (stage 4).
+
+## Approach
+
+- `mobile/sharedLogic` holds the rules, positions, game flow, tablebase client, settings and progress in Kotlin.
+- `mobile/engine` holds Stockfish behind a C interface, so an Android app can use the same source.
+- `mobile/iosApp` holds the SwiftUI screens, sound, haptics, tips and the adapter from Stockfish to the shared engine interface.
+- The opponent plays from Lichess's online tablebase when seven or fewer pieces remain, and from Stockfish otherwise or when offline.
+
+## Stages
+
+1. Shared logic in Kotlin, with every Swift test ported.
+2. Stockfish building and tested on iOS.
+3. Visual direction chosen from mockups, then recorded as design tokens.
+4. Practice screen: board, moves, hints, solving, variations, results.
+5. Browsing: home, categories, position grid, mate puzzles, settings.
+6. iCloud sync, tips, credits, accessibility, iPad layout.
+7. Release: device testing, privacy details, screenshots, App Review.
+
+Each stage ends in something that can be run and reviewed.
+
+## Testing
+
+- Shared logic: unit tests on the JVM and the iOS simulator, including published move counts and a check that every bundled position loads.
+- Engine: tests on macOS and the iOS simulator, including cancellation.
+- App: tests for view models and the engine adapter, plus a walkthrough of each screen in the simulator. iCloud and performance need a real device.
+
+## Tradeoffs
+
+- A small Stockfish network (1.1 MB) keeps the app small. It is weaker than the full 75 MB network, which matters little in endgames.
+- iCloud needs no accounts or server, but progress will not reach a future Android app.
+- Upstream's position files are read in place, so their fixes reach us by merging.
+
+## Decisions
+
+- Kotlin Multiplatform with native UI on each platform. iOS first, Android later if wanted.
+- GPL-3.0 with public source, because the app builds on GPL-3.0 code and includes Stockfish.
+- The app is called Chess Endgames Training. Code uses `me.efedaniel.chessendgames`, so the display name can change without touching it.
+- Visual direction: a slate blue theme with a white main button by default, so the app does not look like chess.com. Players can switch to Green, Plum or Terracotta in Settings, which changes the app and the board together. Every theme has a dark and a light version, which follows the system setting unless the player picks one. The font is Figtree (OFL).
+- Every screen uses the standard iOS navigation bar, which brings swipe back, accessibility and Liquid Glass with it.
+- Liquid Glass on iOS 26 and later also for our own controls that float above content: the move strip, action buttons and the result sheet. The board, cards, tiles and settings rows stay solid. iOS 17 to 25 gets solid versions of the same controls.
+- Moves to mate are hidden by default, because the number can give the answer away. A setting shows them.
+- "Report a problem" opens the repository's GitHub issues page.
+- Tips use in-app purchase. Apple does not generally accept external donation links from individual developers.
+
+## Open questions
+
+- The 3,571 endgame positions are credited to a blog that states no licence. The user has asked upstream where they come from (sent by 2026-12-26). Without permission, replace them with positions we generate ourselves before release. The mate puzzles are GPL-3.0 and fine.
+- GPL-3.0 and the App Store's terms conflict on paper. The user has asked upstream for permission and is waiting for an answer. Stockfish's authors cannot realistically all be asked, but Lichess's GPL app also ships Stockfish on the App Store. Submit a custom GPL licence text instead of Apple's standard one.
+- Read Lichess's terms of service for use of the tablebase by other apps. We could not load the page automatically.
+- EU trader status in App Store Connect, because the app has in-app purchases.
+- The name is one letter away from upstream's "Chess Endgame Training". The same message to upstream asks whether they are happy with it. Have a suffix or alternative ready in case App Review objects.
+- Whether the name is available in App Store Connect. The limit is 30 characters, and the name uses 23.
