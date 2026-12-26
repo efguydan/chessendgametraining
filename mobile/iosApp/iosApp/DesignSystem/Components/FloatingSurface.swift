@@ -14,6 +14,16 @@ extension View {
         modifier(FloatingSurface(role: role, shape: shape))
     }
 
+    /// Makes a floating control come and go in its own place. In a `FloatingGroup`, glass would otherwise grow out of
+    /// the control beside it. Does nothing before iOS 26.
+    @ViewBuilder func appearsInPlace() -> some View {
+        if #available(iOS 26, *) {
+            glassEffectTransition(.materialize)
+        } else {
+            self
+        }
+    }
+
     /// Lets content fade out under floating controls while it scrolls. Does nothing before iOS 26.
     @ViewBuilder func softScrollEdges() -> some View {
         if #available(iOS 26, *) {

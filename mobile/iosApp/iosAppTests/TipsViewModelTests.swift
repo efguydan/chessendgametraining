@@ -45,7 +45,10 @@ struct TipsViewModelTests {
         #expect(model.step == .choosing)
     }
 
-    @Test(arguments: [(TipResult.cancelled, TipsViewModel.Step.choosing), (.pending, .pending), (.failed, .failed)])
+    @Test(arguments: [
+        (TipResult.cancelled, TipsViewModel.Step.choosing), (.pending, .pending), (.unverified, .unverified),
+        (.failed, .failed)
+    ])
     func otherEndingsAreNotThankedFor(result: TipResult, step: TipsViewModel.Step) async {
         shop.result = result
         let model = await model()
@@ -63,10 +66,35 @@ struct TipsViewModelTests {
         #expect(model.step == .thanked)
     }
 
-    @Test func theProductsMatchTheStoreKitFile() {
-        #expect(Tip.Size.allCases.map(\.productID) == [
-            "me.efedaniel.chessendgames.tip.small", "me.efedaniel.chessendgames.tip.medium",
-            "me.efedaniel.chessendgames.tip.large"
-        ])
+    @Test func nobodyIsAskedToPayAgainWhenTheyMayHavePaid() async throws {
+        let model = await model()
+        shop.result = .unverified
+        await model.buy(.small)
+        let note = try #require(model.note)
+        #expect(note.contains("you may have been charged"))
+        #expect(!note.contains("again"))
+        #expect(model.isDone)
+
+        shop.result = .failed
+        await model.buy(.small)
+        #expect(model.note?.contains("try again") == true)
+        #expect(!model.isDone)
+    }
+
+    /// Reads the file from the source folder, which a simulator can do. It is not part of the app.
+    @Test func theProductsMatchTheStoreKitFile() throws {
+        struct Store: Decodable {
+            struct Product: Decodable {
+                let productID: String
+                let type: String
+            }
+
+            let products: [Product]
+        }
+        let file = URL(filePath: #filePath).deletingLastPathComponent()
+            .appending(path: "../Configuration/Tips.storekit").standardizedFileURL
+        let products = try JSONDecoder().decode(Store.self, from: Data(contentsOf: file)).products
+        #expect(products.map(\.productID) == Tip.Size.allCases.map(\.productID))
+        #expect(products.allSatisfy { $0.type == "Consumable" })
     }
 }

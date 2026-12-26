@@ -301,7 +301,8 @@ final class PracticeViewModel {
             activity: .idle,
             isAskingToFinish: false,
             isManual: false,
-            canGetHelp: false,
+            canSolve: false,
+            canRequestHint: false,
             canRestart: false,
             hasPrevious: false,
             hasNext: false
@@ -343,8 +344,10 @@ final class PracticeViewModel {
         next.strip = PracticePresentation.strip(line, currentIndex: Int(shared.currentIndex))
         next.premoves = PracticePresentation.premoves(shared.premoves)
         next.currentMove = shared.currentIndex < 0 ? nil : shared.line[Int(shared.currentIndex)].id
-        next.canStepBack = shared.canStepBack
-        next.canStepForward = shared.canStepForward
+        // The shared code does not step while it solves, looks for a hint or waits for an answer.
+        let canStep = [.idle, .replying].contains(shared.activity) && !shared.isAskingToSolveTrivialPosition
+        next.canStepBack = canStep && shared.canStepBack
+        next.canStepForward = canStep && shared.canStepForward
 
         next.status = message.map { PracticeStatus(title: $0) } ?? PracticePresentation.status(
             shared, goal: store.challenge.goal, player: store.player, notice: notice?.words, isOffline: isOffline,
@@ -353,7 +356,7 @@ final class PracticeViewModel {
         next.activity = shared.activity
         next.isAskingToFinish = shared.isAskingToSolveTrivialPosition
         next.isManual = shared.isManual
-        next.canGetHelp = shared.end == nil
+        next.canSolve = shared.canMove || shared.activity == .replying
         next.canRequestHint = shared.canRequestHint
         next.canRestart = !shared.line.isEmpty || shared.isAssisted || shared.isManual
         next.hasPrevious = neighbour(before: true) != nil

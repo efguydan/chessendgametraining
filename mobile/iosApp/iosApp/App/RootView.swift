@@ -1,15 +1,14 @@
-@preconcurrency import EndgameCore
 import SwiftUI
 
 /// Applies the player's look and holds the navigation.
 struct RootView: View {
     let services: AppServices
-    @State private var appearance: AppearanceSettings
+    @State private var model: RootViewModel
     @State private var path: [Route]
 
     init(services: AppServices, path: [Route] = []) {
         self.services = services
-        _appearance = State(initialValue: services.graph.settingsRepository.settings.value.appearance)
+        _model = State(initialValue: RootViewModel(services: services))
         _path = State(initialValue: path)
     }
 
@@ -27,14 +26,8 @@ struct RootView: View {
                     }
                 }
         }
-        .appearance(appearance)
-        .task {
-            for await settings in services.graph.settingsRepository.settings {
-                guard settings.appearance != appearance else { continue }
-                fadeToNewAppearance()
-                appearance = settings.appearance
-            }
-        }
+        .appearance(model.appearance)
+        .task { await model.observe(beforeChange: fadeToNewAppearance) }
     }
 
     /// Ignores a second tap on a screen that is already being covered.

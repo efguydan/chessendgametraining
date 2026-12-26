@@ -1,0 +1,58 @@
+# Animations
+
+State changes animate softly, and nothing jumps. Motion shows what changed. It never makes the player wait.
+
+## Tokens
+
+Every curve and duration is in `Motion` (`mobile/iosApp/iosApp/DesignSystem/Tokens/Motion.swift`). Add one there before using a new curve.
+
+| Token | For |
+| --- | --- |
+| `move` | A piece going to its square, also when the board turns around |
+| `capture` | A taken piece disappearing as the other one arrives |
+| `change` | Text, colours and marks that follow the state. The default |
+| `press` | The answer to a finger: pressed buttons, a lifted piece |
+| `progress` | Bars and rings filling up |
+| `expand` | A row opening to show its positions |
+| `sheet` | The result rising, and the board making room for it |
+| `theme` | One theme fading into another |
+
+`resultDelay` lets the player see the last move before the result covers part of the board. `messageTime` is how long a confirmation stays.
+
+`move` is shorter than the 450 ms that the shared store leaves between moves, so each move lands before the next one starts. A premove answers 560 ms after the reply, so the reply lands and stays for as long again.
+
+## Patterns
+
+- **Animate a value, not an action.** Views use `.animation(token, value:)` on the part of the state they draw. The same change then looks the same whether the player, the opponent or iCloud caused it.
+- **`withAnimation` is for touches.** The board uses it when a piece is let go, and the category screen when a row opens.
+- **Text fades in place** with `.contentTransition(.opacity)`. The space for it does not change, so the board stays where it is.
+- **Symbols replace each other** when a button changes meaning, such as Solve and Stop.
+- **Things that come and go** have a transition, on a container that is always there.
+- **A new theme** fades the whole window with Core Animation, because SwiftUI's animations stop at the edges of a navigation stack.
+- **Navigation** uses the system's own transitions.
+
+## Which piece is which
+
+A piece slides only if SwiftUI knows that it is the same one. A `Board` has no such identity, so `PieceSprites` keeps it. Each `PieceSprite` has an `id` that stays from move to move. For a new position of the same game, in either direction and any number of moves away, it matches pieces in this order:
+
+1. A piece on the same square is the same piece.
+2. Otherwise it went to the nearest square where one like it appeared.
+3. A pawn that became another piece near the last rank, or the reverse, is a promotion. It keeps its identity and changes its picture.
+4. What is left was taken, or came back.
+
+Opening another position gives every piece a new identity, so the old ones fade out and the new ones fade in. The piece that moved last is drawn above the others.
+
+A dragged piece follows the finger without animation, larger and above it. When it is let go it takes the `move` curve from there, to its new square or back.
+
+A piece with a premove stays where it is, because it has not moved yet. Its planned squares and faded copies fade in and out with `change`, and a dragged copy follows the finger. When the premove is played, the piece slides like any other and the copy on its new square fades.
+
+In the move strip, a move's `id` comes from the shared move tree, so a move keeps its place when the line changes behind it.
+
+## Reduce Motion
+
+Decorative motion stops, and motion that informs stays:
+
+- Pieces fade out of one square and into the next instead of sliding.
+- The result fades in without rising.
+- Rows open at once.
+- Bars and rings still fill up, because that shows progress. Fades stay too.

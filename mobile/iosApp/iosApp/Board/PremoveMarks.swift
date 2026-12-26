@@ -35,7 +35,7 @@ struct PremoveMarks: Equatable {
         var starts: Set<Square> = []
 
         func follow(_ move: Move, _ piece: Piece, number: Int) {
-            let origin = origins.removeValue(forKey: move.from) ?? move.from
+            let origin = if let start = origins.removeValue(forKey: move.from) { start } else { move.from }
             origins[move.to] = origin
             arrivals[move.to, default: []].append(Arrival(number: number, piece: piece, origin: origin))
             // The opponent may have taken the piece.

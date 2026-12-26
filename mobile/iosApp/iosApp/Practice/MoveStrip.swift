@@ -33,6 +33,7 @@ struct MoveStrip: View {
         .animation(Motion.change, value: moves)
         .animation(Motion.change, value: currentMove)
         .animation(Motion.change, value: premoves)
+        .animation(Motion.change, value: [canStepBack, canStepForward])
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Moves")
     }
@@ -126,6 +127,7 @@ private struct PremoveCell: View {
             .foregroundStyle(palette.inkSecondary)
             .fixedSize()
             .padding(.horizontal, Spacing.small)
+            .padding(.vertical, 2)
             .frame(minHeight: 34)
             .overlay {
                 RoundedRectangle(cornerRadius: Radius.move)

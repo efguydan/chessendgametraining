@@ -7,6 +7,7 @@ final class TipsViewModel {
         case choosing
         case buying(Tip.Size)
         case pending
+        case unverified
         case failed
         case thanked
     }
@@ -25,6 +26,21 @@ final class TipsViewModel {
 
     /// A tip that was waiting for approval may come in while the player looks on.
     var step: Step { lastStep == .pending && shop.received > receivedBefore ? .thanked : lastStep }
+
+    /// What became of the last tip, when there is more to say than thanks.
+    var note: String? {
+        switch step {
+        case .pending: "Your tip is waiting for approval. Thank you!"
+        case .unverified:
+            "Your tip could not be confirmed, but you may have been charged. Your purchase history in the App Store "
+                + "shows whether you were."
+        case .failed: "The tip did not go through. You can try again."
+        case .choosing, .buying, .thanked: nil
+        }
+    }
+
+    /// Nothing is left to do but close the tips.
+    var isDone: Bool { step == .pending || step == .unverified }
 
     var canTip: Bool { !tips.isEmpty }
 
@@ -46,6 +62,7 @@ final class TipsViewModel {
             feedback.play(.solved)
         case .pending: lastStep = .pending
         case .cancelled: lastStep = .choosing
+        case .unverified: lastStep = .unverified
         case .failed: lastStep = .failed
         }
     }

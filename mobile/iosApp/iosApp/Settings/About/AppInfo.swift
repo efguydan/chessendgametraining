@@ -4,6 +4,14 @@ enum AppInfo {
     static let name = "Chess Endgames Training"
     static let source = URL(string: "https://github.com/efguydan/chessendgametraining")!
     static let issues = source.appending(path: "issues")
+    /// The number App Store Connect gives the app, such as "1234567890". Empty until there is one, and then the app
+    /// does not ask for a rating.
+    static let appStoreID = ""
+
+    /// The App Store's page to write a review on. `nil` without an app there.
+    static func reviewPage(appStoreID: String = appStoreID) -> URL? {
+        appStoreID.isEmpty ? nil : URL(string: "https://apps.apple.com/app/id\(appStoreID)?action=write-review")
+    }
 
     /// Such as "Version 1.0 (1)".
     static func version(in bundle: Bundle = .main) -> String {

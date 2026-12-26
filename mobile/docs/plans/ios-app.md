@@ -49,7 +49,7 @@ Each stage ends in something that can be run and reviewed.
 - GPL-3.0 with public source, because the app builds on GPL-3.0 code and includes Stockfish.
 - The app is called Chess Endgames Training. Code uses `me.efedaniel.chessendgames`, so the display name can change without touching it.
 - Visual direction: a slate blue theme with a white main button by default, so the app does not look like chess.com. Players can switch to Green, Plum or Terracotta in Settings, which changes the app and the board together. Every theme has a dark and a light version, which follows the system setting unless the player picks one. The font is Figtree (OFL).
-- Home's bar shows the app icon and "Endgames". The app icon will feature the king; options are being designed.
+- Home's bar shows the app icon and "Endgames". The app icon is a single white king on slate blue, chosen over two kings in opposition. Its sources are in `mobile/iosApp/Artwork`.
 - Every screen uses the standard iOS navigation bar, which brings swipe back, accessibility and Liquid Glass with it.
 - Liquid Glass on iOS 26 and later also for our own controls that float above content: the move strip, action buttons and the result sheet. The board, cards, tiles and settings rows stay solid. iOS 17 to 25 gets solid versions of the same controls.
 - Premoves, approved on 26 December 2026 and on by default, with a switch in Settings. While the opponent thinks, the player can queue several moves. The first plays after the reply if it is legal, and otherwise all are cleared with a reason. While any are queued, the Hint button clears them. A premove may go to a square with a piece of the player's own, to recapture there. Stepping back and Solve interrupt the opponent and clear premoves.

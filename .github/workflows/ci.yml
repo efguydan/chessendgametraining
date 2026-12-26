@@ -64,7 +64,7 @@ jobs:
             *) base='' ;;
           esac
           # Everything the macOS jobs read. Extend it when they read more.
-          paths=(mobile ':(exclude)mobile/docs' 'code/src/static/*.json' .github)
+          paths=(mobile ':(exclude)mobile/docs' 'code/src/static/*.json' LICENSE .github)
           macos=true
           # Any error counts as a change, so a problem here never skips a test.
           if [[ -n "$base" ]] && git diff --quiet "$base" HEAD -- "${paths[@]}"; then

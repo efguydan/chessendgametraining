@@ -6,7 +6,7 @@ struct BundledTextTests {
     private let bundle = Bundle(for: AppServices.self)
     private nonisolated static let files = [
         "LICENSE", "AUTHORS", "Apache-2.0.txt", "Chess-pieces-BSD.txt", "ThreeTen-BSD.txt", "Figtree-OFL.txt",
-        "Kenney-License.txt"
+        "Kenney-License.txt", "Harmony-NOTICE.txt", "Unicode.txt", "MPMC-queue-BSD.txt"
     ]
 
     @Test(arguments: files) func everyTextIsInTheAppAndLosesNoWord(file: String) throws {
@@ -44,6 +44,14 @@ struct BundledTextTests {
 
     @Test func everyLicensedCreditHasItsText() {
         for credit in Credit.all where credit.licence != nil { #expect(credit.text != nil) }
+    }
+
+    /// The Apache License asks for this notice, because Kotlin/Native has code from Apache Harmony.
+    @Test func theHarmonyNoticeIsShown() throws {
+        let harmony = try #require(KotlinPart.all.first { $0.name == "Apache Harmony" })
+        let paragraphs = try #require(harmony.text).paragraphs.map(\.text)
+        #expect(paragraphs.first == "Apache Harmony\nCopyright 2006, 2010 The Apache Software Foundation.")
+        #expect(paragraphs.last?.hasSuffix("(C) Copyright 2006 Intel Corporation") == true)
     }
 
     /// Without the marks that only draw lines.

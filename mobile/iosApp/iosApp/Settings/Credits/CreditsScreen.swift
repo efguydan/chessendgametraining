@@ -38,10 +38,8 @@ struct CreditsScreen: View {
     private static let libraries: [TextPage.Block] =
         [.text("The app contains these libraries, unchanged, under the Apache License 2.0.")]
         + CodeLibrary.all.flatMap { [TextPage.Block.heading($0.name), .text($0.notice)] }
-        + [
-            .heading("Apache License 2.0"), .file(.apache),
-            .heading("ThreeTen"),
-            .text("Parts of how Kotlin handles time come from ThreeTen, under this licence."),
-            .file(.threeTenBSD)
-        ]
+        + [.heading("Apache License 2.0"), .file(.apache)]
+        + KotlinPart.all.flatMap { part in
+            [.heading(part.name), .text(part.detail)] + (part.text.map { [TextPage.Block.file($0)] } ?? [])
+        }
 }

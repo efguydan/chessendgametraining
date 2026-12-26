@@ -23,9 +23,9 @@ struct PracticeScreenState: Equatable {
     var activity: PracticeActivity
     var isAskingToFinish: Bool
     var isManual: Bool
-    /// The position can be solved.
-    var canGetHelp: Bool
-    var canRequestHint = false
+    /// Also while the opponent thinks, which it interrupts.
+    var canSolve: Bool
+    var canRequestHint: Bool
     var canRestart: Bool
 
     var hasPrevious: Bool
@@ -35,6 +35,10 @@ struct PracticeScreenState: Equatable {
 
     /// Restarting would throw away moves, so ask first.
     var losesMovesOnRestart: Bool { !strip.isEmpty }
+
+    // Each of these buttons also stops what it started.
+    var canUseSolve: Bool { canSolve || activity == .solving }
+    var canUseHint: Bool { canRequestHint || activity == .findingHint }
 }
 
 /// One move in the strip.

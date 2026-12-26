@@ -45,17 +45,22 @@ struct StatusView: View {
         .accessibilityElement(children: .contain)
     }
 
+    private static let buttonHeight: CGFloat = 24
+    /// Easier to hit than it looks: a touch on the line above counts too. Not one below, where the tools may be close.
+    private static let touchAbove = ControlSize.touch - buttonHeight
+
     private func smallButton(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: systemImage)
                 .textStyle(.label)
                 .foregroundStyle(palette.accent)
                 .contentTransition(.symbolEffect(.replace))
-                .frame(minHeight: 24)
-                // Easier to hit than it looks.
-                .contentShape(.rect.inset(by: -8))
+                .frame(minHeight: Self.buttonHeight)
+                .padding(.top, Self.touchAbove)
+                .contentShape(.rect)
         }
         .buttonStyle(PressStyle())
+        .padding(.top, -Self.touchAbove)
         .transition(.opacity)
     }
 }

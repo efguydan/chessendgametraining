@@ -91,12 +91,16 @@ struct HoldButton: View {
     @State private var isInside = false
     /// Resets by itself when the system takes the touch away.
     @GestureState private var isTouching = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.palette) private var palette
 
     var body: some View {
         HStack(spacing: 7) {
             Image(systemName: systemImage).imageScale(.small)
-            Text(title).lineLimit(1).minimumScaleFactor(0.7).contentTransition(.opacity)
+            Text(title)
+                .lineLimit(dynamicTypeSize >= .xxLarge ? 2 : 1)
+                .minimumScaleFactor(0.7)
+                .contentTransition(.opacity)
         }
         .textStyle(.action)
         .foregroundStyle(palette.ink)

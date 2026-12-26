@@ -83,6 +83,7 @@ struct PracticeViewModelTests {
             model.send(.board(.promote(.queen)))
             #expect(model.state.strip.map(\.san) == ["h8=Q"])
             #expect(model.state.isAskingToFinish)
+            #expect(!model.state.canStepBack)
 
             model.send(.answerFinish(accepted: false, remember: true))
             #expect(!model.state.isAskingToFinish)
@@ -150,6 +151,45 @@ struct PracticeViewModelTests {
             model.send(.removeMove(first.alternatives[0].id))
             #expect(model.state.strip.map(\.san) == ["Kg3", "g6"])
             #expect(model.state.strip.first?.alternatives == [])
+        }
+    }
+
+    @Test func onlyTheHintWaitsWhileTheOpponentThinks() async throws {
+        try await practise(Self.queenEnding) { model, _ in
+            #expect(model.state.canUseSolve && model.state.canUseHint)
+            play("c1", "g5", in: model)
+            #expect(model.state.activity == .replying)
+            #expect(model.state.canStepBack && !model.state.canStepForward)
+            #expect(model.state.canUseSolve && !model.state.canUseHint)
+
+            try await eventually("the search starts") { engine.searches.count == 1 }
+            engine.searches[0].completion.found(move: "d7e6")
+            try await eventually("the reply arrives") { model.state.activity == .idle }
+            #expect(model.state.canStepBack)
+            #expect(model.state.canUseSolve && model.state.canUseHint)
+        }
+    }
+
+    @Test func onlyStoppingIsLeftWhileTheAppSolvesOrLooksForAHint() async throws {
+        engine.replies = ["d7e6"]
+        try await practise(Self.queenEnding) { model, _ in
+            play("c1", "g5", in: model)
+            try await eventually("the reply arrives") { model.state.strip.count == 2 }
+
+            model.send(.solve)
+            #expect(model.state.activity == .solving)
+            #expect(!model.state.canStepBack)
+            #expect(model.state.canUseSolve && !model.state.canUseHint)
+            model.send(.stop)
+            #expect(model.state.activity == .idle)
+            #expect(model.state.canStepBack)
+
+            model.send(.hint)
+            #expect(model.state.activity == .findingHint)
+            #expect(!model.state.canStepBack)
+            #expect(!model.state.canUseSolve && model.state.canUseHint)
+            model.send(.stop)
+            #expect(model.state.activity == .idle)
         }
     }
 

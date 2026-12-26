@@ -1,4 +1,3 @@
-import StoreKit
 import SwiftUI
 
 /// What the app is, where to get help, and the terms it comes under.
@@ -7,7 +6,6 @@ struct AboutScreen: View {
 
     @State private var page: Page?
     @Environment(\.openURL) private var openURL
-    @Environment(\.requestReview) private var requestReview
     @Environment(\.palette) private var palette
 
     var body: some View {
@@ -17,8 +15,10 @@ struct AboutScreen: View {
                 LinkRow(title: "Report a problem", destination: .outside) { openURL(AppInfo.issues) }
                 RowDivider()
                 LinkRow(title: "Privacy policy") { page = .privacy }
-                RowDivider()
-                LinkRow(title: "Rate the app", destination: .outside) { requestReview() }
+                if let reviewPage = AppInfo.reviewPage() {
+                    RowDivider()
+                    LinkRow(title: "Rate the app", destination: .outside) { openURL(reviewPage) }
+                }
             }
             RowGroup(title: "Open source") {
                 LinkRow(title: "Source code", value: "GPL-3.0", destination: .outside) { openURL(AppInfo.source) }

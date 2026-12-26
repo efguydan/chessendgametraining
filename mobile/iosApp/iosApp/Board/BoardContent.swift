@@ -50,7 +50,7 @@ struct BoardContent: Equatable {
 }
 
 /// What a player does on the board.
-enum BoardAction {
+enum BoardAction: Equatable {
     /// Shows where the piece on a square can go.
     case pickUp(Square)
     case tap(Square)

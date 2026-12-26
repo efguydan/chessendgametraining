@@ -19,8 +19,7 @@ struct PracticeTools: View {
         // Bars stop growing here, as the system's do. Holding a button shows it large.
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .animation(Motion.change, value: state.isAskingToFinish)
-        .animation(Motion.change, value: state.canGetHelp)
-        .animation(Motion.change, value: state.canRequestHint)
+        .animation(Motion.change, value: [state.canUseSolve, state.canUseHint])
         .animation(Motion.change, value: state.premoves.count)
         .animation(Motion.change, value: state.canRestart)
     }
@@ -53,7 +52,7 @@ struct PracticeTools: View {
             ToolButton(title: isSolving ? "Stop" : "Solve", systemImage: isSolving ? "stop.fill" : "play") {
                 onAction(isSolving ? .stop : .solve)
             }
-            .disabled(!state.canGetHelp)
+            .disabled(!state.canUseSolve)
             .frame(maxWidth: 92)
 
             ZStack {
@@ -67,7 +66,7 @@ struct PracticeTools: View {
         return MainActionButton(title: "Hint", systemImage: "lightbulb", isBusy: isLooking) {
             onAction(isLooking ? .stop : .hint)
         }
-        .disabled(!isLooking && !state.canRequestHint)
+        .disabled(!state.canUseHint)
         .accessibilityLabel(isLooking ? "Stop looking for a hint" : "Hint")
     }
 
@@ -78,5 +77,6 @@ struct PracticeTools: View {
         } action: {
             onAction(.clearPremoves)
         }
+        .appearsInPlace()
     }
 }

@@ -17,14 +17,15 @@ struct PracticeScreen: View {
             if let model = holder.model {
                 PracticeContentView(state: model.state, onAction: model.send)
                     .task(id: model.session) { await model.observe() }
-                    // The player should see the reply that a premove answers.
-                    .onChange(of: scenePhase == .background) { _, isAway in model.send(.holdPremoves(isAway)) }
+                    .onChange(of: scenePhase) { _, phase in
+                        // The player should see the reply that a premove answers.
+                        if phase != .inactive { model.send(.holdPremoves(phase == .background)) }
+                    }
             } else {
                 cannotOpen
             }
         }
-        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
-        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        .keepsScreenOn(whileChanging: holder.model?.state)
     }
 
     private var cannotOpen: some View {
