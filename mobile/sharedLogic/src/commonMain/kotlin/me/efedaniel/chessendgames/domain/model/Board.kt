@@ -182,14 +182,16 @@ public class Board private constructor(
             val occupant = this[target]
             if (occupant?.side == side.opposite || (target == enPassant && occupant == null)) targets += target
         }
-        return targets.flatMap { target ->
-            if (target.rank == side.promotionRank) {
-                PieceKind.promotions.map { Move(origin, target, it) }
-            } else {
-                listOf(Move(origin, target))
-            }
-        }
+        return targets.flatMap { pawnMove(origin, it, side) }
     }
+
+    /** One move, or one for each piece the pawn can become. */
+    private fun pawnMove(origin: Square, target: Square, side: Side): List<Move> =
+        if (target.rank == side.promotionRank) {
+            PieceKind.promotions.map { Move(origin, target, it) }
+        } else {
+            listOf(Move(origin, target))
+        }
 
     private fun castlingMoves(side: Side): List<Move> {
         fun square(file: Int) = Square(file, side.homeRank)
@@ -210,6 +212,64 @@ public class Board private constructor(
                 add(Move(king, square(2)))
             }
         }
+    }
+
+    // endregion
+
+    // region Premoves
+
+    /**
+     * What the piece on [from] could do by the way it moves, whatever stands in the way now and whoever is to move.
+     * The position will have changed by the time the move is played. That includes going to a square of its own side,
+     * to recapture there.
+     */
+    internal fun premoves(from: Square): List<Move> {
+        val piece = this[from] ?: return emptyList()
+        val moves = when (piece.kind) {
+            PieceKind.PAWN -> pawnPremoves(from, piece.side)
+            PieceKind.KNIGHT -> jumps.mapNotNull { (file, rank) -> from.offset(file, rank)?.let { Move(from, it) } }
+            PieceKind.BISHOP -> slidePremoves(from, diagonal)
+            PieceKind.ROOK -> slidePremoves(from, straight)
+            PieceKind.QUEEN -> slidePremoves(from, around)
+            PieceKind.KING -> around.mapNotNull { (file, rank) -> from.offset(file, rank)?.let { Move(from, it) } } +
+                castlingPremoves(from, piece.side)
+        }
+        // A king is never captured, so there is nothing to recapture on its square.
+        return moves.filter { !holds(it.to, PieceKind.KING, piece.side) }
+    }
+
+    private fun slidePremoves(origin: Square, directions: List<Step>): List<Move> =
+        directions.flatMap { (file, rank) ->
+            generateSequence(origin.offset(file, rank)) { it.offset(file, rank) }.map { Move(origin, it) }
+        }
+
+    private fun pawnPremoves(origin: Square, side: Side): List<Move> {
+        val double = if (origin.rank == side.pawnRank) origin.offset(0, 2 * side.forward) else null
+        val targets = listOfNotNull(double) + (-1..1).mapNotNull { origin.offset(it, side.forward) }
+        return targets.flatMap { pawnMove(origin, it, side) }
+    }
+
+    private fun castlingPremoves(origin: Square, side: Side): List<Move> {
+        if (origin != Square(4, side.homeRank)) return emptyList()
+        fun hasRook(file: Int) = holds(Square(file, side.homeRank), PieceKind.ROOK, side)
+        return buildList {
+            if (CastlingRights.kingSide(side) in castling && hasRook(7)) add(Move(origin, Square(6, side.homeRank)))
+            if (CastlingRights.queenSide(side) in castling && hasRook(0)) add(Move(origin, Square(2, side.homeRank)))
+        }
+    }
+
+    /**
+     * The position as it would be if [side] could play [premove] now, without a reply. Nothing changes when the piece
+     * is no longer there. Whose turn it is means nothing in it.
+     */
+    internal fun planning(premove: Move, side: Side): Board =
+        if (this[premove.from]?.side == side) playingUnchecked(premove) else this
+
+    /** What the rook does when [move] is castling, and `null` for any other move. */
+    internal fun rookMove(move: Move): Move? {
+        if (this[move.from]?.kind != PieceKind.KING || abs(move.to.file - move.from.file) != 2) return null
+        val isKingSide = move.to.file == 6
+        return Move(Square(if (isKingSide) 7 else 0, move.from.rank), Square(if (isKingSide) 5 else 3, move.from.rank))
     }
 
     // endregion
@@ -237,10 +297,9 @@ public class Board private constructor(
         next[move.to.index] = move.promotion?.let { Piece(it, side) } ?: piece
 
         if (piece.kind == PieceKind.KING) {
-            if (abs(move.to.file - move.from.file) == 2) {
-                val isKingSide = move.to.file == 6
-                next[Square(if (isKingSide) 7 else 0, move.from.rank).index] = null
-                next[Square(if (isKingSide) 5 else 3, move.from.rank).index] = Piece(PieceKind.ROOK, side)
+            rookMove(move)?.let { rook ->
+                next[rook.from.index] = null
+                next[rook.to.index] = Piece(PieceKind.ROOK, side)
             }
             rights = rights - CastlingRights.kingSide(side) - CastlingRights.queenSide(side)
         }
@@ -281,22 +340,27 @@ public class Board private constructor(
     internal fun san(move: Move): String? {
         val piece = this[move.from] ?: return null
         val next = playing(move) ?: return null
-        return buildString {
-            if (piece.kind == PieceKind.KING && abs(move.to.file - move.from.file) == 2) {
-                append(if (move.to.file == 6) "O-O" else "O-O-O")
-            } else {
-                val isCapture = isCapture(move)
-                if (piece.kind == PieceKind.PAWN) {
-                    if (isCapture) append(move.from.fileName)
-                } else {
-                    append(piece.kind.code.uppercase()).append(disambiguation(move, piece))
-                }
-                if (isCapture) append('x')
-                append(move.to)
-                if (move.promotion != null) append('=').append(move.promotion.code.uppercase())
-            }
-            if (next.isCheck) append(if (next.hasLegalMoves) '+' else '#')
+        val check = if (!next.isCheck) "" else if (next.hasLegalMoves) "+" else "#"
+        return notation(move, piece, disambiguation(move, piece)) + check
+    }
+
+    /** Like [san], but without a check sign, because nobody knows the position a premove will be played in. */
+    internal fun premoveSan(move: Move): String? = this[move.from]?.let { notation(move, it, disambiguation = "") }
+
+    private fun notation(move: Move, piece: Piece, disambiguation: String): String = buildString {
+        if (rookMove(move) != null) {
+            append(if (move.to.file == 6) "O-O" else "O-O-O")
+            return@buildString
         }
+        val isCapture = isCapture(move)
+        if (piece.kind == PieceKind.PAWN) {
+            if (isCapture) append(move.from.fileName)
+        } else {
+            append(piece.kind.code.uppercase()).append(disambiguation)
+        }
+        if (isCapture) append('x')
+        append(move.to)
+        if (move.promotion != null) append('=').append(move.promotion.code.uppercase())
     }
 
     private fun disambiguation(move: Move, piece: Piece): String {

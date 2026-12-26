@@ -35,6 +35,7 @@ internal class DataStoreSettingsStorage(private val dataStore: DataStore<Prefere
         val searchSeconds = intPreferencesKey("searchSeconds")
         val trivialPositions = stringPreferencesKey("trivialPositions")
         val showsMovesToMate = booleanPreferencesKey("showsMovesToMate")
+        val allowsPremoves = booleanPreferencesKey("allowsPremoves")
         val theme = stringPreferencesKey("theme")
         val mode = stringPreferencesKey("mode")
         val pieces = stringPreferencesKey("pieces")
@@ -52,6 +53,7 @@ internal class DataStoreSettingsStorage(private val dataStore: DataStore<Prefere
                     searchSeconds = this[searchSeconds] ?: practice.searchSeconds,
                     trivialPositions = choice(trivialPositions) ?: practice.trivialPositions,
                     showsMovesToMate = this[showsMovesToMate] ?: practice.showsMovesToMate,
+                    allowsPremoves = this[allowsPremoves] ?: practice.allowsPremoves,
                 ),
                 appearance = AppearanceSettings(
                     theme = choice(theme) ?: appearance.theme,
@@ -72,6 +74,7 @@ internal class DataStoreSettingsStorage(private val dataStore: DataStore<Prefere
             searchSeconds to practice.searchSeconds,
             trivialPositions to practice.trivialPositions.name,
             showsMovesToMate to practice.showsMovesToMate,
+            allowsPremoves to practice.allowsPremoves,
             theme to appearance.theme.name,
             mode to appearance.mode.name,
             pieces to appearance.pieces.name,

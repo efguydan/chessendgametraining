@@ -3,7 +3,7 @@
 `mobile/sharedLogic`, package `me.efedaniel.chessendgames`, reaches Swift as the framework `EndgameCore`. Everything is `internal` unless an app needs it.
 
 ```txt
-domain/model/         Board, Game, MoveTree, PositionCatalog, PlayerProgress, Challenge, settings
+domain/model/         Board, Game, MoveTree, Premove, PositionCatalog, PlayerProgress, Challenge, settings
 domain/usecase/       MoveAdvisor, and the ChessEngine it asks
 data/repository/      progress, settings and tablebase
 data/local/           PlatformEngine, position file parser, storage and cloud interfaces
@@ -37,18 +37,32 @@ di/                   AppGraph, bindings, dispatchers; createIosAppGraph in iosM
 
 - **Main thread only.** An action has taken effect in `state` when `onAction` returns, so a dropped piece never jumps back. Searches wait in the background.
 - **State before events.** When an event arrives, the state already shows its result. Events wait until they are collected, and each goes to one collector.
-- **Activity.** The store is idle, replying, finding a hint or solving. Moving and stepping through the line need it to be idle.
+- **Activity.** The store is idle, replying, finding a hint or solving. Moving needs it to be idle.
+- **Interrupting.** Going to another move and solving also work while the opponent thinks. They stop the search, and the opponent does not reply until asked.
 - **Pace.** A reply takes at least 450 ms to appear, so it can be followed by eye. Hints appear at once.
 - **Waiting for a reply.** After stepping back or a failed search it can be the opponent's turn with nothing coming. `canRequestReply` says so. The player can ask with `RequestReply`, or move for the opponent.
-- **Assisted.** A hint, solving, or moving for the opponent marks the attempt, and its result is not recorded. Help counts when it arrives, so stopping in time leaves the attempt clean. Finishing a trivially won position automatically does not count as help.
+- **Assisted.** A hint, solving, or moving for the opponent marks the attempt, and its result is not recorded. Help counts when it arrives, so stopping in time leaves the attempt clean, also when the solver has only made the opponent's reply. Finishing a trivially won position automatically does not count as help.
 - **Stop.** Stopping an automatic finish holds until the position is restarted. Stopping a hint changes nothing else.
 - **Tablebase failures.** The first one switches the tablebase off until the position is restarted, so an offline player does not wait for it at every move.
 
 Changes to settings apply to the game in progress.
 
+### Premoves
+
+While the opponent is replying, `Premove` queues a move for the player. `premoves` has the queue, and `possiblePremoves` has what can join it.
+
+- **What fits.** `Board.premoves` goes only by how a piece moves, whatever stands in the way now. That includes pawn captures, castling while the right exists, and squares of the player's own pieces, to recapture there. Only the player's own king is left out, because it is never captured.
+- **The plan.** `PremovePlan` plays the queue on the board without replies. A premove from where the plan leaves a piece joins the end of the queue. One from where the piece really stands replaces its plan, and drops what was queued after it.
+- **Playing.** The reply shows for 560 ms, which is 280 ms to arrive and as long to be seen. Then the first premove is played, exactly as if the player had made the move at that moment, so the result, the question about an easy win and the pace are the same. The others wait for the next reply. The store counts as replying until then.
+- **Not possible.** If the first premove is not legal, the whole queue goes, and the notice `PremoveNotPossible` says which move it was.
+- **Holding.** `HoldPremoves` keeps the next premove back while the player decides whether to clear the queue. The hold ends with the queue.
+- **Resting hint.** For 600 ms after the queue has emptied, `canRequestHint` is false, because Hint takes the place of the button that clears.
+- **Clearing.** Interrupting the opponent, restarting, moving both sides, a failed search, the end of the game and turning the setting off clear the queue.
+- **Easy wins.** The question comes at the same moment as without premoves, and they wait behind it. Playing on continues with them, and finishing the win clears them.
+
 ## Settings
 
-`AppSettings` has three parts: `practice` (tablebase, repetition, search limits, trivial positions, whether to show moves to mate), `appearance`, and whether progress syncs. Each has its own setter in `SettingsRepository`.
+`AppSettings` has three parts: `practice` (tablebase, repetition, search limits, trivial positions, premoves, whether to show moves to mate), `appearance`, and whether progress syncs. Each has its own setter in `SettingsRepository`.
 
 `appearance` holds only names: a theme (slate, green, plum or terracotta), a mode (system, light or dark) and a piece style (soft or classic). The theme colours both the app and the board. What the names look like is up to each platform's design system.
 

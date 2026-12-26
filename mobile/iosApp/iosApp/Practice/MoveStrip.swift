@@ -1,10 +1,11 @@
 @preconcurrency import EndgameCore
 import SwiftUI
 
-/// The moves of the current line, with buttons to step through them.
+/// The moves of the current line and the premoves after them, with buttons to step through the line.
 struct MoveStrip: View {
     let moves: [MoveStripItem]
     let currentMove: Int32?
+    let premoves: [PremoveItem]
     let canStepBack: Bool
     let canStepForward: Bool
     let onAction: (PracticeAction) -> Void
@@ -14,7 +15,7 @@ struct MoveStrip: View {
     var body: some View {
         HStack(spacing: 0) {
             stepButton("Previous move", systemImage: "chevron.left", isEnabled: canStepBack) { onAction(.stepBack) }
-            if moves.isEmpty {
+            if moves.isEmpty, premoves.isEmpty {
                 Text("Starting position")
                     .textStyle(.detail)
                     .foregroundStyle(palette.inkSecondary)
@@ -31,6 +32,7 @@ struct MoveStrip: View {
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .animation(Motion.change, value: moves)
         .animation(Motion.change, value: currentMove)
+        .animation(Motion.change, value: premoves)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Moves")
     }
@@ -44,20 +46,39 @@ struct MoveStrip: View {
                             MoveCell(move: move, isCurrent: move.id == currentMove, onAction: onAction)
                                 .transition(.opacity)
                         }
+                        ForEach(premoves) { premove in
+                            PremoveCell(premove: premove, isLast: premove == premoves.last) {
+                                onAction(.removePremove(premove.id))
+                            }
+                            .padding(.leading, premove == premoves.first ? Spacing.tight : 1)
+                            .transition(.opacity)
+                        }
                     }
                     .padding(.horizontal, Spacing.small)
                     .frame(minWidth: proxy.size.width, minHeight: proxy.size.height)
+                    .id(Self.content)
                 }
                 .scrollIndicators(.hidden)
                 .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
                 .mask { edgeFade }
-                .onChange(of: currentMove, initial: true) { _, current in
-                    guard let target = current ?? moves.first?.id else { return }
-                    withAnimation(Motion.change) { scroll.scrollTo(target, anchor: .center) }
-                }
+                .onChange(of: currentMove, initial: true) { _, _ in show(in: scroll) }
+                .onChange(of: premoves) { _, _ in show(in: scroll) }
             }
         }
     }
+
+    /// Brings the shown move into view, or the end while there are premoves.
+    private func show(in scroll: ScrollViewProxy) {
+        withAnimation(Motion.change) {
+            if !premoves.isEmpty {
+                scroll.scrollTo(Self.content, anchor: .trailing)
+            } else if let move = currentMove ?? moves.first?.id {
+                scroll.scrollTo(move, anchor: .center)
+            }
+        }
+    }
+
+    private static let content = "moves"
 
     /// Shows that there is more to scroll to.
     private var edgeFade: some View {
@@ -83,6 +104,39 @@ struct MoveStrip: View {
         .disabled(!isEnabled)
         .accessibilityLabel(title)
         .accessibilityShowsLargeContentViewer { Label(title, systemImage: systemImage) }
+    }
+}
+
+/// A move that waits for the opponent's reply. A tap removes it and what follows.
+private struct PremoveCell: View {
+    let premove: PremoveItem
+    let isLast: Bool
+    let onRemove: () -> Void
+
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        Button(action: onRemove) {
+            HStack(spacing: Spacing.tight) {
+                Text(premove.san).textStyle(.premove)
+                if isLast {
+                    Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).transition(.opacity)
+                }
+            }
+            .foregroundStyle(palette.inkSecondary)
+            .fixedSize()
+            .padding(.horizontal, Spacing.small)
+            .frame(minHeight: 34)
+            .overlay {
+                RoundedRectangle(cornerRadius: Radius.move)
+                    .strokeBorder(palette.premoveOutline, style: StrokeStyle(lineWidth: 1.5, dash: [4.5, 3]))
+            }
+            .frame(minHeight: ControlSize.touch)
+            .contentShape(.rect)
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityLabel(premove.spoken)
+        .accessibilityHint(isLast ? "Removes it" : "Removes it and what follows")
     }
 }
 

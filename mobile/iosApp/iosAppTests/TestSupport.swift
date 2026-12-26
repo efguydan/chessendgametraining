@@ -21,6 +21,12 @@ nonisolated final class ScriptedEngine: PlatformEngine, @unchecked Sendable {
     var replies: [String] = []
     var fails = false
 
+    /// Starts over for another game in the same test.
+    func reset() {
+        searches = []
+        replies = []
+    }
+
     func search(
         fen: String, moves: [String], depth: Int32, milliseconds: Int32, completion: SearchCompletion
     ) -> any SearchHandle {
@@ -57,7 +63,7 @@ extension AppServices {
         )
         services.graph.settingsRepository.setPractice(PracticeSettings(
             useTablebase: false, countsRepetition: true, searchDepth: searchDepth, searchSeconds: searchSeconds,
-            trivialPositions: .ask, showsMovesToMate: movesToMate
+            trivialPositions: .ask, showsMovesToMate: movesToMate, allowsPremoves: true
         ))
         return services
     }

@@ -29,9 +29,10 @@ struct SettingsViewModelTests {
         model.send(.movesToMate(true))
         model.send(.easyWins(.playOn))
         model.send(.repetition(false))
+        model.send(.premoves(false))
         #expect(saved.practice == PracticeSettings(
             useTablebase: true, countsRepetition: false, searchDepth: OpponentStrength.deepest.depth,
-            searchSeconds: 30, trivialPositions: .playOn, showsMovesToMate: true
+            searchSeconds: 30, trivialPositions: .playOn, showsMovesToMate: true, allowsPremoves: false
         ))
         #expect(model.state.practice == saved.practice)
         #expect(model.state.strength == .deepest)
@@ -136,7 +137,7 @@ struct OpponentStrengthTests {
     private func settings(depth: Int32, seconds: Int32) -> PracticeSettings {
         PracticeSettings(
             useTablebase: true, countsRepetition: true, searchDepth: depth, searchSeconds: seconds,
-            trivialPositions: .ask, showsMovesToMate: false
+            trivialPositions: .ask, showsMovesToMate: false, allowsPremoves: true
         )
     }
 }
@@ -161,9 +162,18 @@ struct FeedbackSettingsTests {
         #expect(services.feedbackSettings.playsHaptics)
     }
 
-    @Test func everyMomentButPickingUpHasASound() {
+    @Test func trialRunsCanChangeOneSetting() throws {
+        let services = try AppServices.forTesting(engine: ScriptedEngine())
+        let repository = services.graph.settingsRepository
+        let before = repository.settings.value.practice
+        #expect(before.allowsPremoves)
+        LaunchOptions(arguments: ["Endgames", "-premoves", "off"]).apply(to: services)
+        #expect(repository.settings.value.practice == before.with(allowsPremoves: false))
+    }
+
+    @Test func everyMomentThatChangesTheBoardHasASound() {
         let bundle = Bundle(for: AppServices.self)
         let silent = FeedbackCue.allCases.filter { bundle.url(forResource: $0.rawValue, withExtension: "caf") == nil }
-        #expect(silent == [.pickUp])
+        #expect(silent == [.pickUp, .premove])
     }
 }

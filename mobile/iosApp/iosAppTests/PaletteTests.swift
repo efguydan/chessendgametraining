@@ -18,6 +18,7 @@ struct PaletteTests {
             #expect(contrast(palette.onSolved, palette.solved) >= 4.5)
             #expect(contrast(palette.missed, palette.card) >= 4.5)
             #expect(contrast(palette.accent, palette.surround) >= 4.5)
+            #expect(contrast(palette.premoveOutline, palette.control) >= 3)
         }
     }
 
@@ -27,8 +28,14 @@ struct PaletteTests {
             #expect(contrast(board.coordinateOnDark, board.darkSquare) >= 4.5)
             #expect(contrast(board.coordinateOnDark, board.darkSquareMarked) >= 4.5)
             #expect(contrast(board.coordinateOnLight, board.lightSquareMarked) >= 3)
+            #expect(contrast(board.onPremove, board.premove) >= 4.5)
+            #expect(contrast(board.coordinateOnDark, board.darkSquarePremoved) >= 4.5)
+            #expect(contrast(board.coordinateOnLight, board.lightSquarePremoved) >= 2.7)
             for square in [board.lightSquare, board.darkSquare] {
                 #expect(contrast(board.destination, square) >= 3)
+            }
+            for square in [board.lightSquarePremoved, board.darkSquarePremoved] {
+                #expect(contrast(board.premove, square) >= 3)
             }
         }
     }

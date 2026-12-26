@@ -75,7 +75,8 @@ final class PracticeViewModel {
         case .moved(let moved):
             let played = moved.played
             services.feedback.play(played.board.isCheck ? .check : played.isCapture ? .capture : .move)
-            if played.side != game.store.player || shared.activity == .solving {
+            // The player already knows their own moves, but not when a premove is played.
+            if played.side != game.store.player || shared.activity == .solving || moved.isPremove {
                 services.feedback.announce("\(played.side.name): \(played.spoken)")
             }
         case .noticed(let noticed):
@@ -85,7 +86,7 @@ final class PracticeViewModel {
                 notice = (noticed.notice, shared.board)
             }
             refresh()
-            if let detail = state.status.detail { services.feedback.announce(detail) }
+            if let detail = state.status.spokenDetail ?? state.status.detail { services.feedback.announce(detail) }
         case .finished(let finished):
             services.feedback.play(finished.outcome.goalAchieved ? .solved : .missed)
             showResult(of: finished.outcome)
@@ -119,6 +120,9 @@ final class PracticeViewModel {
             isOffline = false
             tell(PracticeUiAction.Restart.shared)
         case .requestReply: tell(PracticeUiAction.RequestReply.shared)
+        case .removePremove(let id): removePremoves(PracticeUiAction.RemovePremove(id: id.value))
+        case .clearPremoves: removePremoves(PracticeUiAction.ClearPremoves.shared)
+        case .holdPremoves(let isHeld): game.store.onAction(PracticeUiAction.HoldPremoves(isHeld: isHeld))
         case .answerFinish(let accepted, let remember):
             if remember { rememberEasyWins(accepted ? .solve : .playOn) }
             tell(PracticeUiAction.AnswerTrivialSolve(isAccepted: accepted))
@@ -158,11 +162,19 @@ final class PracticeViewModel {
 
     private func rememberEasyWins(_ choice: TrivialPositions) {
         let repository = services.graph.settingsRepository
-        let old = repository.settings.value.practice
-        repository.setPractice(PracticeSettings(
-            useTablebase: old.useTablebase, countsRepetition: old.countsRepetition, searchDepth: old.searchDepth,
-            searchSeconds: old.searchSeconds, trivialPositions: choice, showsMovesToMate: old.showsMovesToMate
-        ))
+        repository.setPractice(repository.settings.value.practice.with(trivialPositions: choice))
+    }
+
+    private func removePremoves(_ action: PracticeUiAction) {
+        let before = game.store.state.value.premoves.count
+        tell(action)
+        let left = game.store.state.value.premoves.count
+        guard left < before else { return }
+        services.feedback.play(.pickUp)
+        let removed = before - left
+        services.feedback.announce(
+            (removed == 1 ? "Premove" : "\(removed) premoves") + (left == 0 ? " cleared" : " removed")
+        )
     }
 
     private func show(message: String) {
@@ -181,25 +193,30 @@ final class PracticeViewModel {
     // MARK: Playing on the board
 
     private func play(_ action: BoardAction) {
-        let legalMoves = game.store.state.value.legalMoves
+        let moves = game.store.state.value.moves
         switch action {
+        case .pickUp(let square):
+            guard square != selected, moves.contains(where: { $0.from == square }) else { break }
+            promotion = nil
+            selected = square
+            services.feedback.play(.pickUp)
         case .tap(let square):
             if promotion != nil {
                 promotion = nil
-            } else if let selected, legalMoves.contains(where: { $0.from == selected && $0.to == square }) {
+            } else if let selected, moves.contains(where: { $0.from == selected && $0.to == square }) {
                 return move(from: selected, to: square)
-            } else if square != selected, legalMoves.contains(where: { $0.from == square }) {
+            } else if square != selected, moves.contains(where: { $0.from == square }) {
                 selected = square
                 services.feedback.play(.pickUp)
             } else {
                 selected = nil
             }
         case .drop(let origin, let square):
-            guard let square, legalMoves.contains(where: { $0.from == origin && $0.to == square }) else { break }
+            guard let square, moves.contains(where: { $0.from == origin && $0.to == square }) else { break }
             return move(from: origin, to: square)
         case .promote(let kind):
             guard let promotion else { break }
-            return tell(PracticeUiAction.Play(move: Move(from: promotion.from, to: promotion.to, promotion: kind)))
+            return play(Move(from: promotion.from, to: promotion.to, promotion: kind))
         case .cancelPromotion:
             promotion = nil
         }
@@ -208,14 +225,24 @@ final class PracticeViewModel {
 
     private func move(from: Square, to: Square) {
         let shared = game.store.state.value
-        let choices = shared.legalMoves.filter { $0.from == from && $0.to == to }
+        let choices = shared.moves.filter { $0.from == from && $0.to == to }
         guard choices.count > 1 else {
-            if let move = choices.first { tell(PracticeUiAction.Play(move: move)) }
+            if let move = choices.first { play(move) }
             return
         }
         selected = nil
-        promotion = .init(from: from, to: to, side: shared.board.sideToMove, choices: choices.compactMap(\.promotion))
+        let side = shared.isPremoving ? game.store.player : shared.board.sideToMove
+        promotion = .init(from: from, to: to, side: side, choices: choices.compactMap(\.promotion))
         refresh()
+    }
+
+    /// Plays a move, or queues it while the opponent is thinking. The reply may have come since the player began.
+    private func play(_ move: Move) {
+        guard game.store.state.value.isPremoving else { return tell(PracticeUiAction.Play(move: move)) }
+        tell(PracticeUiAction.Premove(move: move))
+        guard let queued = state.premoves.last else { return }
+        services.feedback.play(.premove)
+        services.feedback.announce(queued.spoken)
     }
 
     // MARK: Opening other positions
@@ -290,8 +317,9 @@ final class PracticeViewModel {
         if shared.board != sprites.position { sprites.update(to: shared.board) }
         if notice?.position != shared.board { notice = nil }
         if shared.outcome == nil { showsResult = false }
-        if !shared.canMove {
-            selected = nil
+        // What the player had begun goes on after the opponent's reply, if it still can.
+        if let begun = selected, !shared.moves.contains(where: { $0.from == begun }) { selected = nil }
+        if let begun = promotion, !shared.moves.contains(where: { $0.from == begun.from && $0.to == begun.to }) {
             promotion = nil
         }
 
@@ -305,10 +333,15 @@ final class PracticeViewModel {
         next.board.lastMove = shared.lastMove
         next.board.hint = shared.hint
         next.board.selected = selected
-        next.board.legalMoves = shared.legalMoves
+        next.board.moves = shared.moves
+        next.board.isPremoving = shared.isPremoving
+        next.board.premoves = shared.premoves
         next.board.promotion = promotion
 
-        next.strip = PracticePresentation.strip(shared.line, currentIndex: Int(shared.currentIndex))
+        // Premoves come after the shown move, in the place of what was played there before.
+        let line = shared.premoves.isEmpty ? shared.line : Array(shared.line.prefix(Int(shared.currentIndex) + 1))
+        next.strip = PracticePresentation.strip(line, currentIndex: Int(shared.currentIndex))
+        next.premoves = PracticePresentation.premoves(shared.premoves)
         next.currentMove = shared.currentIndex < 0 ? nil : shared.line[Int(shared.currentIndex)].id
         next.canStepBack = shared.canStepBack
         next.canStepForward = shared.canStepForward
@@ -321,6 +354,7 @@ final class PracticeViewModel {
         next.isAskingToFinish = shared.isAskingToSolveTrivialPosition
         next.isManual = shared.isManual
         next.canGetHelp = shared.end == nil
+        next.canRequestHint = shared.canRequestHint
         next.canRestart = !shared.line.isEmpty || shared.isAssisted || shared.isManual
         next.hasPrevious = neighbour(before: true) != nil
         next.hasNext = neighbour(before: false) != nil
@@ -335,6 +369,14 @@ final class PracticeViewModel {
         if next != state { state = next }
         if hintArrived { services.feedback.announce(next.status.spokenTitle ?? next.status.title) }
     }
+}
+
+private extension PracticeUiState {
+    /// A move now is a premove.
+    var isPremoving: Bool { activity == .replying }
+
+    /// What the player can do on the board now.
+    var moves: [Move] { isPremoving ? possiblePremoves : legalMoves }
 }
 
 /// Owns a shared store and disposes of it, which stops the engine, once nobody needs it.

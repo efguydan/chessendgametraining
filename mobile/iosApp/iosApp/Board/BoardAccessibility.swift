@@ -11,13 +11,19 @@ struct BoardAccessibility: View {
 
     var body: some View {
         let destinations = content.destinations
+        let premoves = PremoveMarks(content.premoves, on: content.position)
         ZStack {
             ForEach(geometry.squaresInReadingOrder, id: \.index) { square in
                 Color.clear
                     .frame(width: geometry.square, height: geometry.square)
                     .accessibilityElement()
                     .accessibilityLabel(label(for: square))
-                    .accessibilityValue(value(for: square, isDestination: destinations.contains(square)))
+                    .accessibilityValue(
+                        value(
+                            for: square, isDestination: destinations.contains(square),
+                            arrivals: premoves.target(at: square)?.arrivals ?? []
+                        )
+                    )
                     .accessibilityAddTraits(content.selected == square ? [.isButton, .isSelected] : .isButton)
                     .accessibilityAction { onAction(.tap(square)) }
                     .accessibilityRotorEntry(id: square.index, in: squares)
@@ -43,9 +49,13 @@ struct BoardAccessibility: View {
         content.position.piece(at: square).map { "\($0.name), \(square.name)" } ?? square.name
     }
 
-    private func value(for square: Square, isDestination: Bool) -> String {
+    private func value(for square: Square, isDestination: Bool, arrivals: [PremoveMarks.Arrival]) -> String {
         var values: [String] = []
-        if isDestination { values.append(content.position.piece(at: square) == nil ? "can move here" : "can capture") }
+        if isDestination {
+            let capture = content.position.piece(at: square) == nil ? "can move here" : "can capture"
+            values.append(content.isPremoving ? "can premove here" : capture)
+        }
+        values += arrivals.map { "premove \($0.number) brings the \($0.piece.kind.name) here" }
         if content.checkedKing == square { values.append("in check") }
         if content.hint?.from == square { values.append("suggested piece") }
         if content.hint?.to == square { values.append("suggested square") }

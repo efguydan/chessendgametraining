@@ -5,6 +5,7 @@ import SwiftUI
 struct PracticeScreen: View {
     @StateObject private var holder: Holder
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.palette) private var palette
 
     init(services: AppServices, start: PracticeStart) {
@@ -16,6 +17,8 @@ struct PracticeScreen: View {
             if let model = holder.model {
                 PracticeContentView(state: model.state, onAction: model.send)
                     .task(id: model.session) { await model.observe() }
+                    // The player should see the reply that a premove answers.
+                    .onChange(of: scenePhase == .background) { _, isAway in model.send(.holdPremoves(isAway)) }
             } else {
                 cannotOpen
             }

@@ -77,6 +77,70 @@ struct MainActionButton: View {
     }
 }
 
+/// A floating button that tells when a finger rests on it, for something that must wait until the player has decided.
+struct HoldButton: View {
+    let title: String
+    let systemImage: String
+    /// Gets `true` when a finger comes down, and `false` when it lifts somewhere else or is taken away.
+    let onHold: (Bool) -> Void
+    /// Runs when the finger lifts on the button. `onHold` is not called then.
+    let action: () -> Void
+
+    @State private var size = CGSize.zero
+    @State private var isHeld = false
+    @State private var isInside = false
+    /// Resets by itself when the system takes the touch away.
+    @GestureState private var isTouching = false
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        HStack(spacing: 7) {
+            Image(systemName: systemImage).imageScale(.small)
+            Text(title).lineLimit(1).minimumScaleFactor(0.7).contentTransition(.opacity)
+        }
+        .textStyle(.action)
+        .foregroundStyle(palette.ink)
+        .opacity(isTouching && isInside ? 0.6 : 1)
+        .animation(Motion.press, value: isTouching && isInside)
+        .padding(.horizontal, Spacing.small)
+        .frame(maxWidth: .infinity, minHeight: ControlSize.tool)
+        .contentShape(.rect(cornerRadius: Radius.button))
+        .floatingSurface(.control, in: .rect(cornerRadius: Radius.button))
+        .onGeometryChange(for: CGSize.self, of: \.size) { size = $0 }
+        .gesture(press)
+        .onChange(of: isTouching) { _, isTouching in
+            // The gesture's own end comes first, so a hold that is left was cancelled.
+            if !isTouching, isHeld { release() }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(.default, action)
+        .accessibilityShowsLargeContentViewer { Label(title, systemImage: systemImage) }
+    }
+
+    private var press: some Gesture {
+        DragGesture(minimumDistance: 0)
+            .updating($isTouching) { _, isTouching, _ in isTouching = true }
+            .onChanged { value in
+                isInside = CGRect(origin: .zero, size: size).contains(value.location)
+                guard !isHeld else { return }
+                isHeld = true
+                onHold(true)
+            }
+            .onEnded { value in
+                guard CGRect(origin: .zero, size: size).contains(value.location) else { return release() }
+                isHeld = false
+                action()
+            }
+    }
+
+    private func release() {
+        isHeld = false
+        onHold(false)
+    }
+}
+
 /// The main action inside a card or sheet.
 struct PrimaryButton: View {
     let title: String

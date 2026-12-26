@@ -10,7 +10,10 @@ struct StillBoard: View {
         GeometryReader { proxy in
             let geometry = BoardGeometry(side: proxy.size.width, isFlipped: content.isFlipped)
             ZStack {
-                BoardSurface(content: content, geometry: geometry, showsCoordinates: showsCoordinates)
+                BoardSurface(
+                    content: content, geometry: geometry,
+                    premoves: PremoveMarks(content.premoves, on: content.position), showsCoordinates: showsCoordinates
+                )
                 ForEach(content.sprites) { sprite in
                     PieceImage(piece: sprite.piece)
                         .frame(width: geometry.square * 0.9, height: geometry.square * 0.9)

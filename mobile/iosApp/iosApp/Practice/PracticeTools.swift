@@ -1,7 +1,8 @@
 @preconcurrency import EndgameCore
 import SwiftUI
 
-/// Restart, Solve and Hint, or the two answers while the app asks whether to finish an easy win.
+/// Restart, Solve and Hint, or the two answers while the app asks whether to finish an easy win. Hint makes room for a
+/// button that clears the premoves while there are any.
 struct PracticeTools: View {
     let state: PracticeScreenState
     let remembersAnswer: Bool
@@ -19,6 +20,8 @@ struct PracticeTools: View {
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .animation(Motion.change, value: state.isAskingToFinish)
         .animation(Motion.change, value: state.canGetHelp)
+        .animation(Motion.change, value: state.canRequestHint)
+        .animation(Motion.change, value: state.premoves.count)
         .animation(Motion.change, value: state.canRestart)
     }
 
@@ -35,7 +38,6 @@ struct PracticeTools: View {
 
     private var tools: some View {
         let isSolving = state.activity == .solving
-        let isLooking = state.activity == .findingHint
         return HStack(spacing: Spacing.small) {
             ToolButton(title: "Restart", systemImage: "arrow.counterclockwise") {
                 if state.losesMovesOnRestart { isConfirmingRestart = true } else { onAction(.restart) }
@@ -54,11 +56,27 @@ struct PracticeTools: View {
             .disabled(!state.canGetHelp)
             .frame(maxWidth: 92)
 
-            MainActionButton(title: "Hint", systemImage: "lightbulb", isBusy: isLooking) {
-                onAction(isLooking ? .stop : .hint)
+            ZStack {
+                if state.premoves.isEmpty { hint.transition(.opacity) } else { clear.transition(.opacity) }
             }
-            .disabled(!state.canGetHelp || isSolving)
-            .accessibilityLabel(isLooking ? "Stop looking for a hint" : "Hint")
+        }
+    }
+
+    private var hint: some View {
+        let isLooking = state.activity == .findingHint
+        return MainActionButton(title: "Hint", systemImage: "lightbulb", isBusy: isLooking) {
+            onAction(isLooking ? .stop : .hint)
+        }
+        .disabled(!isLooking && !state.canRequestHint)
+        .accessibilityLabel(isLooking ? "Stop looking for a hint" : "Hint")
+    }
+
+    private var clear: some View {
+        let count = state.premoves.count
+        return HoldButton(title: count == 1 ? "Clear premove" : "Clear \(count) premoves", systemImage: "xmark") {
+            onAction(.holdPremoves($0))
+        } action: {
+            onAction(.clearPremoves)
         }
     }
 }

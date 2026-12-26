@@ -23,6 +23,7 @@ struct StatusView: View {
                     .textStyle(.detail)
                     .foregroundStyle(palette.inkSecondary)
                     .contentTransition(.opacity)
+                    .accessibilityLabel(status.spokenDetail ?? detail)
                     .transition(.opacity)
             }
             if isAsking {

@@ -9,7 +9,7 @@ import Foundation
 /// - `-puzzle <moves>`: opens a random mate puzzle.
 /// - `-fen <fen>` and `-goal win|draw`: opens any position.
 /// - `-theme`, `-mode`, `-pieces`: change the look, such as `-theme green -mode light -pieces classic`.
-/// - `-movesToMate on|off`, `-tablebase on|off`, `-easyWins ask|solve|playOn`: change settings.
+/// - `-movesToMate on|off`, `-tablebase on|off`, `-premoves on|off`, `-easyWins ask|solve|playOn`: change settings.
 /// - `-sound on|off`: plays sounds or not. Turn them off for trial runs, which play through the Mac's speakers.
 /// - `-storage temporary`: starts with no progress and the default settings, and keeps nothing.
 /// - `-storage <folder>`: keeps progress and settings in that folder, apart from the player's own.
@@ -58,14 +58,11 @@ struct LaunchOptions {
         let repository = services.graph.settingsRepository
         let settings = repository.settings.value
         let old = settings.practice
-        let practice = PracticeSettings(
-            useTablebase: isOn("tablebase") ?? old.useTablebase,
-            countsRepetition: old.countsRepetition,
-            searchDepth: old.searchDepth,
-            searchSeconds: old.searchSeconds,
-            trivialPositions: choice("easyWins", from: ["ask": .ask, "solve": .solve, "playOn": .playOn])
-                ?? old.trivialPositions,
-            showsMovesToMate: isOn("movesToMate") ?? old.showsMovesToMate
+        let practice = old.with(
+            useTablebase: isOn("tablebase"),
+            trivialPositions: choice("easyWins", from: ["ask": .ask, "solve": .solve, "playOn": .playOn]),
+            showsMovesToMate: isOn("movesToMate"),
+            allowsPremoves: isOn("premoves")
         )
         if practice != old { repository.setPractice(practice) }
 

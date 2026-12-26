@@ -9,6 +9,8 @@ What the code takes for granted today. Update this list in the same change that 
 - Only positions from the catalogue count towards progress. Mate puzzles do not. The app decides this with `recordsResult`.
 - As in the original app, stepping back after a failed attempt and then winning counts as solved.
 - Asking the opponent to reply is not help. Moving for the opponent is.
+- A premove is an ordinary move, and not help. *Checked by `PracticeStorePremoveTest`.*
+- Every answer that is legal after some reply could have been queued before it. *Checked by `PremoveTest`.*
 - Moves to mate are hidden unless the player turns them on. The shared code always reports them, and the app hides them.
 - The theme sets the board colours too. There is no separate board setting.
 

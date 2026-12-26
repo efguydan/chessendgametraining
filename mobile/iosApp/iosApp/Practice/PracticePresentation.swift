@@ -57,6 +57,15 @@ enum PracticePresentation {
         }
     }
 
+    static func premoves(_ premoves: [Premove]) -> [PremoveItem] {
+        premoves.enumerated().map { index, premove in
+            PremoveItem(
+                id: .init(value: premove.id), san: premove.san,
+                spoken: "Premove \(index + 1), \(words(for: premove))"
+            )
+        }
+    }
+
     // MARK: Status
 
     static func status(
@@ -67,7 +76,7 @@ enum PracticePresentation {
 
         let mover = state.board.sideToMove
         switch state.activity {
-        case .replying: return PracticeStatus(title: "\(mover.name) is thinking")
+        case .replying: return PracticeStatus(title: "\(player.opposite.name) is thinking")
         case .findingHint: return PracticeStatus(title: "Looking for a good move")
         case .solving: return PracticeStatus(title: "Solving")
         case .idle: break
@@ -94,17 +103,35 @@ enum PracticePresentation {
         if state.isManual {
             return PracticeStatus(title: "\(mover.name) to move", detail: "You are moving both sides")
         }
-        return PracticeStatus(
+        var status = PracticeStatus(
             title: state.board.isCheck ? "You are in check. Your move" : "Your move",
             detail: words(for: notice, goal: goal, opponent: player.opposite, showsMovesToMate: showsMovesToMate)
                 ?? offline
         )
+        if case .premoveNotPossible(let refused) = notice.map(onEnum(of:)) {
+            status.spokenDetail = refusal(of: words(for: refused.premove), count: refused.count)
+        }
+        return status
     }
 
     static func words(for move: Move, on board: Board) -> String {
-        let piece = board.piece(at: move.from)?.kind.name ?? move.from.name
-        let promotion = move.promotion.map { ", then \($0.name)" } ?? ""
-        return "\(piece) to \(move.to.name)\(promotion)"
+        words(for: move, by: board.piece(at: move.from)?.kind.name ?? move.from.name)
+    }
+
+    static func words(for premove: Premove) -> String {
+        guard premove.rookMove == nil else {
+            return premove.san == "O-O" ? "castles king side" : "castles queen side"
+        }
+        let mover = premove.move.promotion == nil ? premove.piece.kind : .pawn
+        return words(for: premove.move, by: mover.name)
+    }
+
+    private static func words(for move: Move, by piece: String) -> String {
+        "\(piece) to \(move.to.name)" + (move.promotion.map { ", then \($0.name)" } ?? "")
+    }
+
+    private static func refusal(of move: String, count: Int32) -> String {
+        "\(count == 1 ? "Premove" : "Premoves") cleared, \(move) is not possible"
     }
 
     static func words(
@@ -121,6 +148,8 @@ enum PracticePresentation {
                 : "\(opponent.name) can force mate now. Step back to try again"
         case .winNoLongerForced:
             return "The win has slipped away. Step back to try again"
+        case .premoveNotPossible(let refused):
+            return refusal(of: refused.premove.san, count: refused.count)
         case .tablebaseUnavailable, .engineFailed:
             return nil
         }
