@@ -57,13 +57,15 @@ struct ScreenAwakeTests {
 
     @Test func aTouchStartsTheTimeAgain() async throws {
         var changes: [Bool] = []
-        let screen = ScreenAwake(limit: .milliseconds(400)) { changes.append($0) }
+        let limit = Duration.seconds(2)
+        let screen = ScreenAwake(limit: limit) { changes.append($0) }
         screen.stayOn()
         try await Task.sleep(for: .milliseconds(200))
+        let touched = ContinuousClock.now
         screen.stayOn()
-        try await Task.sleep(for: .milliseconds(300))
-        #expect(changes == [true, true])
-        try await eventually("the time is up") { changes == [true, true, false] }
+        try await eventually("the time is up") { changes.last == false }
+        #expect(ContinuousClock.now - touched >= limit)
+        #expect(changes == [true, true, false])
     }
 
     @Test func leavingLetsTheDeviceLock() async throws {
