@@ -107,7 +107,7 @@ struct OpponentStrengthTests {
     @Test func theDefaultIsStrong() throws {
         // Straight from the shared code, because services for testing change the settings.
         let services = try AppServices(
-            engine: ScriptedEngine(), feedback: RecordingFeedback(), tipShop: FakeTipShop(),
+            engine: ScriptedEngine(), feedback: RecordingFeedback(),
             storageDirectory: .temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory),
             bundle: Bundle(for: AppServices.self)
         )

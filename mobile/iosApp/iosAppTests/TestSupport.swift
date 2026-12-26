@@ -57,7 +57,7 @@ extension AppServices {
         searchSeconds: Int32 = 10, searchDepth: Int32 = 20
     ) throws -> AppServices {
         let services = try AppServices(
-            engine: engine, feedback: feedback, tipShop: FakeTipShop(),
+            engine: engine, feedback: feedback,
             storageDirectory: .temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory),
             bundle: Bundle(for: AppServices.self)
         )

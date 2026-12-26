@@ -1,6 +1,6 @@
 @preconcurrency import EndgameCore
 
-/// Everything the settings screen draws, apart from tips.
+/// Everything the settings screen draws.
 struct SettingsScreenState: Equatable {
     var appearance: AppearanceSettings
     var practice: PracticeSettings

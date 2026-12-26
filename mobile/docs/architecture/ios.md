@@ -1,6 +1,6 @@
 # iOS app
 
-`mobile/iosApp` is a SwiftUI app for iPhone and iPad, iOS 17 or later. It draws the screens, plays sounds and haptics, sells tips, and gives the shared code its chess engine. Rules, positions, game flow, settings and progress come from [the shared logic](shared-logic.md).
+`mobile/iosApp` is a SwiftUI app for iPhone and iPad, iOS 17 or later. It draws the screens, plays sounds and haptics, and gives the shared code its chess engine. Rules, positions, game flow, settings and progress come from [the shared logic](shared-logic.md).
 
 ```txt
 App/            start, services, navigation, the Stockfish adapter, launch arguments
@@ -8,12 +8,12 @@ DesignSystem/   Tokens, Components, Feedback (sounds and haptics), Fonts
 Board/          the chess board: drawing, touches, VoiceOver, pieces that keep their identity
 Home/           Home, a category and its grid of positions
 Practice/       playing a position
-Settings/       settings, tips, About, credits and licences
+Settings/       settings, About, credits and licences
 ```
 
 ## From the shared code to the screen
 
-`AppServices` is made once, when the app starts. It holds the shared `AppGraph`, sounds and haptics, the tip shop and the last opened positions.
+`AppServices` is made once, when the app starts. It holds the shared `AppGraph`, sounds and haptics, and the last opened positions.
 
 ```txt
 Screen  ─owns─►  view model  ─►  shared stores and repositories

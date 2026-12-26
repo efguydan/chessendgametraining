@@ -1,17 +1,14 @@
 @preconcurrency import EndgameCore
 import SwiftUI
 
-/// How the app looks, plays and syncs, and the ways into tips and About.
+/// How the app looks, plays and syncs, and the way into About.
 struct SettingsScreen: View {
     @State private var model: SettingsViewModel
-    @State private var tips: TipsViewModel
-    @State private var isTipping = false
     @State private var showsAbout = false
     @State private var isConfirmingReset = false
 
     init(services: AppServices) {
         _model = State(initialValue: SettingsViewModel(services: services))
-        _tips = State(initialValue: TipsViewModel(shop: services.tipShop, feedback: services.feedback))
     }
 
     var body: some View {
@@ -20,13 +17,10 @@ struct SettingsScreen: View {
             PracticeSettingsGroup(practice: model.state.practice, onAction: model.send)
             feedback
             progress
-            support
+            about
         }
         .animation(Motion.change, value: model.state)
-        .animation(Motion.change, value: tips.canTip)
         .task { await model.observe() }
-        .task { await tips.load() }
-        .sheet(isPresented: $isTipping, onDismiss: tips.reset) { TipsSheet(model: tips) }
         .navigationDestination(isPresented: $showsAbout) { AboutScreen() }
     }
 
@@ -70,13 +64,8 @@ struct SettingsScreen: View {
         }
     }
 
-    private var support: some View {
+    private var about: some View {
         RowGroup {
-            if tips.canTip {
-                SupportRow(detail: tips.supportDetail) { isTipping = true }
-                    .transition(.opacity)
-                RowDivider()
-            }
             LinkRow(title: "About") { showsAbout = true }
         }
     }
@@ -249,31 +238,5 @@ private struct ChoiceRow<Value: Hashable>: View {
 
     private var meaning: some View {
         Text(detail).textStyle(.note).foregroundStyle(palette.inkSecondary).contentTransition(.opacity)
-    }
-}
-
-private struct SupportRow: View {
-    let detail: String
-    let onTip: () -> Void
-    @Environment(\.palette) private var palette
-
-    var body: some View {
-        HStack(spacing: Spacing.medium) {
-            RowText(title: "Support the app", detail: detail)
-            Button(action: onTip) {
-                Text("Tip")
-                    .textStyle(.action)
-                    .foregroundStyle(palette.onAccent)
-                    .padding(.horizontal, 18)
-                    .frame(minHeight: ControlSize.touch)
-                    .background(palette.accent, in: .rect(cornerRadius: Radius.button))
-                    .contentShape(.rect)
-            }
-            .buttonStyle(PressStyle())
-            .accessibilityLabel("Leave a tip")
-        }
-        .padding(.horizontal, RowMetrics.margin)
-        .padding(.vertical, 9)
-        .frame(minHeight: 66)
     }
 }

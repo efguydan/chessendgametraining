@@ -4,7 +4,7 @@
 
 Release Chess Endgames Training on the App Store: a native app for practising endgames against best play, with its own look and progress that syncs between the player's Apple devices.
 
-Version 1 covers all 3,571 endgame positions and the mate-in-1-to-10 puzzles, on iPhone and iPad, iOS 17 or later, in English. The app is free, with an optional tip.
+Version 1 covers all 3,571 endgame positions and the mate-in-1-to-10 puzzles, on iPhone and iPad, iOS 17 or later, in English. The app is free.
 
 ## Current state
 
@@ -16,7 +16,7 @@ Version 1 covers all 3,571 endgame positions and the mate-in-1-to-10 puzzles, on
 
 - `mobile/sharedLogic` holds the rules, positions, game flow, tablebase client, settings and progress in Kotlin.
 - `mobile/engine` holds Stockfish behind a C interface, so an Android app can use the same source.
-- `mobile/iosApp` holds the SwiftUI screens, sound, haptics, tips and the adapter from Stockfish to the shared engine interface.
+- `mobile/iosApp` holds the SwiftUI screens, sound, haptics and the adapter from Stockfish to the shared engine interface.
 - The opponent plays from Lichess's online tablebase when seven or fewer pieces remain, and from Stockfish otherwise or when offline.
 
 ## Stages
@@ -26,7 +26,7 @@ Version 1 covers all 3,571 endgame positions and the mate-in-1-to-10 puzzles, on
 3. Visual direction chosen from mockups, then recorded as design tokens.
 4. Practice screen: board, moves, hints, solving, variations, results.
 5. Browsing: home, categories, position grid, mate puzzles, settings.
-6. iCloud sync, tips, credits, accessibility, iPad layout.
+6. iCloud sync, credits, accessibility, iPad layout.
 7. Release: device testing, privacy details, screenshots, App Review.
 
 Each stage ends in something that can be run and reviewed.
@@ -55,18 +55,18 @@ Each stage ends in something that can be run and reviewed.
 - Premoves, approved on 26 December 2026 and on by default, with a switch in Settings. While the opponent thinks, the player can queue several moves. The first plays after the reply if it is legal, and otherwise all are cleared with a reason. While any are queued, the Hint button clears them. A premove may go to a square with a piece of the player's own, to recapture there. Stepping back and Solve interrupt the opponent and clear premoves.
 - Moves to mate are hidden by default, because the number can give the answer away. A setting shows them.
 - "Report a problem" opens the repository's GitHub issues page.
-- Tips use in-app purchase. Apple does not generally accept external donation links from individual developers.
+- No tips for now. They were built and removed again before the first release. If they come back, they need in-app purchase, because Apple does not generally accept external donation links from individual developers.
 
 ## Checks on a real iPhone
 
 - Done on 26 December 2026: dragging is smooth, swipe back feels normal, and Settings sees iCloud.
-- To do: listen to the sounds and feel the vibrations, sync between two devices, play a game with VoiceOver, leave a tip.
+- To do: listen to the sounds and feel the vibrations, sync between two devices, play a game with VoiceOver.
 
 ## Open questions
 
 - The 3,571 endgame positions are credited to a blog that states no licence. The user has asked upstream where they come from (sent by 2026-12-26). Without permission, replace them with positions we generate ourselves before release. The mate puzzles are GPL-3.0 and fine.
 - GPL-3.0 and the App Store's terms conflict on paper. The user has asked upstream for permission and is waiting for an answer. Stockfish's authors cannot realistically all be asked, but Lichess's GPL app also ships Stockfish on the App Store. Submit a custom GPL licence text instead of Apple's standard one.
 - Read Lichess's terms of service for use of the tablebase by other apps. We could not load the page automatically.
-- EU trader status in App Store Connect, because the app has in-app purchases.
+- EU trader status in App Store Connect. Apple asks for it also when an app is free.
 - The name is one letter away from upstream's "Chess Endgame Training". The same message to upstream asks whether they are happy with it. Have a suffix or alternative ready in case App Review objects.
 - Whether the name is available in App Store Connect. The limit is 30 characters, and the name uses 23.

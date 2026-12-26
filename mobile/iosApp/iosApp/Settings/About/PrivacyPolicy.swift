@@ -34,11 +34,8 @@ enum PrivacyPolicy {
         .text("\u{201C}Analyse on Lichess\u{201D} opens the position on the Lichess website, in your browser."),
         .link("Privacy policy of Lichess", URL(string: "https://lichess.org/privacy")!),
 
-        .heading("Tips and ratings"),
-        .text(
-            "Apple handles tips and ratings. The developer never sees your payment details, and learns how many tips "
-                + "were left but not who left them. Apple's own privacy policy applies."
-        ),
+        .heading("Ratings"),
+        .text("Apple handles ratings and reviews in the App Store. Apple's own privacy policy applies."),
         .link("Privacy policy of Apple", URL(string: "https://www.apple.com/legal/privacy/")!),
 
         .heading("Crash reports"),
