@@ -51,13 +51,13 @@ struct PracticeTools: View {
             ToolButton(title: isSolving ? "Stop" : "Solve", systemImage: isSolving ? "stop.fill" : "play") {
                 onAction(isSolving ? .stop : .solve)
             }
-            .disabled(!state.canGetHelp)
+            .disabled(!state.canUseSolve)
             .frame(maxWidth: 92)
 
             MainActionButton(title: "Hint", systemImage: "lightbulb", isBusy: isLooking) {
                 onAction(isLooking ? .stop : .hint)
             }
-            .disabled(!state.canGetHelp || isSolving)
+            .disabled(!state.canUseHint)
             .accessibilityLabel(isLooking ? "Stop looking for a hint" : "Hint")
         }
     }

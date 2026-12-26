@@ -114,3 +114,45 @@ struct CodeLibrary: Identifiable {
         CodeLibrary(name: "SKIE", notice: "By Touchlab and contributors")
     ]
 }
+
+/// Code by others that Kotlin/Native puts into every app, with the words they ask for.
+///
+/// The texts are copies from `licenses/third_party` in the Kotlin/Native distribution. Look there again when Kotlin is
+/// updated. Its other files are about the compiler or other platforms. The exception is Boost, whose licence asks for
+/// nothing in a compiled app.
+struct KotlinPart: Identifiable {
+    let name: String
+    let detail: String
+    /// `nil` when the Apache License 2.0 says it all.
+    var text: BundledText?
+
+    var id: String { name }
+
+    static let all = [
+        KotlinPart(
+            name: "Apache Harmony",
+            detail: "Kotlin's number parsing and regular expressions come from Apache Harmony, under the Apache "
+                + "License 2.0. This is its notice.",
+            text: .harmonyNotice
+        ),
+        KotlinPart(
+            name: "Guava and Google Web Toolkit",
+            detail: "Parts of Kotlin's unsigned numbers and collections come from Guava, by The Guava Authors, and "
+                + "from Google Web Toolkit, by Google Inc. Both are under the Apache License 2.0."
+        ),
+        KotlinPart(
+            name: "ThreeTen", detail: "Parts of how Kotlin handles time come from ThreeTen, under this licence.",
+            text: .threeTenBSD
+        ),
+        KotlinPart(
+            name: "Unicode",
+            detail: "Kotlin's regular expressions contain data from Unicode, changed into code, under this licence.",
+            text: .unicode
+        ),
+        KotlinPart(
+            name: "Bounded queue",
+            detail: "Kotlin's memory manager contains a queue by Dmitry Vyukov, under this licence.",
+            text: .queueBSD
+        )
+    ]
+}

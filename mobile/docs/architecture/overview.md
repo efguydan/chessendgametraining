@@ -8,14 +8,12 @@ Chess Endgames Training is a Kotlin Multiplatform app with a native UI on each p
 | --- | --- | --- |
 | `mobile/sharedLogic` | Chess rules, positions, game flow, tablebase client, settings, progress | Kotlin |
 | `mobile/engine` | Stockfish behind a C interface, and `StockfishKit`, its Swift wrapper | C++, C, Swift |
-| `mobile/iosApp` | The iOS app. Coming next, in its own pull request | Swift |
+| `mobile/iosApp` | [The iOS app](ios.md): screens, sound, haptics, tips, and the adapter that connects the other two | Swift |
 | `code/src/static` | Upstream's position files, read in place and never copied | JSON |
 
 `sharedLogic` and `engine` do not know each other. The app connects them.
 
 ## Flow
-
-The Swift parts at the top come with the iOS app.
 
 ```txt
 SwiftUI view
@@ -41,7 +39,7 @@ AppGraph (EndgameCore.framework)
 
 ## Building
 
-The iOS app will run `./gradlew :sharedLogic:embedAndSignAppleFrameworkForXcode` from `mobile/` before Xcode compiles its Swift. The framework is static, so nothing is embedded in the app bundle.
+Xcode runs `./gradlew :sharedLogic:embedAndSignAppleFrameworkForXcode` from `mobile/` before it compiles the app's Swift. The framework is static, so nothing is embedded in the app bundle.
 
 ```bash
 cd mobile
@@ -51,5 +49,5 @@ cd mobile
 
 ## More
 
-- [Shared logic](shared-logic.md), [persistence](persistence.md), [project assumptions](project-assumptions.md)
+- [iOS app](ios.md), [animations](animations.md), [shared logic](shared-logic.md), [persistence](persistence.md), [CI](ci.md), [project assumptions](project-assumptions.md)
 - Decisions: [Kotlin with native UI](../adrs/0001-kotlin-multiplatform-with-native-ui.md), [Stockfish in-process](../adrs/0002-stockfish-in-process-with-small-network.md), [progress sync](../adrs/0003-progress-sync-by-merging-through-icloud.md)

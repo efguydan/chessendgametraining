@@ -80,13 +80,8 @@ struct BoardView: View {
             .onEnded { value in
                 guard let ended = touch else { return }
                 touch = nil
-                if ended.isDragging {
-                    withAnimation(Motion.move) {
-                        onAction(.drop(from: ended.origin, to: geometry.square(at: value.location)))
-                    }
-                } else if !ended.didSelect {
-                    onAction(.tap(ended.origin))
-                }
+                guard let action = ended.action(endingOn: geometry.square(at: value.location)) else { return }
+                if ended.isDragging { withAnimation(Motion.move) { onAction(action) } } else { onAction(action) }
             }
     }
 
@@ -104,6 +99,13 @@ struct BoardTouch: Equatable {
     var location: CGPoint
     var didSelect: Bool
     var isDragging = false
+
+    /// What the player did by lifting the finger on `square`, which is `nil` outside the board. A finger that slid
+    /// off the square it touched did nothing, unless it dragged a piece.
+    func action(endingOn square: Square?) -> BoardAction? {
+        if isDragging { return .drop(from: origin, to: square) }
+        return didSelect || square != origin ? nil : .tap(origin)
+    }
 }
 
 private struct BoardPieces: View {

@@ -27,7 +27,7 @@ di/                   AppGraph, bindings, dispatchers; createIosAppGraph in iosM
 - A win that the fifty-move rule prevents counts as a draw, for the position and for every move.
 - If the tablebase cannot be reached, the engine answers and the advice says so.
 
-`LichessTablebase` sends one request at a time for the whole app. After a "too many requests" answer it stays silent for a minute, during which the engine answers and nothing counts as a failure.
+`LichessTablebase` sends one request at a time for the whole app, and nothing in it describes the player. After a "too many requests" answer it stays silent for a minute, during which the engine answers and nothing counts as a failure.
 
 `PlatformEngine` is the engine as the app implements it: plain values in, a callback out, and a handle to cancel with.
 

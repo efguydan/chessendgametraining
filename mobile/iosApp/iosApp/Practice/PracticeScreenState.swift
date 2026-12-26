@@ -21,7 +21,7 @@ struct PracticeScreenState: Equatable {
     var activity: PracticeActivity
     var isAskingToFinish: Bool
     var isManual: Bool
-    /// A hint or a solution can be asked for.
+    /// A hint or a solution can be asked for. Not while the app is busy.
     var canGetHelp: Bool
     var canRestart: Bool
 
@@ -32,6 +32,10 @@ struct PracticeScreenState: Equatable {
 
     /// Restarting would throw away moves, so ask first.
     var losesMovesOnRestart: Bool { !strip.isEmpty }
+
+    // Each of these buttons also stops what it started.
+    var canUseSolve: Bool { canGetHelp || activity == .solving }
+    var canUseHint: Bool { canGetHelp || activity == .findingHint }
 }
 
 /// One move in the strip.

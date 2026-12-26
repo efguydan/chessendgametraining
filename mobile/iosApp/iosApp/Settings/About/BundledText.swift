@@ -12,7 +12,9 @@ struct BundledText {
     init(paragraphs: [Paragraph]) { self.paragraphs = paragraphs }
 
     /// Crashes when the file is missing, because the app may not be given out without these texts.
-    init(file name: String, in bundle: Bundle = .main) {
+    ///
+    /// - Parameter bundle: The app's own, which is not always `.main` while tests run.
+    init(file name: String, in bundle: Bundle = Bundle(for: AppServices.self)) {
         guard let url = bundle.url(forResource: name, withExtension: nil),
               let text = try? String(contentsOf: url, encoding: .utf8)
         else { fatalError("\(name) is not in the app") }
@@ -60,6 +62,9 @@ extension BundledText {
     static let apache = BundledText(file: "Apache-2.0.txt")
     static let piecesBSD = BundledText(file: "Chess-pieces-BSD.txt")
     static let threeTenBSD = BundledText(file: "ThreeTen-BSD.txt")
+    static let harmonyNotice = BundledText(file: "Harmony-NOTICE.txt")
+    static let unicode = BundledText(file: "Unicode.txt")
+    static let queueBSD = BundledText(file: "MPMC-queue-BSD.txt")
     static let figtreeOFL = BundledText(file: "Figtree-OFL.txt")
     static let kenneyCC0 = BundledText(file: "Kenney-License.txt")
     static let stockfishAuthors = BundledText(file: "AUTHORS")

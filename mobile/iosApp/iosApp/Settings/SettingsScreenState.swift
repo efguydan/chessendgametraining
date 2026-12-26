@@ -7,7 +7,8 @@ struct SettingsScreenState: Equatable {
     var playsSounds: Bool
     var playsHaptics: Bool
     var syncsProgress: Bool
-    /// Whether the player is signed in to iCloud on this device.
+    /// Whether iCloud Drive is on for this device. Progress syncs through another part of iCloud, which cannot be asked
+    /// and may work without it.
     var isCloudAvailable: Bool
     var solvedCount: Int
 
@@ -16,7 +17,7 @@ struct SettingsScreenState: Equatable {
     var syncDetail: String {
         isCloudAvailable
             ? "Progress on all your Apple devices"
-            : "iCloud is off on this device, so progress stays here"
+            : "Needs iCloud to be on for this device"
     }
 
     var progressDetail: String {
@@ -27,12 +28,12 @@ struct SettingsScreenState: Equatable {
         }
     }
 
-    /// What a reset does. A later sync carries it over, because the shared code lets the newest reset win.
+    /// What a reset does. With sync off, the shared code keeps it to this device.
     var resetWarning: String {
         let warning = syncsProgress
             ? "This clears your results on this device and on all your devices that sync with iCloud."
-            : "This clears your results on this device. If you turn on iCloud sync later, it clears them on your "
-                + "other devices too."
+            : "This clears your results on this device. If you turn on iCloud sync later, the results in iCloud come "
+                + "back."
         return warning + " You cannot undo it."
     }
 }

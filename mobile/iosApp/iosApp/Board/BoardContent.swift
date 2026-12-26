@@ -47,7 +47,7 @@ struct BoardContent: Equatable {
 }
 
 /// What a player does on the board.
-enum BoardAction {
+enum BoardAction: Equatable {
     case tap(Square)
     case drop(from: Square, to: Square?)
     case promote(PieceKind)

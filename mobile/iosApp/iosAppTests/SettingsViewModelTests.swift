@@ -62,7 +62,7 @@ struct SettingsViewModelTests {
     @Test func syncSaysWhenThereIsNoICloud() {
         var isAvailable = false
         let model = SettingsViewModel(services: services) { isAvailable }
-        #expect(model.state.syncDetail.contains("iCloud is off"))
+        #expect(model.state.syncDetail == "Needs iCloud to be on for this device")
         isAvailable = true
         model.send(.sync(true))
         #expect(model.state.syncDetail == "Progress on all your Apple devices")
@@ -89,7 +89,7 @@ struct SettingsViewModelTests {
         #expect(model.state.resetWarning.contains("all your devices"))
         model.send(.sync(false))
         #expect(model.state.resetWarning.contains("on this device."))
-        #expect(model.state.resetWarning.contains("turn on iCloud sync later"))
+        #expect(model.state.resetWarning.contains("the results in iCloud come back"))
     }
 
     @Test func solvedPositionsAreCounted() {

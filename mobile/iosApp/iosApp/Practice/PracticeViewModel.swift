@@ -310,8 +310,10 @@ final class PracticeViewModel {
 
         next.strip = PracticePresentation.strip(shared.line, currentIndex: Int(shared.currentIndex))
         next.currentMove = shared.currentIndex < 0 ? nil : shared.line[Int(shared.currentIndex)].id
-        next.canStepBack = shared.canStepBack
-        next.canStepForward = shared.canStepForward
+        // The shared code does not step while it is busy or waits for an answer.
+        let canStep = shared.activity == .idle && !shared.isAskingToSolveTrivialPosition
+        next.canStepBack = canStep && shared.canStepBack
+        next.canStepForward = canStep && shared.canStepForward
 
         next.status = message.map { PracticeStatus(title: $0) } ?? PracticePresentation.status(
             shared, goal: store.challenge.goal, player: store.player, notice: notice?.words, isOffline: isOffline,
@@ -320,7 +322,7 @@ final class PracticeViewModel {
         next.activity = shared.activity
         next.isAskingToFinish = shared.isAskingToSolveTrivialPosition
         next.isManual = shared.isManual
-        next.canGetHelp = shared.end == nil
+        next.canGetHelp = shared.canMove
         next.canRestart = !shared.line.isEmpty || shared.isAssisted || shared.isManual
         next.hasPrevious = neighbour(before: true) != nil
         next.hasNext = neighbour(before: false) != nil

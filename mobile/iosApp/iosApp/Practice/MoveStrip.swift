@@ -31,6 +31,7 @@ struct MoveStrip: View {
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .animation(Motion.change, value: moves)
         .animation(Motion.change, value: currentMove)
+        .animation(Motion.change, value: [canStepBack, canStepForward])
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Moves")
     }

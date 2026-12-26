@@ -5,8 +5,10 @@ import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.UserAgent
 import io.ktor.client.request.get
+import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -69,7 +71,12 @@ internal class LichessTablebase(
 
     override suspend fun lookup(fen: String): TablebaseResult? = oneAtATime.withLock {
         if (silentUntil?.hasNotPassedNow() == true) return null
-        val response = client.get("https://tablebase.lichess.org/standard") { parameter("fen", fen) }
+        val response = client.get("https://tablebase.lichess.org/standard") {
+            parameter("fen", fen)
+            // The same for everybody. Left out, iOS fills in the languages of the player. The app's privacy policy
+            // says what a request tells Lichess.
+            header(HttpHeaders.AcceptLanguage, "en")
+        }
         if (response.status == HttpStatusCode.TooManyRequests) {
             silentUntil = timeSource.markNow() + 1.minutes
             return null

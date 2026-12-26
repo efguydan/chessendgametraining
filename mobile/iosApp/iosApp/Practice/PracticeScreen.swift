@@ -20,8 +20,7 @@ struct PracticeScreen: View {
                 cannotOpen
             }
         }
-        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
-        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        .keepsScreenOn(whileChanging: holder.model?.state)
     }
 
     private var cannotOpen: some View {

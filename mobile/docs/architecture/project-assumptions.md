@@ -11,6 +11,8 @@ What the code takes for granted today. Update this list in the same change that 
 - Asking the opponent to reply is not help. Moving for the opponent is.
 - Moves to mate are hidden unless the player turns them on. The shared code always reports them, and the app hides them.
 - The theme sets the board colours too. There is no separate board setting.
+- The iOS app has one window. *Checked by `AppInfoTests`.*
+- The app has no App Store ID yet, so About has no row to rate it. Set `AppInfo.appStoreID` once it does.
 
 ## Positions
 
@@ -26,6 +28,7 @@ What the code takes for granted today. Update this list in the same change that 
 - Its answers never change, so the system's cache may serve them without asking again.
 - Lichess wants one request at a time, a minute of silence after "too many requests", and an app name in the User-Agent. *Checked by `LichessTablebaseTest`.*
 - Three seconds without data means it is unreachable.
+- A request tells Lichess nothing about the player apart from their IP address, as the app's privacy policy says. *The language is checked by `LichessTablebaseTest`.*
 
 ## Engine
 

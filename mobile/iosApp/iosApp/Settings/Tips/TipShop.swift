@@ -23,6 +23,8 @@ enum TipResult {
     /// Somebody else has to approve it first, such as a parent.
     case pending
     case cancelled
+    /// The App Store took the tip, but its answer could not be checked. The player may have been charged.
+    case unverified
     case failed
 }
 
@@ -46,10 +48,9 @@ final class StoreKitTipShop: TipShop {
     init() {
         lateTips = Task { [weak self] in
             for await update in Transaction.updates {
-                guard case .verified(let transaction) = update else { continue }
-                await transaction.finish()
+                await Self.finish(update)
                 // A refund arrives here too.
-                if transaction.revocationDate == nil { self?.received += 1 }
+                if case .verified(let tip) = update, tip.revocationDate == nil { self?.received += 1 }
             }
         }
     }
@@ -71,11 +72,11 @@ final class StoreKitTipShop: TipShop {
         guard let product = products[size], let scene = Self.activeScene else { return .failed }
         do {
             switch try await product.purchase(confirmIn: scene) {
-            case .success(.verified(let transaction)):
-                await transaction.finish()
+            case .success(let transaction):
+                await Self.finish(transaction)
+                guard case .verified = transaction else { return .unverified }
                 received += 1
                 return .received
-            case .success(.unverified): return .failed
             case .pending: return .pending
             case .userCancelled: return .cancelled
             @unknown default: return .failed
@@ -85,6 +86,12 @@ final class StoreKitTipShop: TipShop {
         } catch {
             return .failed
         }
+    }
+
+    /// Tells the App Store that the app is done with a tip, or it would bring it up at every start. That goes for one
+    /// that could not be checked too: a tip unlocks nothing, so there is nothing to hold back.
+    private static func finish(_ transaction: VerificationResult<Transaction>) async {
+        await transaction.unsafePayloadValue.finish()
     }
 
     private static var activeScene: UIScene? {

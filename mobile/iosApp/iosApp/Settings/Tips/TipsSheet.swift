@@ -46,7 +46,7 @@ struct TipsSheet: View {
             }
             .disabled(isBuying)
             .padding(.top, 18)
-            if let note {
+            if let note = model.note {
                 Text(note)
                     .textStyle(.detail)
                     .foregroundStyle(palette.ink)
@@ -54,17 +54,9 @@ struct TipsSheet: View {
                     .padding(.top, Spacing.medium)
                     .transition(.opacity)
             }
-            SecondaryButton(title: model.step == .pending ? "Done" : "Not now") { dismiss() }
+            SecondaryButton(title: model.isDone ? "Done" : "Not now") { dismiss() }
                 .disabled(isBuying)
                 .padding(.top, Spacing.medium)
-        }
-    }
-
-    private var note: String? {
-        switch model.step {
-        case .pending: "Your tip is waiting for approval. Thank you!"
-        case .failed: "The tip did not go through. You can try again."
-        case .choosing, .buying, .thanked: nil
         }
     }
 
