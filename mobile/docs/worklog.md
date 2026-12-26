@@ -9,7 +9,8 @@ One short entry per merged pull request, newest first.
 - **Deviations:** the checks on macOS run one after the other, so a run that gets a Mac takes longer than before.
 - **Follow-ups:** watch the first automatic rerun after the merge. GitHub runs that workflow from `develop` only, so it could not be tried before.
 - **Review (Opus, xhigh):** the design is sound, and a stranger cannot misuse the workflow that starts runs again. Fixed: it asks for every permission it uses, and it fails on an API error instead of reporting a wrong reason. Each check has a time limit, so one that hangs does not cost the others. Starting an old run again no longer cancels a newer one.
-- **Verified:** the rerun logic on ten real attempts of two runs, and on made-up ones: a real failure, a cancelled job, a newer commit, a closed pull request and the last attempt. The rerun itself was left out. The commands of the macOS job on a Mac, with Xcode 26.6 instead of 26.4. Not verified: the new job on GitHub.
+- **First run on GitHub:** the engine and core checks passed. Nine app tests failed, because all tests ran at once on a slow machine and waited only five seconds for a reply. They now run one after the other and wait up to a minute.
+- **Verified:** the rerun logic on ten real attempts of two runs, and on made-up ones: a real failure, a cancelled job, a newer commit, a closed pull request and the last attempt. The rerun itself was left out. The commands of the macOS job on a Mac, with Xcode 26.6 instead of 26.4.
 
 ## iOS app (December 2026)
 
