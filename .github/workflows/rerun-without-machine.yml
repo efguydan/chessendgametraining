@@ -1,0 +1,87 @@
+name: Rerun CI without a machine
+
+# GitHub has been short of macOS machines since November 2026. A job that waited
+# 15 minutes for one is cancelled before its first step, and the run fails though
+# nothing in it broke: https://github.com/actions/runner-images/issues/15291
+# This starts such a run again, only the jobs that did not pass. It leaves a run
+# alone when any job failed by itself. Delete this file when the shortage is over.
+#
+# GitHub runs it from the default branch only, so a change here has no effect
+# before it is merged into develop.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+# This also runs after pull requests from forks, with a token that can write. So
+# it checks out nothing, and gets everything but two numbers from GitHub's API.
+permissions:
+  actions: write
+
+jobs:
+  rerun:
+    name: Rerun
+    if: github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Rerun the jobs that never got a machine
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          # An attempt without a machine takes about 16 minutes, so this is 2 hours.
+          MAX_ATTEMPTS: 8
+        run: |
+          repo="repos/$GITHUB_REPOSITORY"
+          leave() { echo "Not started again: $1"; exit 0; }
+          # Public data. The token may lack the permission to read it, and then it
+          # is read without one.
+          read_public() {
+            local body
+            if body="$(gh api "$1" 2> /dev/null)"; then
+              echo "$body"
+            else
+              curl --fail --silent --show-error "https://api.github.com/$1"
+            fi
+          }
+
+          run="$(gh api "$repo/actions/runs/$RUN_ID")"
+          jq -e --argjson attempt "$ATTEMPT" '.status == "completed" and .run_attempt == $attempt' <<< "$run" > /dev/null \
+            || leave "somebody has done so already."
+
+          # "All checks" fails because another job did, so it says nothing by itself.
+          jobs="$(gh api --paginate "$repo/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100" --jq '.jobs[]' \
+            | jq -s 'map(select(.name != "All checks" and .conclusion != "success" and .conclusion != "skipped"))')"
+          jq -r '.[] | "Did not pass: \(.name | @json), \(.conclusion), \(.steps | length) steps"' <<< "$jobs"
+          jq -e 'length > 0' <<< "$jobs" > /dev/null || leave "no job went without a machine."
+          jq -e 'all(.[]; .conclusion == "cancelled" and (.runner_id // 0) == 0 and (.steps | length) == 0)' <<< "$jobs" > /dev/null \
+            || leave "a job failed, or was cancelled while it ran."
+          # A job cancelled by a person or a newer push while it waited looks the
+          # same. Only the annotation tells them apart. A job's ID is its check run's.
+          for id in $(jq -r '.[].id' <<< "$jobs"); do
+            annotations="$(read_public "$repo/check-runs/$id/annotations")"
+            jq -e 'any(.[]; .message | contains("was not acquired by Runner"))' <<< "$annotations" > /dev/null \
+              || leave "job $id was cancelled for another reason."
+          done
+
+          if (( ATTEMPT >= MAX_ATTEMPTS )); then
+            echo "::warning::No machine in $ATTEMPT attempts. Rerun the failed jobs by hand later."
+            leave "that was the last attempt."
+          fi
+
+          # Starting an old run of a pull request again would cancel the newer one,
+          # because they share a concurrency group.
+          sha="$(jq -r '.head_sha' <<< "$run")"
+          if [[ "$(jq -r '.event' <<< "$run")" == pull_request ]]; then
+            head="$(jq -r '"\(.head_repository.owner.login):\(.head_branch)" | @uri' <<< "$run")"
+            latest="$(read_public "$repo/pulls?state=open&head=$head" | jq -r '.[0].head.sha // empty')"
+          else
+            branch="$(jq -r '.head_branch | split("/") | map(@uri) | join("/")' <<< "$run")"
+            latest="$(read_public "$repo/git/ref/heads/$branch" | jq -r '.object.sha')" || leave "its branch is gone."
+          fi
+          [[ "$latest" == "$sha" ]] || leave "there is a newer commit, or the pull request is closed."
+
+          gh api --method POST --silent "$repo/actions/runs/$RUN_ID/rerun-failed-jobs"
+          echo "Started attempt $((ATTEMPT + 1)) of $MAX_ATTEMPTS."

@@ -2,6 +2,15 @@
 
 One short entry per merged pull request, newest first.
 
+## CI that copes with too few Macs (December 2026)
+
+- **Landed:** one macOS job instead of three, and a workflow that starts a run again when GitHub had no Mac for it. [CI](architecture/ci.md) has the reason, and what to undo when the shortage is over.
+- **Decisions in flight:** none.
+- **Deviations:** the checks on macOS run one after the other, so a run that gets a Mac takes longer than before.
+- **Follow-ups:** watch the first automatic rerun after the merge. GitHub runs that workflow from `develop` only, so it could not be tried before.
+- **Review:** pending.
+- **Verified:** the rerun logic on ten real attempts of two runs, and on made-up ones: a real failure, a cancelled job, a newer commit, a closed pull request and the last attempt. The rerun itself was left out. The commands of the macOS job on a Mac, with Xcode 26.6 instead of 26.4. Not verified: the new job on GitHub.
+
 ## iOS app (December 2026)
 
 - **Landed:** the SwiftUI app (`mobile/iosApp`) with Home, categories, practice, settings, tips and credits, on iPhone and iPad from iOS 17. Four themes, Liquid Glass on iOS 26, and a CI job that builds and tests it.

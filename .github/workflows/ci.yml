@@ -1,9 +1,11 @@
 name: CI
 
 # Tests for everything under mobile/, on every pull request and every push to
-# develop and master. The macOS jobs are skipped when a change touches nothing
-# they read, such as a change to upstream's web app. Make "All checks" the only
-# required check: it always reports, also when jobs were skipped.
+# develop and master. The macOS job is skipped when a change touches nothing it
+# reads, such as a change to upstream's web app. Make "All checks" the only
+# required check: it always reports, also when a job was skipped.
+# rerun-without-machine.yml starts a run again when GitHub had no Mac for it. It
+# finds this workflow by its name, and the job "All checks" by its name too.
 # How to run the same checks locally: mobile/docs/architecture/ci.md
 on:
   pull_request:
@@ -48,7 +50,7 @@ jobs:
           # the target branch, so two commits are enough to see the change.
           fetch-depth: 2
           persist-credentials: false
-      - name: Decide whether the macOS jobs are needed
+      - name: Decide whether the macOS job is needed
         id: diff
         env:
           EVENT: ${{ github.event_name }}
@@ -63,14 +65,14 @@ jobs:
               ;;
             *) base='' ;;
           esac
-          # Everything the macOS jobs read. Extend it when they read more.
+          # Everything the macOS job reads. Extend it when it reads more.
           paths=(mobile ':(exclude)mobile/docs' 'code/src/static/*.json' LICENSE .github)
           macos=true
           # Any error counts as a change, so a problem here never skips a test.
           if [[ -n "$base" ]] && git diff --quiet "$base" HEAD -- "${paths[@]}"; then
             macos=false
           fi
-          echo "macOS jobs needed: $macos"
+          echo "macOS job needed: $macos"
           echo "macos=$macos" >> "$GITHUB_OUTPUT"
 
   core-jvm:
@@ -106,10 +108,15 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  core-ios:
-    name: Shared core (iOS)
+  macos:
+    name: macOS checks
     needs: changes
     if: needs.changes.outputs.macos == 'true'
+    # One job for the engine, the core and the app, so that a run needs one Mac.
+    # GitHub has been short of them since November 2026, and cancels a job that
+    # waited 15 minutes: https://github.com/actions/runner-images/issues/15291
+    # What to undo when that is over: mobile/docs/architecture/ci.md
+    #
     # Pinned: macos-latest moves to a new image, with other Xcode versions, by itself.
     runs-on: macos-26
     timeout-minutes: 45
@@ -135,90 +142,14 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
       # The Kotlin/Native compiler and its LLVM, more than 1 GB. They change only
       # with the Kotlin version.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore the Kotlin/Native compiler
+        id: konan
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.konan
           key: konan-${{ runner.os }}-${{ runner.arch }}-${{ steps.kotlin.outputs.version }}
-      - name: Show the Xcode version
-        run: xcodebuild -version
-      - name: Run the shared tests on the simulator and link the release framework
-        # --continue: a failed test does not hide a framework that no longer links.
-        working-directory: mobile
-        run: |
-          ./gradlew --continue --init-script ../.github/gradle/test-logging.init.gradle.kts \
-            :sharedLogic:iosSimulatorArm64Test :sharedLogic:linkReleaseFrameworkIosArm64
-      - name: Upload the test reports
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: core-ios-reports
-          path: |
-            mobile/sharedLogic/build/reports/tests/
-            mobile/sharedLogic/build/test-results/**/*.xml
-          if-no-files-found: ignore
-          retention-days: 7
-
-  engine:
-    name: Stockfish engine
-    needs: changes
-    if: needs.changes.outputs.macos == 'true'
-    runs-on: macos-26
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Show the Xcode version
-        run: xcodebuild -version
-      - name: Run the engine tests
-        working-directory: mobile/engine
-        run: swift test --xunit-output "$RUNNER_TEMP/engine-tests.xml"
-      - name: Build the engine for iOS devices
-        # Also after a failed test: the two are independent.
-        if: ${{ !cancelled() }}
-        working-directory: mobile/engine
-        run: >
-          xcodebuild build -quiet -scheme StockfishKit -destination 'generic/platform=iOS'
-          -derivedDataPath "$RUNNER_TEMP/engine" CODE_SIGNING_ALLOWED=NO
-      - name: Upload the test reports
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: engine-reports
-          path: ${{ runner.temp }}/engine-tests*.xml
-          if-no-files-found: ignore
-          retention-days: 7
-
-  app:
-    name: iOS app
-    needs: changes
-    if: needs.changes.outputs.macos == 'true'
-    runs-on: macos-26
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: "21"
-          cache: gradle
-          cache-dependency-path: |
-            mobile/**/*.gradle.kts
-            mobile/gradle.properties
-            mobile/gradle/libs.versions.toml
-            mobile/gradle/wrapper/gradle-wrapper.properties
-      - name: Read the Kotlin version
-        id: kotlin
-        run: |
-          version="$(sed -n 's/^kotlin = "\(.*\)"$/\1/p' mobile/gradle/libs.versions.toml)"
-          [[ -n "$version" ]] || { echo "::error::No Kotlin version in mobile/gradle/libs.versions.toml"; exit 1; }
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.konan
-          key: konan-${{ runner.os }}-${{ runner.arch }}-${{ steps.kotlin.outputs.version }}
+      # The last step of the setup. If it succeeded, every check below runs, also
+      # after another one failed, so that one failure does not hide the next.
       - name: Pick an iPhone simulator
         id: simulator
         # One with the same iOS version as the SDK. The image has several.
@@ -229,22 +160,77 @@ jobs:
             --arg runtime "com.apple.CoreSimulator.SimRuntime.iOS-${sdk//./-}" \
             '[.devices[$runtime][]? | select(.name | startswith("iPhone"))][0].udid')"
           echo "id=$id" >> "$GITHUB_OUTPUT"
-      - name: Build the app and run its tests
+
+      # The quickest check comes first. Each uploads its reports before the next
+      # one starts, so they are there even if the job runs out of time.
+      - name: "Engine: run the tests"
+        id: engine-tests
+        working-directory: mobile/engine
+        run: swift test --xunit-output "$RUNNER_TEMP/engine-tests.xml"
+      - name: "Engine: upload the test reports"
+        if: ${{ !cancelled() && steps.engine-tests.outcome == 'failure' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: engine-reports
+          path: ${{ runner.temp }}/engine-tests*.xml
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: "Engine: build for iOS devices"
+        if: ${{ !cancelled() && steps.simulator.outcome == 'success' }}
+        working-directory: mobile/engine
+        run: >
+          xcodebuild build -quiet -scheme StockfishKit -destination 'generic/platform=iOS'
+          -derivedDataPath "$RUNNER_TEMP/engine" CODE_SIGNING_ALLOWED=NO
+
+      - name: "Core: run the shared tests and link the release framework"
+        id: core
+        if: ${{ !cancelled() && steps.simulator.outcome == 'success' }}
+        # --continue: a failed test does not hide a framework that no longer links.
+        working-directory: mobile
+        run: |
+          ./gradlew --continue --init-script ../.github/gradle/test-logging.init.gradle.kts \
+            :sharedLogic:iosSimulatorArm64Test :sharedLogic:linkReleaseFrameworkIosArm64
+      - name: "Core: upload the test reports"
+        if: ${{ !cancelled() && steps.core.outcome == 'failure' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: core-ios-reports
+          path: |
+            mobile/sharedLogic/build/reports/tests/
+            mobile/sharedLogic/build/test-results/**/*.xml
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Save the Kotlin/Native compiler
+        # Now, and not at the end, so that a failure in the app does not lose it.
+        if: ${{ !cancelled() && steps.core.outcome == 'success' && steps.konan.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.konan
+          key: ${{ steps.konan.outputs.cache-primary-key }}
+
+      - name: "App: build it and run its tests"
+        # Xcode builds the shared framework through Gradle, which reuses what the
+        # core check compiled.
+        id: app
+        if: ${{ !cancelled() && steps.simulator.outcome == 'success' }}
+        # A step that runs out of time counts as failed, so its results are kept.
+        timeout-minutes: 25
         env:
           SIMULATOR: ${{ steps.simulator.outputs.id }}
         run: >
           xcodebuild test -quiet -project mobile/iosApp/iosApp.xcodeproj -scheme iosApp
           -destination "id=$SIMULATOR" -derivedDataPath "$RUNNER_TEMP/app"
           -resultBundlePath "$RUNNER_TEMP/app.xcresult" CODE_SIGNING_ALLOWED=NO
-      - name: Show the test results
+      - name: "App: show the test results"
         # Also fails when no test ran, so that an empty test target cannot pass.
-        if: ${{ !cancelled() && steps.simulator.outcome == 'success' }}
+        id: app-results
+        if: ${{ !cancelled() && steps.app.outcome != 'skipped' }}
         run: |
           xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/app.xcresult" > "$RUNNER_TEMP/summary.json"
           jq -r '"\(.totalTestCount) tests, \(.failedTests) failed", (.testFailures[]? | "\(.testIdentifierString): \(.failureText)")' "$RUNNER_TEMP/summary.json"
           jq -e '.totalTestCount > 0' "$RUNNER_TEMP/summary.json" > /dev/null || { echo "::error::No tests ran."; exit 1; }
-      - name: Upload the test results
-        if: failure()
+      - name: "App: upload the test results"
+        if: ${{ !cancelled() && (steps.app.outcome == 'failure' || steps.app-results.outcome == 'failure') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: app-reports
@@ -259,9 +245,7 @@ jobs:
     needs:
       - changes
       - core-jvm
-      - core-ios
-      - engine
-      - app
+      - macos
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
