@@ -8,8 +8,6 @@ import dev.zacsweers.metro.SingleIn
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import me.efedaniel.chessendgames.data.local.CloudStore
 import me.efedaniel.chessendgames.data.local.PlatformChessEngine
 import me.efedaniel.chessendgames.data.local.PlatformEngine
@@ -17,11 +15,12 @@ import me.efedaniel.chessendgames.data.repository.AppUserAgent
 import me.efedaniel.chessendgames.data.repository.LichessTablebase
 import me.efedaniel.chessendgames.data.repository.ProgressRepository
 import me.efedaniel.chessendgames.data.repository.ResultRecorder
+import me.efedaniel.chessendgames.data.repository.SavedSettingsRepository
 import me.efedaniel.chessendgames.data.repository.SettingsRepository
 import me.efedaniel.chessendgames.data.repository.SyncedProgressRepository
 import me.efedaniel.chessendgames.domain.usecase.MoveAdvisor
 import me.efedaniel.chessendgames.persistence.DataStoreProgressStorage
-import me.efedaniel.chessendgames.persistence.DataStoreSettingsRepository
+import me.efedaniel.chessendgames.persistence.DataStoreSettingsStorage
 import me.efedaniel.chessendgames.persistence.PreferencesFiles
 import kotlin.time.TimeSource
 
@@ -42,20 +41,23 @@ internal object CommonBindings {
 
     @Provides
     @SingleIn(AppScope::class)
-    fun settingsRepository(files: PreferencesFiles, dispatchers: AppDispatchers): SettingsRepository =
-        DataStoreSettingsRepository(files.open("settings"), serialScope(dispatchers))
+    fun savedSettingsRepository(files: PreferencesFiles, dispatchers: AppDispatchers): SavedSettingsRepository =
+        SavedSettingsRepository(DataStoreSettingsStorage(files.open("settings")), serialScope(dispatchers))
+
+    @Provides
+    fun settingsRepository(repository: SavedSettingsRepository): SettingsRepository = repository
 
     @Provides
     @SingleIn(AppScope::class)
     fun syncedProgressRepository(
         files: PreferencesFiles,
         cloud: CloudStore,
-        settings: SettingsRepository,
+        settings: SavedSettingsRepository,
         dispatchers: AppDispatchers,
     ): SyncedProgressRepository = SyncedProgressRepository(
         storage = DataStoreProgressStorage(files.open("progress")),
         cloud = cloud,
-        isSyncEnabled = settings.settings.map { it.syncsProgress }.distinctUntilChanged(),
+        isSyncEnabled = settings.syncsProgress,
         scope = serialScope(dispatchers),
     )
 

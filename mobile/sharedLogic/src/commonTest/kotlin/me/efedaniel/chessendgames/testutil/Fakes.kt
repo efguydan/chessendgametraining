@@ -4,8 +4,8 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import me.efedaniel.chessendgames.data.local.CloudStore
+import me.efedaniel.chessendgames.data.local.LocalStorage
 import me.efedaniel.chessendgames.data.local.PlatformEngine
-import me.efedaniel.chessendgames.data.local.ProgressStorage
 import me.efedaniel.chessendgames.data.local.SearchCompletion
 import me.efedaniel.chessendgames.data.local.SearchHandle
 import me.efedaniel.chessendgames.data.repository.SettingsRepository
@@ -13,7 +13,6 @@ import me.efedaniel.chessendgames.data.repository.Tablebase
 import me.efedaniel.chessendgames.data.repository.TablebaseResult
 import me.efedaniel.chessendgames.domain.model.AppSettings
 import me.efedaniel.chessendgames.domain.model.AppearanceSettings
-import me.efedaniel.chessendgames.domain.model.PlayerProgress
 import me.efedaniel.chessendgames.domain.model.PracticeSettings
 
 /** Keeps the searches it is asked for, and leaves answering them to the test. */
@@ -60,11 +59,13 @@ internal class FakeSettingsRepository(practice: PracticeSettings = PracticeSetti
     override fun setSyncsProgress(syncsProgress: Boolean) = settings.update { it.copy(syncsProgress = syncsProgress) }
 }
 
-internal class FakeProgressStorage(var saved: PlayerProgress = PlayerProgress()) : ProgressStorage {
-    override fun load(): PlayerProgress = saved
+internal class FakeStorage<T>(var saved: T, var isReadable: Boolean = true) : LocalStorage<T> {
+    var isWritable = true
 
-    override suspend fun save(progress: PlayerProgress) {
-        saved = progress
+    override suspend fun load(): T = if (isReadable) saved else error("cannot read right now")
+
+    override suspend fun save(value: T) {
+        if (isWritable) saved = value else error("the device is full")
     }
 }
 

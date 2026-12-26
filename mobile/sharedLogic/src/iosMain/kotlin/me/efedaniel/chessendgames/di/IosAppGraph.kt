@@ -76,20 +76,24 @@ public fun createIosAppGraph(
     engine, endgamesJson, matePuzzlesJson, userAgent, { storageDirectory.toPath() }, NoCloudStore,
 )
 
-private fun createGraph(
+internal fun createGraph(
     engine: PlatformEngine,
     endgamesJson: String,
     matePuzzlesJson: String,
     userAgent: String,
     directory: () -> Path,
     cloud: CloudStore,
-): AppGraph = createGraphFactory<IosAppGraph.Factory>().create(
+): IosAppGraph = createGraphFactory<IosAppGraph.Factory>().create(
     engine,
     parsePositionCatalog(endgamesJson, matePuzzlesJson),
     PreferencesFiles(FileSystem.SYSTEM, CoroutineScope(SupervisorJob() + PlatformDispatchers.io), directory),
     cloud,
     AppUserAgent(userAgent),
-)
+).also {
+    // Nothing exists until it is asked for. Asking now reads the player's files before the first screen, and starts
+    // syncing even if no screen shows progress.
+    it.progressRepository
+}
 
 private fun applicationSupport(): Path =
     (NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true).first() as String)

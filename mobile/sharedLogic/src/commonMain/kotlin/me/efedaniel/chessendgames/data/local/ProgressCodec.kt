@@ -7,12 +7,12 @@ import me.efedaniel.chessendgames.domain.model.Attempt
 import me.efedaniel.chessendgames.domain.model.PlayerProgress
 
 /**
- * Stores progress compactly as `{"generation": 0, "results": {"<fen>": -1 | halfMoves}}`, because iCloud's
- * key-value store allows 1 MB in total.
+ * Stores progress compactly as `{"generation": 0, "results": {"<fen>": -1 | halfMoves}, "lineage": "1f0c…"}`, because
+ * iCloud's key-value store allows 1 MB in total. The first builds had no lineage, and theirs reads as an empty one.
  */
 internal object ProgressCodec {
     @Serializable
-    private class Stored(val generation: Int, val results: Map<String, Int>)
+    private class Stored(val generation: Int, val results: Map<String, Int>, val lineage: String = "")
 
     fun encode(progress: PlayerProgress): String = Json.encodeToString(
         Stored(
@@ -23,6 +23,7 @@ internal object ProgressCodec {
                     Attempt.Failed -> -1
                 }
             },
+            progress.lineage,
         ),
     )
 
@@ -35,6 +36,7 @@ internal object ProgressCodec {
         PlayerProgress(
             stored.generation,
             stored.results.mapValues { (_, value) -> if (value > 0) Attempt.Solved(value) else Attempt.Failed },
+            stored.lineage,
         )
     } catch (_: SerializationException) {
         null

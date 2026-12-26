@@ -9,6 +9,7 @@ import me.efedaniel.chessendgames.testutil.FakeTablebase
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class MoveAdvisorTest {
@@ -49,11 +50,65 @@ class MoveAdvisorTest {
         assertEquals("c1d1", advise(queenEnding, FakeEngine("c1c8"), result).move.uci)
     }
 
+    /** King and pawn against king, with several moves that keep the draw. */
+    private val drawnEnding = "8/8/8/3k4/8/3K4/3P4/8 b - - 0 1"
+
+    @Test
+    fun keepsEveryKindOfDrawAndNothingElse() = runTest {
+        // With the fifty-move rule, "cursed-win" and "blessed-loss" are draws too.
+        for (category in listOf("draw", "cursed-win", "blessed-loss")) {
+            val result = TablebaseResult(
+                category,
+                moves = listOf(
+                    Candidate("d5e5", "draw"),
+                    Candidate("d5c5", "cursed-win", dtm = 121),
+                    Candidate("d5d6", "win", dtm = 25),
+                ),
+            )
+            // The engine's pick loses, and the draw with a distance to mate is the worse one of the two.
+            assertEquals("d5e5", advise(drawnEnding, FakeEngine("d5d6"), result).move.uci)
+            assertEquals("d5c5", advise(drawnEnding, FakeEngine("d5c5"), result).move.uci)
+        }
+    }
+
+    @Test
+    fun onlyDrawIsPlayedWithoutAnnouncingAMate() = runTest {
+        val result = TablebaseResult(
+            "blessed-loss",
+            dtm = -122,
+            listOf(Candidate("d5c5", "cursed-win", dtm = 121), Candidate("d5d6", "win", dtm = 25)),
+        )
+        val advice = advise(drawnEnding, FakeEngine("d5d6"), result)
+        assertEquals("d5c5", advice.move.uci)
+        assertEquals(Advice.Outlook.DRAWN, advice.outlook)
+        assertNull(advice.mateIn)
+    }
+
+    @Test
+    fun engineAndTablebaseCountMovesToMateAlike() = runTest {
+        suspend fun fromTablebase(dtm: Int): Advice {
+            val result = TablebaseResult("win", moves = listOf(Candidate("c1e3", "loss", dtm)))
+            return advise(queenEnding, FakeEngine("c1a1"), result)
+        }
+
+        suspend fun fromEngine(mateIn: Int): Advice =
+            advise(queenEnding, FakeEngine("c1e3", EngineScore.Mate(mateIn)), tablebase = null)
+
+        // Mate in 9 is 17 half-moves. After the first of them 16 are left, and the winner makes 8 of those.
+        assertEquals(8, fromTablebase(dtm = -16).mateIn)
+        assertEquals(8, fromEngine(9).mateIn)
+        // When the mover is the one being mated, their move does not bring the count down.
+        assertEquals(-8, fromEngine(-8).mateIn)
+        // The move is mate itself.
+        assertNull(fromTablebase(dtm = 0).mateIn)
+        assertNull(fromEngine(1).mateIn)
+    }
+
     @Test
     fun fallsBackToTheEngineOffline() = runTest {
         val advice = advise(queenEnding, FakeEngine("c1e3", EngineScore.Mate(9)), tablebase = null)
         assertEquals("c1e3", advice.move.uci)
-        assertEquals(9, advice.mateIn)
+        assertEquals(8, advice.mateIn)
         assertTrue(advice.tablebaseFailed)
     }
 
