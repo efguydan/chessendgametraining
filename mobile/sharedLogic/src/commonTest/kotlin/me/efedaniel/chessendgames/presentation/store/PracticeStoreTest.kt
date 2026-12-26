@@ -143,6 +143,7 @@ class PracticeStoreTest {
         val harness = harness(MATE_IN_TWO, 0 to "f6f7", 1 to "h8h7")
         harness.act(PracticeUiAction.RequestHint)
         assertEquals("f6f7", harness.state.hint?.uci)
+        assertEquals("Kf7", harness.state.hintSan)
         assertTrue(harness.state.line.isEmpty())
         harness.play("f6f7", "g1h1")
         assertEquals(true, harness.state.outcome?.isAssisted)

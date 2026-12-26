@@ -72,6 +72,9 @@ public data class PracticeUiState(
 ) {
     val lastMove: Move? get() = line.getOrNull(currentIndex)?.played?.move
 
+    /** [hint] in chess notation, such as `Kg4`. */
+    val hintSan: String? get() = hint?.let(board::san)
+
     public fun legalMoves(@ObjCName("from") square: Square): List<Move> = legalMoves.filter { it.from == square }
 }
 
