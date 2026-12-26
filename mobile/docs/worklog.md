@@ -6,7 +6,7 @@ One short entry per merged pull request, newest first.
 
 - **Landed:** the tips, their StoreKit products and their part of the privacy policy are gone, before anything was released or created in App Store Connect. The app sells nothing.
 - **Follow-ups:** none. If tips come back, start from this change in the history.
-- **Review (Opus, xhigh):** pending.
+- **Review (Opus, xhigh):** nothing that had to be fixed. The privacy policy now also mentions the combined usage statistics that Apple shares when a player opts in.
 - **Verified:** app tests on iOS 26.5 and 18.6, and an unsigned release build.
 
 ## Premoves (December 2026)

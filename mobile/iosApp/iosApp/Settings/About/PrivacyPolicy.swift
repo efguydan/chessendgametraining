@@ -38,10 +38,10 @@ enum PrivacyPolicy {
         .text("Apple handles ratings and reviews in the App Store. Apple's own privacy policy applies."),
         .link("Privacy policy of Apple", URL(string: "https://www.apple.com/legal/privacy/")!),
 
-        .heading("Crash reports"),
+        .heading("Crash reports and statistics"),
         .text(
             "The app does not send any. If you chose in the settings of your device to share data with app developers, "
-                + "Apple passes on its own crash reports, without your name."
+                + "Apple passes on its own crash reports and combined usage statistics, without your name."
         ),
 
         .heading("Questions"),
