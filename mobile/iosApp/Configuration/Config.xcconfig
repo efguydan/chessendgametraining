@@ -1,0 +1,9 @@
+// The team is chosen in Xcode when a build has to be signed. Simulator builds need none.
+DEVELOPMENT_TEAM =
+
+PRODUCT_NAME = Endgames
+PRODUCT_BUNDLE_IDENTIFIER = me.efedaniel.chessendgames
+INFOPLIST_KEY_CFBundleDisplayName = Endgames
+
+CURRENT_PROJECT_VERSION = 1
+MARKETING_VERSION = 1.0

@@ -1,0 +1,214 @@
+@preconcurrency import EndgameCore
+import Foundation
+
+/// Puts the shared practice state into words. It keeps no state, so every wording can be tested.
+enum PracticePresentation {
+    // MARK: Header
+
+    static func title(for start: PracticeStart, in catalog: PositionCatalog) -> (title: String, subtitle: String) {
+        switch start {
+        case .position(let id):
+            let subcategory = catalog.categories[Int(id.category)].subcategories[Int(id.subcategory)]
+            return (subcategory.name, "Position \(id.index + 1) of \(subcategory.games.count)")
+        case .matePuzzle(_, let mateIn):
+            return ("Mate in \(mateIn)", "Puzzle")
+        case .custom:
+            return ("Your position", "Practice")
+        }
+    }
+
+    static func goal(_ goal: Goal, player: Side) -> String {
+        "\(player.name) to play and \(goal == .checkmate ? "win" : "draw")"
+    }
+
+    /// - Parameter isRecorded: Whether the result belongs in the player's progress.
+    static func progress(
+        _ attempt: Attempt?, challenge: Challenge, isRecorded: Bool, showsMovesToMate: Bool
+    ) -> String {
+        if let limit = challenge.moveLimit { return "Give mate within \(moves(limit.intValue))" }
+        guard isRecorded else { return "Not part of your progress" }
+        let result: String = switch attempt.map(onEnum(of:)) {
+        case nil: "Not solved yet"
+        case .failed: "Missed last time"
+        case .solved(let solved):
+            challenge.goal == .checkmate ? "Solved in \(moves(fullMoves(solved.halfMoves)))" : "Solved"
+        }
+        guard showsMovesToMate, let mateIn = challenge.mateIn else { return result }
+        return "Mate in \(mateIn), \(result.prefix(1).lowercased() + result.dropFirst())"
+    }
+
+    // MARK: Moves
+
+    static func strip(_ line: [LineMove], currentIndex: Int) -> [MoveStripItem] {
+        let blackStarts = line.first?.played.side == .black
+        return line.enumerated().map { index, move in
+            let ply = index + (blackStarts ? 1 : 0)
+            let number: String? = ply.isMultiple(of: 2) ? "\(ply / 2 + 1)." : index == 0 ? "1…" : nil
+            return MoveStripItem(
+                id: move.id,
+                number: number,
+                san: move.played.san,
+                spoken: "\(move.played.side.name): \(move.played.spoken)",
+                isPlayed: index <= currentIndex,
+                alternatives: move.alternatives.count < 2 ? [] : move.alternatives.map {
+                    .init(id: $0.id, san: $0.played.san, spoken: $0.played.spoken)
+                }
+            )
+        }
+    }
+
+    // MARK: Status
+
+    static func status(
+        _ state: PracticeUiState, goal: Goal, player: Side, notice: PracticeNotice?, isOffline: Bool,
+        showsMovesToMate: Bool
+    ) -> PracticeStatus {
+        if state.isAskingToSolveTrivialPosition { return PracticeStatus(title: "Finish this win for you?") }
+
+        let mover = state.board.sideToMove
+        switch state.activity {
+        case .replying: return PracticeStatus(title: "\(mover.name) is thinking")
+        case .findingHint: return PracticeStatus(title: "Looking for a good move")
+        case .solving: return PracticeStatus(title: "Solving")
+        case .idle: break
+        }
+
+        if let end = state.end {
+            return PracticeStatus(title: name(of: end), detail: "Step back to try something else")
+        }
+        let offline = isOffline ? "No connection, so the app finds moves by itself" : nil
+        if let hint = state.hint {
+            let spoken = words(for: hint, on: state.board)
+            return PracticeStatus(
+                title: "Try \(state.hintSan ?? spoken)", spokenTitle: "Try \(spoken)", detail: offline
+            )
+        }
+        if case .engineFailed = notice.map(onEnum(of:)) {
+            return PracticeStatus(
+                title: "No move was found", detail: "Try again, or step back", offersReply: state.canRequestReply
+            )
+        }
+        if state.canRequestReply {
+            return PracticeStatus(title: "\(mover.name) to move", offersReply: true)
+        }
+        if state.isManual {
+            return PracticeStatus(title: "\(mover.name) to move", detail: "You are moving both sides")
+        }
+        return PracticeStatus(
+            title: state.board.isCheck ? "You are in check. Your move" : "Your move",
+            detail: words(for: notice, goal: goal, opponent: player.opposite, showsMovesToMate: showsMovesToMate)
+                ?? offline
+        )
+    }
+
+    static func words(for move: Move, on board: Board) -> String {
+        let piece = board.piece(at: move.from)?.kind.name ?? move.from.name
+        let promotion = move.promotion.map { ", then \($0.name)" } ?? ""
+        return "\(piece) to \(move.to.name)\(promotion)"
+    }
+
+    static func words(
+        for notice: PracticeNotice?, goal: Goal, opponent: Side, showsMovesToMate: Bool
+    ) -> String? {
+        guard let notice else { return nil }
+        switch onEnum(of: notice) {
+        case .mateAvailable(let mate):
+            if showsMovesToMate { return "You can give mate in \(moves(Int(mate.moves)))" }
+            return goal == .checkmate ? "You are still winning" : "You can even win this now"
+        case .facingMate(let mate):
+            return showsMovesToMate
+                ? "\(opponent.name) can give mate in \(moves(Int(mate.moves)))"
+                : "\(opponent.name) can force mate now. Step back to try again"
+        case .winNoLongerForced:
+            return "The win has slipped away. Step back to try again"
+        case .tablebaseUnavailable, .engineFailed:
+            return nil
+        }
+    }
+
+    // MARK: Result
+
+    /// - Parameters:
+    ///   - sideToMove: The side to move in the final position.
+    ///   - best: The player's best result, after this game.
+    static func result(
+        _ outcome: PracticeOutcome, challenge: Challenge, player: Side, sideToMove: Side, best: Attempt?
+    ) -> PracticeResult {
+        let taken = fullMoves(outcome.halfMoves)
+        let isMate = outcome.end == .checkmate
+        let playerMated = isMate && sideToMove != player
+
+        guard outcome.goalAchieved else {
+            let title = !isMate ? name(of: outcome.end) : playerMated ? "Checkmate, but late" : "You were checkmated"
+            let message = if playerMated, let limit = challenge.moveLimit {
+                "It took \(moves(taken)), and the goal was \(limit)"
+            } else {
+                drawReason(outcome.end, stuckSide: sideToMove).map { "\($0). You needed a win" }
+                    ?? "Step back through the moves to find a better defence"
+            }
+            return PracticeResult(title: title, message: message, isSuccess: false)
+        }
+
+        let help = "You had help, so this one does not count"
+        if let reason = drawReason(outcome.end, stuckSide: sideToMove) {
+            return PracticeResult(
+                title: "Draw", message: outcome.isAssisted ? "\(reason). \(help)" : reason, isSuccess: true
+            )
+        }
+        var result = PracticeResult(title: "Checkmate", message: help, isSuccess: true)
+        guard !outcome.isAssisted else { return result }
+
+        if challenge.goal == .draw {
+            result.message = "Even better than the draw you needed"
+            return result
+        }
+        if outcome.isNewBest {
+            result.message = "A new best for this position"
+        } else if case .solved(let solved) = best.map(onEnum(of:)), fullMoves(solved.halfMoves) < taken {
+            result.message = "Your best is \(moves(fullMoves(solved.halfMoves)))"
+        } else {
+            result.message = "Solved in \(moves(taken))"
+        }
+        if challenge.moveLimit == nil, let fastest = challenge.mateIn {
+            result.comparison = .init(moves: taken, fastest: fastest.intValue)
+        }
+        return result
+    }
+
+    /// `nil` for checkmate.
+    private static func drawReason(_ end: GameEnd, stuckSide: Side) -> String? {
+        switch end {
+        case .checkmate: nil
+        case .stalemate: "\(stuckSide.name) has no legal move"
+        case .insufficientMaterial: "Neither side has enough pieces left to give mate"
+        case .threefoldRepetition: "The same position came up three times"
+        case .fiftyMoves: "Fifty moves went by without a capture or a pawn move"
+        }
+    }
+
+    static func name(of end: GameEnd) -> String {
+        switch end {
+        case .checkmate: "Checkmate"
+        case .stalemate: "Stalemate"
+        case .insufficientMaterial: "Not enough pieces"
+        case .threefoldRepetition: "Draw by repetition"
+        case .fiftyMoves: "Draw by the fifty-move rule"
+        }
+    }
+
+    // MARK: Sharing
+
+    static func analysisURL(for board: Board, player: Side) -> URL? {
+        var components = URLComponents(string: "https://lichess.org")
+        components?.path = "/analysis/standard/" + board.fen.replacingOccurrences(of: " ", with: "_")
+        components?.queryItems = [URLQueryItem(name: "color", value: player.name.lowercased())]
+        return components?.url
+    }
+
+    // MARK: Helpers
+
+    /// Moves as players count them, where White's and Black's make one.
+    static func fullMoves(_ halfMoves: Int32) -> Int { (Int(halfMoves) + 1) / 2 }
+
+    static func moves(_ count: Int) -> String { count == 1 ? "1 move" : "\(count) moves" }
+}

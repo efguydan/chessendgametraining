@@ -1,0 +1,80 @@
+@preconcurrency import EndgameCore
+import SwiftUI
+
+/// Every colour of the app, named for its role. Read it from the environment: `@Environment(\.palette)`.
+/// The values for each theme are in `ThemePalettes.swift`.
+nonisolated struct Palette: Equatable {
+    /// Behind everything.
+    let surround: Color
+    /// Tiles and grouped rows that sit on the surround.
+    let card: Color
+    /// Plain buttons inside a card or sheet, and empty progress tracks.
+    let inset: Color
+
+    let ink: Color
+    let inkSecondary: Color
+    /// Secondary text on a sheet, where what is behind can shine through.
+    let inkSecondaryOnSheet: Color
+
+    /// The main action on a screen, always a solid fill. Also links.
+    let accent: Color
+    let onAccent: Color
+    /// Solved positions, progress and switches.
+    let solved: Color
+    let onSolved: Color
+    let missed: Color
+    let missedOutline: Color
+    /// A bar that another one is compared with.
+    let comparison: Color
+    /// The track of a switch that is off, and the knob of any switch. A switch that is on uses `solved`.
+    let switchOff: Color
+    let switchKnob: Color
+
+    // MARK: Floating controls
+
+    /// Solid surfaces, for iOS 17 to 25 and for Reduce Transparency.
+    let control: Color
+    let sheet: Color
+    /// Tints for Liquid Glass.
+    let controlGlass: Color
+    let sheetGlass: Color
+    let controlEdge: Color
+    let controlHighlight: Color
+    let shadow: Color
+    /// Behind the chosen item in a row.
+    let chosen: Color
+
+    let board: BoardPalette
+}
+
+nonisolated struct BoardPalette: Equatable {
+    let lightSquare: Color
+    let darkSquare: Color
+    /// The squares of the last move and the chosen piece.
+    let lightSquareMarked: Color
+    let darkSquareMarked: Color
+    let coordinateOnLight: Color
+    let coordinateOnDark: Color
+    let check: Color
+    /// The arrow of a suggested move.
+    let hint: Color
+
+    /// Where the chosen piece can go.
+    var destination: Color { coordinateOnDark.opacity(0.7) }
+}
+
+extension EnvironmentValues {
+    @Entry var palette = Palette.slateDark
+    @Entry var pieceStyle = PieceStyle.soft
+}
+
+nonisolated extension Color {
+    init(hex: UInt32) {
+        self.init(
+            .sRGB,
+            red: Double(hex >> 16 & 0xFF) / 255,
+            green: Double(hex >> 8 & 0xFF) / 255,
+            blue: Double(hex & 0xFF) / 255
+        )
+    }
+}
