@@ -1,13 +1,14 @@
 # Persistence
 
-The app stores two small things: progress and settings. Both live in DataStore preferences files. There is no database, because nothing needs queries. Positions are read-only JSON that ships with the app.
+The shared code stores two small things: progress and settings. Both live in DataStore preferences files. There is no database, because nothing needs queries. Positions are read-only JSON that ships with the app.
 
 | What | Where | Shared between devices |
 | --- | --- | --- |
 | Progress | `Application Support/datastore/progress.preferences_pb` | Yes, through iCloud |
 | Settings | `Application Support/datastore/settings.preferences_pb` | No |
+| The position opened last in each category, on iOS | `Application Support/last-positions.json` | No |
 
-Explored lines and the game in progress are not saved.
+The iOS app keeps the last positions itself, in `LastPositions`. Each has its FEN, so it is found again when upstream moves it. Explored lines and the game in progress are not saved.
 
 ## How changes are saved
 

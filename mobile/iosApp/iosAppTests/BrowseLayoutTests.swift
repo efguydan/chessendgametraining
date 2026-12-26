@@ -1,0 +1,31 @@
+@testable import Endgames
+@preconcurrency import EndgameCore
+import CoreGraphics
+import Testing
+
+struct BrowseLayoutTests {
+    @Test(arguments: [
+        (CGSize(width: 375, height: 647), false, HomeArrangement.phone),
+        // An iPhone on its side.
+        (CGSize(width: 750, height: 381), false, .low),
+        (CGSize(width: 820, height: 1136), false, .tall),
+        (CGSize(width: 1180, height: 776), false, .wide),
+        // Half of an iPad.
+        (CGSize(width: 580, height: 776), false, .phone),
+        // Very large text needs the width.
+        (CGSize(width: 1180, height: 776), true, .tall)
+    ])
+    func homeFollowsTheSpace(size: CGSize, hasLargeText: Bool, expected: HomeArrangement) {
+        #expect(HomeArrangement(size, hasLargeText: hasLargeText) == expected)
+    }
+
+    @Test func launchArgumentsOpenScreens() throws {
+        let catalog = try AppServices.forTesting(engine: ScriptedEngine()).graph.positionCatalog
+        func path(_ arguments: String...) -> [Route] { LaunchOptions(arguments: arguments).path(in: catalog) }
+        let position = PracticeStart.position(PositionId(category: 5, subcategory: 6, index: 10))
+        #expect(path() == [])
+        #expect(path("-category", "5") == [.category(5)])
+        #expect(path("-category", "5", "-position", "5.6.10") == [.category(5), .practice(position)])
+        #expect(path("-screen", "settings") == [.settings])
+    }
+}

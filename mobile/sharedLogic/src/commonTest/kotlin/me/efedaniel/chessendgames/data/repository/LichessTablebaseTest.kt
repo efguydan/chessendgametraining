@@ -52,6 +52,14 @@ class LichessTablebaseTest {
         assertEquals("TestApp/1.0", request.headers[HttpHeaders.UserAgent])
     }
 
+    /** Without this header, iOS sends the languages of the player. */
+    @Test
+    fun asksInTheSameLanguageForEveryPlayer() = runTest {
+        val engine = engine { respond(ANSWER) }
+        tablebase(engine).lookup(fen)
+        assertEquals(listOf("en"), engine.requestHistory.single().headers.getAll(HttpHeaders.AcceptLanguage))
+    }
+
     @Test
     fun failsWhenTheServiceIsBroken() = runTest {
         val tablebase = tablebase(engine { respond("{}", HttpStatusCode.ServiceUnavailable) })
