@@ -1,0 +1,6 @@
+build/
+.gradle/
+.kotlin/
+.build/
+local.properties
+xcuserdata/
