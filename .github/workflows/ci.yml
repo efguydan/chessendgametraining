@@ -16,12 +16,15 @@ on:
   # Run it by hand to get every job, whatever changed.
   workflow_dispatch:
 
-# A newer push to a pull request cancels the run it supersedes. Every other run
-# has a group of its own: in a shared group, develop and master would lose runs
-# that are still waiting.
+# A newer push to a pull request cancels the run it supersedes. Starting an old
+# run again cancels nothing: it waits for the newer one. GitHub evaluates this for
+# every attempt, as attempt 2 of this public run shows, which waited:
+# https://github.com/ComplexRobot/PalworldRandomizer/actions/runs/51075870922
+# Every other run has a group of its own: in a shared group, develop and master
+# would lose runs that are still waiting.
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.run_attempt == 1 }}
 
 # Pull requests from forks run this too. Keep it read-only and without secrets.
 permissions:
@@ -119,7 +122,8 @@ jobs:
     #
     # Pinned: macos-latest moves to a new image, with other Xcode versions, by itself.
     runs-on: macos-26
-    timeout-minutes: 45
+    # More than the limits of the steps below together, with time for the setup.
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -161,10 +165,11 @@ jobs:
             '[.devices[$runtime][]? | select(.name | startswith("iPhone"))][0].udid')"
           echo "id=$id" >> "$GITHUB_OUTPUT"
 
-      # The quickest check comes first. Each uploads its reports before the next
-      # one starts, so they are there even if the job runs out of time.
+      # The quickest check comes first. Each has a time limit of its own: a step that
+      # hangs counts as failed, so its reports are uploaded and the next check runs.
       - name: "Engine: run the tests"
         id: engine-tests
+        timeout-minutes: 5
         working-directory: mobile/engine
         run: swift test --xunit-output "$RUNNER_TEMP/engine-tests.xml"
       - name: "Engine: upload the test reports"
@@ -177,6 +182,7 @@ jobs:
           retention-days: 7
       - name: "Engine: build for iOS devices"
         if: ${{ !cancelled() && steps.simulator.outcome == 'success' }}
+        timeout-minutes: 5
         working-directory: mobile/engine
         run: >
           xcodebuild build -quiet -scheme StockfishKit -destination 'generic/platform=iOS'
@@ -185,6 +191,7 @@ jobs:
       - name: "Core: run the shared tests and link the release framework"
         id: core
         if: ${{ !cancelled() && steps.simulator.outcome == 'success' }}
+        timeout-minutes: 15
         # --continue: a failed test does not hide a framework that no longer links.
         working-directory: mobile
         run: |
@@ -213,7 +220,6 @@ jobs:
         # core check compiled.
         id: app
         if: ${{ !cancelled() && steps.simulator.outcome == 'success' }}
-        # A step that runs out of time counts as failed, so its results are kept.
         timeout-minutes: 25
         env:
           SIMULATOR: ${{ steps.simulator.outputs.id }}

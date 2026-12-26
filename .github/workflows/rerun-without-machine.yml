@@ -16,7 +16,10 @@ on:
 # This also runs after pull requests from forks, with a token that can write. So
 # it checks out nothing, and gets everything but two numbers from GitHub's API.
 permissions:
-  actions: write
+  actions: write # start the run again
+  checks: read # the annotation that says why a job was cancelled
+  contents: read # the latest commit of develop or master
+  pull-requests: read # the latest commit of a pull request
 
 jobs:
   rerun:
@@ -36,16 +39,6 @@ jobs:
         run: |
           repo="repos/$GITHUB_REPOSITORY"
           leave() { echo "Not started again: $1"; exit 0; }
-          # Public data. The token may lack the permission to read it, and then it
-          # is read without one.
-          read_public() {
-            local body
-            if body="$(gh api "$1" 2> /dev/null)"; then
-              echo "$body"
-            else
-              curl --fail --silent --show-error "https://api.github.com/$1"
-            fi
-          }
 
           run="$(gh api "$repo/actions/runs/$RUN_ID")"
           jq -e --argjson attempt "$ATTEMPT" '.status == "completed" and .run_attempt == $attempt' <<< "$run" > /dev/null \
@@ -61,7 +54,7 @@ jobs:
           # A job cancelled by a person or a newer push while it waited looks the
           # same. Only the annotation tells them apart. A job's ID is its check run's.
           for id in $(jq -r '.[].id' <<< "$jobs"); do
-            annotations="$(read_public "$repo/check-runs/$id/annotations")"
+            annotations="$(gh api "$repo/check-runs/$id/annotations")"
             jq -e 'any(.[]; .message | contains("was not acquired by Runner"))' <<< "$annotations" > /dev/null \
               || leave "job $id was cancelled for another reason."
           done
@@ -71,15 +64,14 @@ jobs:
             leave "that was the last attempt."
           fi
 
-          # Starting an old run of a pull request again would cancel the newer one,
-          # because they share a concurrency group.
+          # An outdated run is not worth a machine.
           sha="$(jq -r '.head_sha' <<< "$run")"
           if [[ "$(jq -r '.event' <<< "$run")" == pull_request ]]; then
             head="$(jq -r '"\(.head_repository.owner.login):\(.head_branch)" | @uri' <<< "$run")"
-            latest="$(read_public "$repo/pulls?state=open&head=$head" | jq -r '.[0].head.sha // empty')"
+            latest="$(gh api "$repo/pulls?state=open&head=$head" | jq -r '.[0].head.sha // empty')"
           else
             branch="$(jq -r '.head_branch | split("/") | map(@uri) | join("/")' <<< "$run")"
-            latest="$(read_public "$repo/git/ref/heads/$branch" | jq -r '.object.sha')" || leave "its branch is gone."
+            latest="$(gh api "$repo/git/ref/heads/$branch" | jq -r '.object.sha')"
           fi
           [[ "$latest" == "$sha" ]] || leave "there is a newer commit, or the pull request is closed."
 

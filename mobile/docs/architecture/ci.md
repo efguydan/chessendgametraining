@@ -25,7 +25,7 @@ Xcode is pinned to the newest version Kotlin is tested with. Check [Kotlin's com
 GitHub has been short of arm64 Macs since November 2026: [actions/runner-images#15291](https://github.com/actions/runner-images/issues/15291). A job that waits 15 minutes for one is cancelled, and the run fails though nothing in it broke. Two things help:
 
 - The macOS checks share one job, so a run needs one Mac instead of three.
-- `.github/workflows/rerun-without-machine.yml` starts such a run again, only the jobs that did not pass, up to attempt 8. That covers about two hours. It leaves a run alone when any job failed by itself, when the branch has a newer commit, or when the pull request is closed. Its log says why.
+- `.github/workflows/rerun-without-machine.yml` starts such a run again, only the jobs that did not pass, up to attempt 8. That covers about two hours. It leaves a run alone when any job failed by itself, when the branch has a newer commit, or when the pull request is closed. The log of its own run says why. After a cancelled CI run it is skipped, and there is no log.
 
 After attempt 8, rerun the failed jobs by hand.
 
