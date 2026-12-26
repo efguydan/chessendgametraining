@@ -10,7 +10,7 @@ Version 1 covers all 3,571 endgame positions and the mate-in-1-to-10 puzzles, on
 
 - Upstream is a web app (`code/`), and its Android app is a wrapper around that website. Neither gives us native code to build on.
 - `mobile/sharedLogic` and `mobile/engine` are done and tested (stages 1 and 2).
-- The look is chosen (stage 3), and the practice screen is being built (stage 4).
+- The screens are designed and approved (stage 3), and the practice screen is being built (stage 4).
 
 ## Approach
 
@@ -51,13 +51,14 @@ Each stage ends in something that can be run and reviewed.
 - Visual direction: a slate blue theme with a white main button by default, so the app does not look like chess.com. Players can switch to Green, Plum or Terracotta in Settings, which changes the app and the board together. Every theme has a dark and a light version, which follows the system setting unless the player picks one. The font is Figtree (OFL).
 - Liquid Glass on iOS 26 and later for controls that float above content: header buttons, the move strip, action buttons and the result sheet. The board, cards, tiles and settings rows stay solid. iOS 17 to 25 gets solid versions of the same controls.
 - Moves to mate are hidden by default, because the number can give the answer away. A setting shows them.
+- "Report a problem" opens the repository's GitHub issues page.
 - Tips use in-app purchase. Apple does not generally accept external donation links from individual developers.
 
 ## Open questions
 
-- The 3,571 endgame positions are credited to a blog that states no licence. Get permission, or replace them with positions we generate ourselves, before release. The mate puzzles are GPL-3.0 and fine.
-- GPL-3.0 and the App Store's terms conflict on paper. Ask upstream for written permission. Stockfish's authors cannot realistically all be asked, but Lichess's GPL app also ships Stockfish on the App Store. Submit a custom GPL licence text instead of Apple's standard one.
+- The 3,571 endgame positions are credited to a blog that states no licence. The user has asked upstream where they come from (sent by 2026-12-26). Without permission, replace them with positions we generate ourselves before release. The mate puzzles are GPL-3.0 and fine.
+- GPL-3.0 and the App Store's terms conflict on paper. The user has asked upstream for permission and is waiting for an answer. Stockfish's authors cannot realistically all be asked, but Lichess's GPL app also ships Stockfish on the App Store. Submit a custom GPL licence text instead of Apple's standard one.
 - Read Lichess's terms of service for use of the tablebase by other apps. We could not load the page automatically.
 - EU trader status in App Store Connect, because the app has in-app purchases.
-- The name is one letter away from upstream's "Chess Endgame Training". Ask upstream whether they are happy with it, in the same message as the licence question, and have a suffix or alternative ready in case App Review objects.
+- The name is one letter away from upstream's "Chess Endgame Training". The same message to upstream asks whether they are happy with it. Have a suffix or alternative ready in case App Review objects.
 - Whether the name is available in App Store Connect. The limit is 30 characters, and the name uses 23.
