@@ -13,7 +13,24 @@ RESULT = os.path.join(HERE, "..", "composers.json")
 
 # What people have corrected, by FEN: a name with a year or None, or None to say nothing. It wins over the collection.
 BY_HAND = {
-    # "8/8/8/8/8/8/8/8 w - - 0 1": ("A. Name", 1972),
+    # J. Ulrichsen 1999, but N. Elkies had it in 1986.
+    "2K5/8/2p5/8/1p6/1P6/8/6k1 w - - 0 1": None,
+    # F. Dedrle 1924, but A. Sacconi had it in 1922.
+    "8/8/1kpp4/8/2P5/2K5/8/8 w - - 0 1": None,
+    # G. Reichhelm 1904, but E. Olly had it in 1895.
+    "k7/P7/1P1p4/7p/2P3p1/6K1/8/8 w - - 0 1": None,
+    # E. Pogosyants 1980, but G. Zakhodyakin had it in 1967.
+    "4n3/8/4k3/PP6/K7/8/8/8 w - - 0 1": None,
+    # E. Pogosyants 1970, but Y. Brenev had it in 1933.
+    "3k4/1K6/8/8/6P1/8/6P1/8 w - - 0 1": None,
+    # E. Pogosyants 1977, but D. Gurgenidze had it in 1974.
+    "8/8/2PK4/1r6/8/8/8/kN6 w - - 0 1": None,
+    # O. Frink or O. Trinks, 1923.
+    "8/8/8/8/8/2K4B/5k1P/8 w - - 0 1": None,
+    # L. Kayev or N. Kopaev, 1932.
+    "3q4/1p6/k7/3N4/3K2pP/6P1/2P5/4R3 w - - 0 1": None,
+    # 1902 or 1922.
+    "8/1p6/8/7q/1Pk5/K5R1/1P3PN1/8 w - - 0 1": ("J. Sehwers", None),
 }
 
 # Entries to leave out, by their number (pid) in the collection.
@@ -26,13 +43,24 @@ DOUBTFUL = {
     12574: "N. Krogius in 1910, but the one who is known was born in 1930",
 }
 
+# Positions that explain theory have an author who shows them, and no composer. The collection marks many with this.
+THEORY = "{te}"
+
+# Its codes for textbooks, by Tattersall, Speelman, Capablanca, Fahrni, Averbakh and Berger. A composer's own book of
+# studies is another matter.
+TEXTBOOKS = {"ba01", "ba19", "bc01", "bd06", "bs36", "bt20"}
+
+# These wrote manuals too. All entries of the first look like examples from them, and so do those of the second that
+# have no source.
+MANUALS = {("Euwe M", None), ("Cheron, A.", "?")}
+
 # Whom an entry means, where its names do not follow the collection's own rule: "Surname I", with commas between.
 ENTRIES = {
     "Batley W, Moses G, Orange J": ["W. Batley", "G. Moses", "J. Orange"],
     "Didukh S (after Botvinnik)": ["S. Didukh"],
     "Didukh S Hornecker S": ["S. Didukh", "S. Hornecker"],
     "Eisenstadt": ["M. Eisenstadt"],
-    "Feigl M Lowy L": ["M. Feigl", "L. Lowy"],
+    "Feigl M Lowy L": ["M. Feigl", "L. Löwy"],
     "Gurgenidze D, Kalandadze V, etc": ["D. Gurgenidze", "V. Kalandadze", "others"],
     "Herbstmann, A GorgievT": ["A. Herbstman", "T. Gorgiev"],
     "K. Betinysh": ["C. Behting"],
@@ -107,6 +135,7 @@ SPELLING = {
     "W. Schonmann": "W. Schönmann",
     "Z. Maricic": "Z. Maričić",
     # Slips, and names in several parts.
+    "A. Kramer": "A. Kraemer",
     "D. Gurtgenidze": "D. Gurgenidze",
     "H. De_Limburg_Stirum": "H. de Limburg Stirum",
     "H. Van der Heijden": "H. van der Heijden",
@@ -141,6 +170,9 @@ PLACEHOLDER_YEAR = 1792
 
 # "{pl}" in an entry's source marks a position that somebody else had composed before.
 ANTICIPATED = "{pl}"
+
+# Published after the composer had died, so the year says little.
+POSTHUMOUS = "{ph}"
 
 GOALS = {"White wins": "w", "Draw": "draw"}
 
@@ -193,12 +225,15 @@ def name(words):
 def joined(names):
     if len(names) > 2:
         return f"{names[0]} and others"
+    initials, surnames = zip(*(n.rsplit(". ", 1) if ". " in n else ("", n) for n in names))
+    if len(names) == 2 and surnames[0] == surnames[1]:
+        return f"{initials[0]}. and {names[1]}"
     return " and ".join(names)
 
 
-def year(date, names):
+def year(date, source, names):
     number = re.match(r"\d{4}", date)
-    if not number or int(number[0]) in (0, PLACEHOLDER_YEAR):
+    if not number or int(number[0]) in (0, PLACEHOLDER_YEAR) or POSTHUMOUS in source:
         return None
     value = int(number[0])
     for n in names:
@@ -206,6 +241,33 @@ def year(date, names):
         if not born + YOUNGEST <= value <= died:
             return None
     return value
+
+
+def is_common_knowledge(position):
+    """Too simple for anybody to have composed it, or known for centuries."""
+    board = position["fen"].split()[0]
+    white = "".join(sorted(c for c in board if c.isupper()))
+    black = "".join(sorted(c.upper() for c in board if c.islower()))
+    if len(white + black) <= 3 or {white, black} == {"KN", "KR"}:
+        return True
+    # P. Stamma had the win of a knight against a rook's pawn in 1737.
+    on_the_edge = any((row[0] + row[-1]).upper().strip(".KN") for row in rows(board))
+    return {white, black} == {"KN", "KP"} and on_the_edge and position["target"] == "checkmate"
+
+
+def why_not(pid, author, source, study_goal, goal):
+    """The reason to leave an entry out, or None."""
+    if pid in DOUBTFUL:
+        return "doubtful name"
+    if ANTICIPATED in source:
+        return "composed by somebody else before"
+    if study_goal not in (None, goal):
+        return "the study has another goal"
+    if THEORY in source or TEXTBOOKS & set(re.findall(r"\w+", source)) or MANUALS & {
+        (author, None), (author, source.strip())
+    }:
+        return "theory"
+    return None
 
 
 def composers(collection, catalogue):
@@ -221,20 +283,21 @@ def composers(collection, catalogue):
         if fen in BY_HAND:
             if BY_HAND[fen]:
                 result[fen] = BY_HAND[fen]
+            else:
+                left_out["corrected by hand"] += 1
             continue
         goal = "draw" if position["target"] == "draw" else side
         found = []
         reasons = []
         for pid, author, date, source, study_goal in dict.fromkeys(entries["/".join(rows(fen.split()[0])), side]):
-            if pid in DOUBTFUL:
-                reasons.append("doubtful name")
-            elif ANTICIPATED in source:
-                reasons.append("composed by somebody else before")
-            elif study_goal not in (None, goal):
-                reasons.append("the study has another goal")
+            reason = why_not(pid, author, source, study_goal, goal)
+            if not reason and is_common_knowledge(position):
+                reason = "common knowledge"
+            if reason:
+                reasons.append(reason)
             else:
                 names = people(author)
-                found.append((year(date, names), joined(names)))
+                found.append((year(date, source, names), joined(names)))
         if found:
             # The earliest, and one without a year only if there is no other.
             when, who = min(found, key=lambda entry: entry[0] or 9999)

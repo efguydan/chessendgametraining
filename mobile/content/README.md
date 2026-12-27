@@ -54,21 +54,25 @@ Most sentences explain, advise or tell history, and no check covers them. They w
 
 `composers.json` has a line for each position of upstream's `endgamedatabase.json` whose composer we know, with the FEN as the key and the year if that is known too. The app refuses a FEN that is not in the catalogue.
 
-**Where it comes from.** The positions were collected by D. Kofránek from the collection of M. Croitor, as [upstream's owner explains](https://github.com/supertorpe/chessendgametraining/issues/102). The names and years come from [that collection](https://github.com/mcroitor/endgame.md), which has no licence text. We take only these facts from it. To make the file again, download [the database](https://github.com/mcroitor/endgame.md/blob/main/database/endgame.20220115.sqlite) (20 MB) and give it to the script, which needs only Python 3:
+**Where it comes from.** Many of the catalogue's positions come from [the collection of M. Croitor](https://github.com/mcroitor/endgame.md). According to [upstream's owner](https://github.com/supertorpe/chessendgametraining/issues/102), D. Kofránek collected positions there and sorted them for training. The names and years come from the collection as it is published today. It has 2,263 of our 3,571 positions, and no licence text. We take only these facts from it. To make the file again, download [the database](https://github.com/mcroitor/endgame.md/blob/main/database/endgame.20220115.sqlite) (20 MB) and give it to the script, which needs only Python 3:
 
 ```bash
 python3 composers/make.py endgame.20220115.sqlite
 ```
 
-The database also has tables about the users of its website. The script does not read them. Keep the file out of the repository.
+The database also has tables about the users of its website. The script does not read them, and Git ignores the file in this folder. Delete it afterwards.
 
 **How positions are matched.** By the board and the side to move, also mirrored from left to right, and with the colours swapped. If several entries fit, the earliest counts. A missing name is better than a wrong one, so the script leaves out:
 
 - a study that asks for something else than our position, such as a win where ours is a draw
 - an entry that the collection marks as composed by somebody else before
-- a year outside of the composer's life, and 1792, which stands for "unknown"
-- a tournament, and a few names that are doubtful. `DOUBTFUL` in the script has the reasons.
+- theory: entries that the collection marks as such, and examples from textbooks
+- positions with three pieces or fewer, a rook against a knight, and the win of a knight against a rook's pawn, which were known long before
+- a year outside of the composer's life or marked as posthumous, and 1792, which stands for "unknown"
+- a tournament, and a few names that are doubtful. `DOUBTFUL` and `BY_HAND` in the script have the reasons.
 
-Names are written as English readers know them. `SPELLING` in the script has every change.
+An independent review compared 752 of the names with a second public source. What turned out to be wrong is corrected in `BY_HAND` and `SPELLING`.
+
+Names are written as English readers know them, and two of one name as "V. and M. Platov". `SPELLING` in the script has every change.
 
 **To correct a mistake,** change the line in `composers.json`. Then add the position to `BY_HAND` in `composers/make.py`, so that the script keeps the correction. The number of positions with a composer and with a year is in `PositionCatalogTest`.
