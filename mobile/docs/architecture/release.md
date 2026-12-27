@@ -39,7 +39,7 @@ After every change of Xcode, Kotlin or fastlane, run `dry_run`. After a change o
 
 ## The tag
 
-Every upload gets a public tag on its commit, such as `ios-0.0.1-3`. This is the source that the GPL asks for.
+Every upload gets a public tag on its commit. It is the version, such as `0.0.1`. Further uploads of the same version have the build number behind it, such as `0.0.1-2`. This is the source that the GPL asks for.
 
 - **Before the build,** the commit has to be on GitHub, in `develop` or `master`. The tag must not exist yet, and `git push --dry-run` has to work for it.
 - **Right before the upload,** the lane checks again that nothing in the checkout has changed since the start.
@@ -47,7 +47,7 @@ Every upload gets a public tag on its commit, such as `ios-0.0.1-3`. This is the
 
 When something fails at the end, the lane says what to do:
 
-- **The build is uploaded, but the tag is missing.** Do not run `beta` again. That would upload another build and leave this one without a tag. Run the command that the lane shows: `git push origin <commit>:refs/tags/ios-0.0.1-3`.
+- **The build is uploaded, but the tag is missing.** Do not run `beta` again. That would upload another build and leave this one without a tag. Run the command that the lane shows: `git push origin <commit>:refs/tags/0.0.1`.
 - **The upload failed.** Apple may have the build all the same. Wait a few minutes, and look under TestFlight in App Store Connect. If the build is there, tag it with that command. If it is not, run `beta` again.
 
 ## The build

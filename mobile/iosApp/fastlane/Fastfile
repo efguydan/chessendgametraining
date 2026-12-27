@@ -65,7 +65,7 @@ platform :ios do
     account = connect(settings)
     build = account[:next_build]
     # The GPL asks for the source of every version we give out. This tag is it.
-    tag = "ios-#{VERSION}-#{build}"
+    tag = source.tag_for(VERSION, build)
     stop_for(source.tag_problems(tag))
 
     # The archive goes to Xcode's Organizer, because crash reports need its symbols later.

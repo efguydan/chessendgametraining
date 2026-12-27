@@ -38,6 +38,12 @@ class Checkout
     git("rev-parse", "FETCH_HEAD") == commit ? [] : ["This is not the same commit as #{branch} on GitHub. Pull or push first."]
   end
 
+  # The version, such as 0.0.1. When it has a tag already, the build comes after it, such as 0.0.1-2.
+  def tag_for(version, build)
+    there, = try("ls-remote", "origin", "refs/tags/#{version}")
+    there.empty? ? version : "#{version}-#{build}"
+  end
+
   # Whether the tag can be made after the upload, when it is too late to stop.
   def tag_problems(tag)
     there, error = try("ls-remote", "origin", "refs/tags/#{tag}")
