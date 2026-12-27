@@ -32,7 +32,7 @@ GitHub's image for Xcode 27, `xcode-27`, is not ready for us. In its version 202
 
 [Kotlin's compatibility guide](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html) says up to which Xcode a version of Kotlin is tested. For 2.5.0 that is 27.0. Look there before raising either of them. SKIE and Metro are plugins of the compiler, so a new Kotlin also needs versions of them that support it.
 
-With Xcode 27, the shared tests print hundreds of warnings that a file in `klib/cache` could not be opened. They are about debug information for Kotlin's own libraries, and do no harm.
+When Gradle links the shared tests for the simulator, it can print hundreds of warnings that a file in `klib/cache` could not be opened. They are only about debug information for Kotlin's own libraries. The tests still run.
 
 ## When GitHub has no Mac
 
