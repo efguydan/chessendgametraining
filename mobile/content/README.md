@@ -4,7 +4,7 @@ Our own files that ship with the app:
 
 - `lessons.json` holds the text and positions of the lessons. The [plan](../docs/plans/lessons.md) says what lessons are.
 - `composers.json` says who composed the positions of the catalogue. See [Composers](#composers).
-- `corrections.json` hides the positions of the catalogue that cannot be solved, and corrects a few others. See [Corrections](#corrections).
+- `corrections.json` hides the positions of the catalogue that cannot be solved, and corrects some others. See [Corrections](#corrections).
 
 ## Format of the lessons
 
@@ -87,7 +87,7 @@ The database also has tables about the users of its website. The script does not
 
 **How positions are matched.** By the board and the side to move, also mirrored from left to right, and with the colours swapped. If several entries fit, the earliest counts. A missing name is better than a wrong one, so the script leaves out:
 
-- a study that asks for something else than our position, such as a win where ours is a draw
+- a study that asks for something else than our position, such as a win where ours is a draw. What counts is the goal after the [corrections](#corrections).
 - an entry that the collection marks as composed by somebody else before
 - theory: entries that the collection marks as such, and examples from textbooks
 - positions with three pieces or fewer, a rook against a knight, and the win of a knight against a rook's pawn, which were known long before
@@ -104,18 +104,23 @@ Names are written as English readers know them, and two of one name as "V. and M
 
 `corrections.json` has a line for each position of upstream's `endgamedatabase.json` that is wrong, with its FEN there as the key. We never edit upstream's file. The app applies the corrections when it loads the catalogue, so every list, count and random pick has the corrected positions only.
 
-A line has a short `reason`, and either of these:
+A line has a short `reason`, and one of these:
 
 - `"hide": true` leaves the position out, because its goal cannot be reached against best play.
-- `"goal"` replaces the goal, with `win` or `draw`. `mateIn` can follow it, and means the same as in the lessons. Upstream's own number is dropped.
+- `"goal"` replaces the goal, with `win` or `draw`.
+- `"fen"` adds the square for en passant, where a study needs it and upstream's FEN leaves it out. Nothing else may change.
 
-The app refuses a FEN that is not in upstream's file, and a goal that upstream has already. When upstream corrects a position, delete its line here.
+`mateIn` can follow a new goal or FEN, and means the same as in the lessons. Upstream's own number is dropped.
 
-A position whose goal changes has no composer, because the study asks for something else. Add it to `BY_HAND` in `composers/make.py`.
+The app refuses a FEN that is not in upstream's file, and a goal that upstream has already. It also refuses an en passant square that no pawn can have come past: the two squares behind the pawn have to be empty, and before its step the player's king cannot have been in check. When upstream corrects a position, delete its line here.
 
-**After the first release,** a change of a goal needs more than a line here. Results are kept by FEN and do not say what the goal was, so a draw from before would count as a win. [Persistence](../docs/architecture/persistence.md#progress) says what to do first.
+A position names a composer only if their study asks for the corrected goal. `composers/make.py` sees to that, so run it after changing a goal, or change `composers.json` by hand.
 
-**Where they come from.** The player always has the side to move, and the opponent plays perfectly. In December 2026 we compared all 2,904 positions of up to seven pieces with the Lichess tablebase:
+**Once players have the app,** a change of a goal needs more than a line here. Results are kept by FEN and do not say what the goal was, so a draw from before counts as a win. [Persistence](../docs/architecture/persistence.md#progress) says what to do first.
+
+### Up to seven pieces
+
+The player always has the side to move, and the opponent plays perfectly. In December 2026 we compared all 2,904 positions of up to seven pieces with the Lichess tablebase:
 
 - 34 wins cannot be won. In 23 best play is a draw, in 5 the opponent wins, and in 6 the win takes so long that the fifty-move rule makes it a draw.
 - 10 draws cannot be held.
@@ -125,12 +130,49 @@ One of the 34, `8/8/4k2K/6pP/5Pp1/8/8/8 w - - 0 1`, would be a win if White coul
 
 The tablebase does not cover castling, so it says nothing about two positions. White wins both: `4k2r/5R1p/4K3/7p/8/8/8/8 w k - 0 1` with Re7+, and `1N2k2r/8/3R1Kb1/8/8/8/8/8 w k - 0 1` with Nc6. We played both on until Black could no longer castle, and then asked the tablebase.
 
-The other 667 positions have more than seven pieces, and nothing here is about them.
+### More than seven pieces
 
-**Checking them.** Run the script after every change, and after merging changes to upstream's file. It needs only Python 3:
+The tablebase does not cover the other 667 positions. **What we corrected there is Stockfish's judgement, and not proven:**
+
+- 48 wins cannot be won. In 33 best play is a draw, in 5 the opponent wins, and in 10 the fifty-move rule makes it a draw.
+- 21 draws cannot be held.
+- 8 draws can be won, so they are wins now.
+- 2 wins need en passant: `8/8/p6p/PpkP3P/2Pp4/8/2K5/8 w - - 0 1` on b6, and `6nk/2p4p/3B1P1P/5KpP/8/8/8/8 w - - 0 1` on g6.
+
+**The search.** In December 2026 Stockfish 19, with its standard network and not the small one of the app, searched each position for 12 million nodes. What was not clear then, or did not fit the goal, it searched again with endgame tables of up to five pieces, for up to 150 million nodes. What was still open or in doubt got up to 750 million. We followed the line it expects down to seven pieces, and asked the Lichess tablebase about the position there.
+
+- **Certain** is a forced mate, or a score that stands for a position in the endgame tables. That is so for 21 of the 79.
+- **Very likely** is a score of at least five pawns for one side, or a level score at a depth of 80 or more. That is so for the other 58.
+
+**How far to trust a level score.** We gave the same search 204 studies with seven pieces that the tablebase says are won. It called none of them level. The lowest score was 1.5 pawns for the side that wins.
+
+**What stays.** The search did not settle ten positions, so they are as upstream has them. Eight wins are probably draws:
+
+- `7k/2p1p3/4p3/1P2P3/4P2p/7P/1K6/8 w - - 0 1`
+- `8/3pB1p1/6Pk/5P1P/1p6/2b5/P2pK3/8 w - - 0 1`
+- `2nk4/8/2P3p1/1P6/6K1/7p/7B/8 w - - 0 1`
+- `4k3/p1Kp2p1/P2R4/2P3P1/8/r3p3/P7/8 w - - 0 1`
+- `1R6/8/3r2p1/P5Pk/2pr4/5RPK/8/8 w - - 0 1`
+- `1B6/8/P3N3/3K4/k1p5/r1p5/8/8 w - - 0 1`
+- `8/8/3K1p2/r2P1p2/4k3/B7/B7/8 w - - 0 1`
+- `q7/7R/k7/1p6/1p6/1P2B3/7K/8 w - - 0 1`
+
+Two draws may be lost:
+
+- `2k5/1p6/p7/P1PP1K2/3b4/2p5/8/4B3 w - - 0 1`
+- `7k/3p4/5p1q/5P2/Q7/3P4/p1K5/8 w - - 0 1`
+
+### Checking them
+
+Run the script after every change, and after merging changes to upstream's file. It needs only Python 3, and CI runs it too:
 
 ```bash
 python3 corrections/check.py --offline
 ```
 
-CI runs it too. It compares every line with what the tablebase said: that the goal was wrong, that the new one is right, and that `mateIn` and the reason fit. The answers of the tablebase are in `corrections/tablebase-answers.jsonl`. Without `--offline` the script asks Lichess again, about one position a second, and writes that file. With `--all` it goes on to every other position of up to seven pieces, to find what is missing here. That takes about an hour. It also names the two positions with castling, which it cannot check.
+- **Up to seven pieces** it proves each correction with the answers of the tablebase in `corrections/tablebase-answers.jsonl`: that the goal was wrong, that the new one is right, and that `mateIn` and the reason fit.
+- **With more pieces** it can only compare a correction with what Stockfish found, in `corrections/engine-answers.jsonl`. That file has the score from the player's side, as `cp` in hundredths of a pawn or as moves to `mate`, the depth, how sure it is, and the line that Stockfish expects. Where the line comes down to seven pieces, the tablebase has to agree about the position at its `end`. That is a good sign, and no proof. The search itself is not in this repository.
+
+At the end it says how many corrections are proven, and how many are not. With [python-chess](https://python-chess.readthedocs.io) installed, it also plays through Stockfish's lines.
+
+Without `--offline` the script asks Lichess again, about one position a second, and writes the answers of the tablebase. With `--all` it goes on to every other position of up to seven pieces, to find what is missing here. That takes about an hour. It also names the two positions with castling, which it cannot check.

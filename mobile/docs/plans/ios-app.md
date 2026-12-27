@@ -4,7 +4,7 @@
 
 Release Chess Endgames Training on the App Store: a native app for practising endgames against best play, with its own look and progress that syncs between the player's Apple devices.
 
-Version 1 covers 3,527 of upstream's 3,571 endgame positions, the mate-in-1-to-10 puzzles and 26 [lessons](lessons.md) on classic endgames, on iPhone and iPad, iOS 17 or later, in English. The app is free.
+Version 1 covers 3,458 of upstream's 3,571 endgame positions, the mate-in-1-to-10 puzzles and 26 [lessons](lessons.md) on classic endgames, on iPhone and iPad, iOS 17 or later, in English. The app is free.
 
 ## Current state
 
@@ -59,8 +59,8 @@ Each stage ends in something that can be run and reviewed.
 - "Report a problem" opens the repository's GitHub issues page.
 - Upstream's owner allows the app. We asked about the App Store and the name in [a public issue](https://github.com/supertorpe/chessendgametraining/issues/102). They answered that they have no problem with that, as long as the About page links to their project. The link is right under "Based on Chess Endgame Training".
 - Many of the endgame positions come from the collection of M. Croitor. According to upstream's owner in the same issue, D. Kofránek collected positions there and sorted them for training. The published collection has 2,263 of the 3,571. The other 1,308 are not in it, whole groups among them, such as the basic mates, and we do not know where they come from.
-- Composers are credited, decided on 27 December 2026. Where we know who composed a position of the catalogue, the line under its goal says so, with the year. The credits name all of them as a group, with M. Croitor and D. Kofránek. A missing name is better than a wrong one, so 1,482 positions say nothing. See [composers.json](../../content/README.md#composers).
-- Positions that cannot be solved are hidden, decided on 27 December 2026. The tablebase found 44, for example draws that the opponent wins against any defence. Three draws that can be won are wins now. Upstream's file stays as it is. See [corrections.json](../../content/README.md#corrections).
+- Composers are credited, decided on 27 December 2026. Where we know who composed a position of the catalogue, the line under its goal says so, with the year. The credits name all of them as a group, with M. Croitor and D. Kofránek. A missing name is better than a wrong one, so 1,478 positions say nothing. See [composers.json](../../content/README.md#composers).
+- Positions that cannot be solved are hidden, decided on 27 December 2026. The tablebase found 44, for example draws that the opponent wins against any defence. Three draws that can be won are wins now. Larger positions are beyond the tablebase, and Stockfish judged them, also decided on 27 December 2026: 69 more are hidden, 8 draws are wins, and 2 got the en passant square that their study needs. Ten that it did not settle stay. Upstream's file stays as it is. See [corrections.json](../../content/README.md#corrections).
 - No tips for now. They were built and removed again before the first release. If they come back, they need in-app purchase, because Apple does not generally accept external donation links from individual developers.
 
 ## Checks on a real iPhone
