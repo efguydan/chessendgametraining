@@ -34,6 +34,8 @@ struct PracticeScreenState: Equatable {
     var isInLesson = false
     var analysisURL: URL?
     var result: PracticeResult?
+    /// Where the main button leads while the shown position is over and the player has closed the result.
+    var wayOn: WayOn?
 
     /// Restarting would throw away moves, so ask first.
     var losesMovesOnRestart: Bool { !strip.isEmpty }
@@ -107,11 +109,49 @@ struct PracticeResult: Equatable {
 
     var title: String
     var message: String
+    /// What the sheet on a phone says in place of `message` and the comparison. `nil` when `message` will do.
+    var brief: String?
     var comparison: Comparison?
     /// Leads to the next position rather than to another try.
     var isSuccess: Bool
     /// Where a lesson goes on after a success. `nil` outside lessons.
     var lessonStep: LessonStepAfterResult?
+}
+
+/// What the main button offers after a game.
+enum WayOn: Equatable {
+    case nextPosition
+    case randomPosition
+    case tryAgain
+    case lessonPosition(LessonPositionId)
+    /// A lesson by its id.
+    case nextLesson(String)
+    case allLessons
+
+    var action: PracticeAction {
+        switch self {
+        case .nextPosition: .nextPosition
+        case .randomPosition: .randomPosition
+        case .tryAgain: .tryAgain
+        case .lessonPosition(let id): .openLessonPosition(id)
+        case .nextLesson(let id): .openLesson(id)
+        case .allLessons: .openLessons
+        }
+    }
+}
+
+extension PracticeResult {
+    /// Leads on after a success, and otherwise to another try.
+    func wayOn(hasNext: Bool) -> WayOn {
+        guard isSuccess else { return .tryAgain }
+        return switch lessonStep {
+        case nil: hasNext ? .nextPosition : .randomPosition
+        case .position(let id): .lessonPosition(id)
+        case .samePosition: .tryAgain
+        case .nextLesson(let lesson): .nextLesson(lesson.id)
+        case .allFinished: .allLessons
+        }
+    }
 }
 
 enum LessonStepAfterResult: Equatable {

@@ -7,6 +7,8 @@ struct PracticeTools: View {
     let state: PracticeScreenState
     let remembersAnswer: Bool
     let onAction: (PracticeAction) -> Void
+    /// Does what the main button offers after a game.
+    let onWayOn: (PracticeAction) -> Void
 
     @State private var isConfirmingRestart = false
 
@@ -34,6 +36,7 @@ struct PracticeTools: View {
         .animation(Motion.change, value: state.premoves.count)
         .animation(Motion.change, value: state.canRestart)
         .animation(Motion.change, value: state.hintTitle)
+        .animation(Motion.change, value: state.wayOn)
     }
 
     /// - Parameter systemImage: Belongs to the answer yes. The other one always goes on with the game.
@@ -68,7 +71,14 @@ struct PracticeTools: View {
             .frame(maxWidth: 92)
 
             ZStack {
-                if state.premoves.isEmpty { hint.transition(.opacity) } else { clear.transition(.opacity) }
+                if !state.premoves.isEmpty {
+                    clear.transition(.opacity)
+                } else if let wayOn = state.wayOn {
+                    MainActionButton(title: PracticePresentation.title(of: wayOn)) { onWayOn(wayOn.action) }
+                        .transition(.opacity)
+                } else {
+                    hint.transition(.opacity)
+                }
             }
         }
     }

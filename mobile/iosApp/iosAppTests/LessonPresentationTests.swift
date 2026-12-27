@@ -82,6 +82,7 @@ struct LessonPresentationTests {
         let helped = result(isAssisted: true, next: philidor)
         #expect(helped.title == "Checkmate")
         #expect(helped.message == "You had help, so this one does not count")
+        #expect(helped.brief == nil)
         #expect(helped.lessonStep == clean.lessonStep)
         #expect(result(isAssisted: true, next: nil).message == helped.message)
         #expect(result(isAssisted: true, next: nil).lessonStep == .allFinished)

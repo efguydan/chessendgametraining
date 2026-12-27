@@ -1,4 +1,5 @@
 @testable import Endgames
+@preconcurrency import EndgameCore
 import CoreText
 import SwiftUI
 import Testing
@@ -8,12 +9,7 @@ struct PracticeControlsTests {
     /// From half an iPad's narrowest window to a phone on its side.
     @Test(arguments: [88, 143, 161, 170, 320] as [CGFloat])
     func theButtonThatClearsPremovesIsNeverCutOff(width: CGFloat) throws {
-        // Tests that run outside the app do not have its fonts yet.
-        let bundle = Bundle(for: AppServices.self)
-        for file in try #require(bundle.urls(forResourcesWithExtension: "ttf", subdirectory: nil)) {
-            CTFontManagerRegisterFontsForURL(file as CFURL, .process, nil)
-        }
-        let font = try #require(UIFont(name: FigtreeWeight.bold.fontName, size: 16))
+        let font = try appFont(.bold, size: 16)
         // Its margins, the cross and the space after it.
         let room = width - 2 * Spacing.small - 13 - 7
         let lines = HoldButton.lines(width: width, .large)
@@ -25,6 +21,45 @@ struct PracticeControlsTests {
                 #expect(needed * HoldButton.smallestScale <= room, "\(part) in \(width) points")
             }
         }
+    }
+
+    /// A second line in the sheet would cover the board.
+    @Test(arguments: GameEnd.allCases) func theResultInTheSheetNeedsOneLine(end: GameEnd) throws {
+        let (title, body) = (try appFont(.extraBold, size: 34), try appFont(.medium, size: 17))
+        func expect(_ text: String, in font: UIFont, scale: CGFloat = 1) {
+            let needed = (text as NSString).size(withAttributes: [.font: font]).width * scale
+            // On an iPhone SE, without the margins.
+            #expect(needed <= 375 - 2 * 18, "\(text)")
+        }
+        for challenge in [
+            Challenge(fen: "", goal: .checkmate, mateIn: 119, moveLimit: nil, offersDraw: false),
+            Challenge(fen: "", goal: .draw, mateIn: nil, moveLimit: nil, offersDraw: false),
+            Challenge(puzzle: "", mateIn: 10)
+        ] {
+            for (achieved, assisted) in [(true, false), (true, true), (false, false)] {
+                for sideToMove in [Side.white, .black] {
+                    // A mate only misses the goal when it comes too late.
+                    if !achieved, sideToMove == .black, challenge.moveLimit == nil, end == .checkmate { continue }
+                    let result = PracticePresentation.result(
+                        PracticeOutcome(
+                            end: end, goalAchieved: achieved, isAssisted: assisted, isNewBest: true, halfMoves: 245
+                        ),
+                        challenge: challenge, player: .white, sideToMove: sideToMove, best: nil
+                    )
+                    expect(result.title, in: title, scale: ResultContent.smallestTitle)
+                    expect(result.brief ?? result.message, in: body)
+                }
+            }
+        }
+    }
+
+    /// Tests that run outside the app do not have its fonts yet.
+    private func appFont(_ weight: FigtreeWeight, size: CGFloat) throws -> UIFont {
+        let bundle = Bundle(for: AppServices.self)
+        for file in try #require(bundle.urls(forResourcesWithExtension: "ttf", subdirectory: nil)) {
+            CTFontManagerRegisterFontsForURL(file as CFURL, .process, nil)
+        }
+        return try #require(UIFont(name: weight.fontName, size: size))
     }
 
     /// The strip has to follow its own growth, for moves and for premoves.

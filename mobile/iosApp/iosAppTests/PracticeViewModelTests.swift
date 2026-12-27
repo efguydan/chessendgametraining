@@ -129,7 +129,8 @@ struct PracticeViewModelTests {
 
             #expect(model.state.result == PracticeResult(
                 title: "Checkmate", message: "A new best for this position",
-                comparison: .init(moves: 2, fastest: 2), isSuccess: true
+                brief: "Solved in 2 moves, as fast as possible", comparison: .init(moves: 2, fastest: 2),
+                isSuccess: true
             ))
             #expect(model.state.progress == "Solved in 2 moves")
             #expect(feedback.cues.last == .solved)
@@ -141,6 +142,57 @@ struct PracticeViewModelTests {
 
             model.send(.tryAgain)
             #expect(model.state.strip.isEmpty)
+        }
+    }
+
+    @Test func afterTheResultTheMainButtonLeadsOnWhereTheGameIsOver() async throws {
+        engine.replies = ["g7g5"]
+        try await practise(Self.twoKnights) { model, _ in
+            play("g1", "f3", in: model)
+            try await eventually("the reply arrives") { model.state.strip.count == 2 }
+            play("e2", "g3", in: model)
+            #expect(model.state.strip.count == 3)
+            #expect(model.state.wayOn == nil, "not before the result")
+            try await eventually("the result shows") { model.state.result != nil }
+
+            // Back at the start.
+            model.send(.reviewMoves)
+            #expect(model.state.wayOn == nil)
+            #expect(model.state.canUseHint)
+            for _ in 1...3 { model.send(.step(.forward)) }
+            #expect(model.state.result == nil)
+            #expect(model.state.wayOn == .nextPosition)
+            model.send(.step(.back))
+            #expect(model.state.wayOn == nil)
+
+            model.send(.step(.forward))
+            let title = model.state.subtitle
+            model.send(WayOn.nextPosition.action)
+            #expect(model.state.wayOn == nil)
+            #expect(model.state.subtitle != title)
+        }
+    }
+
+    @Test func everyEndKeepsItsOwnMainButton() async throws {
+        try await practise(.custom(fen: "k7/8/1K6/8/8/8/2Q5/8 w - - 0 1", goal: .checkmate)) { model, _ in
+            play("c2", "c7", in: model)
+            try await eventually("the stalemate shows") { model.state.result?.title == "Stalemate" }
+            model.send(.step(.back))
+            #expect(model.state.result == nil)
+            play("c2", "c8", in: model)
+            try await eventually("the mate shows") { model.state.result?.title == "Checkmate" }
+            model.send(.reviewMoves)
+
+            let ends = try #require(model.state.strip.first?.alternatives)
+            #expect(ends.map(\.san) == ["Qc7", "Qc8#"])
+            model.send(.step(.to(ends[0].id)))
+            #expect(model.state.wayOn == .tryAgain)
+            model.send(.step(.to(ends[1].id)))
+            #expect(model.state.wayOn == .randomPosition)
+
+            // The moves of the next attempt can have the same numbers.
+            model.send(.tryAgain)
+            #expect(model.state.wayOn == nil)
         }
     }
 

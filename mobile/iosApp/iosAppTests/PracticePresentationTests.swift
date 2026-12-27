@@ -31,6 +31,53 @@ struct PracticePresentationTests {
         #expect(equal.message == "Solved in 9 moves")
     }
 
+    @Test func theSheetSaysInOneLineHowFastTheWinWas() {
+        let faster = Attempt.Solved(halfMoves: 15), same = Attempt.Solved(halfMoves: 17)
+        #expect(result(.checkmate, win, achieved: true, newBest: true, best: same).brief
+            == "New best of 9 moves, the fastest is 8")
+        #expect(result(.checkmate, win, achieved: true, best: same).brief == "Solved in 9 moves, the fastest is 8")
+        #expect(result(.checkmate, win, achieved: true, best: faster).brief == "Solved in 9 moves, your best is 8")
+        for isNewBest in [true, false] {
+            #expect(result(.checkmate, win, achieved: true, newBest: isNewBest, halfMoves: 15, best: faster).brief
+                == "Solved in 8 moves, as fast as possible")
+        }
+        // Without a fastest win to compare with.
+        #expect(result(.checkmate, puzzle, achieved: true, halfMoves: 5).brief == "Solved in 3 moves")
+        let unknown = Challenge(fen: "", goal: .checkmate, mateIn: nil, moveLimit: nil, offersDraw: false)
+        #expect(result(.checkmate, unknown, achieved: true, newBest: true).brief == "New best of 9 moves")
+    }
+
+    @Test func theSheetGivesTheShortReason() {
+        func text(_ result: PracticeResult) -> String { result.brief ?? result.message }
+        #expect(text(result(.checkmate, win, achieved: true, assisted: true))
+            == "You had help, so this one does not count")
+        #expect(text(result(.fiftyMoves, draw, achieved: true, assisted: true))
+            == "You had help, so this one does not count")
+        #expect(text(result(.fiftyMoves, draw, achieved: true)) == "No capture or pawn move in fifty moves")
+        #expect(text(result(.insufficientMaterial, draw, achieved: true)) == "Not enough pieces left to give mate")
+        #expect(text(result(.agreement, draw, achieved: true)) == "Both sides agreed to a draw")
+        #expect(text(result(.threefoldRepetition, win, achieved: false)) == "You needed a win")
+        #expect(text(result(.stalemate, win, achieved: false)) == "Black has no legal move. You needed a win")
+        #expect(text(result(.checkmate, draw, achieved: false, sideToMove: .white))
+            == "Step back to find a better defence")
+        #expect(text(result(.checkmate, puzzle, achieved: false, halfMoves: 9))
+            == "It took 5 moves, and the goal was 3")
+    }
+
+    @Test func theMainButtonLeadsOnAfterASuccess() {
+        var solved = result(.checkmate, win, achieved: true)
+        #expect(solved.wayOn(hasNext: true) == .nextPosition)
+        #expect(solved.wayOn(hasNext: false) == .randomPosition)
+        solved.lessonStep = .position(LessonPositionId(lesson: "lucena", index: 1))
+        #expect(solved.wayOn(hasNext: true) == .lessonPosition(LessonPositionId(lesson: "lucena", index: 1)))
+        solved.lessonStep = .samePosition
+        #expect(solved.wayOn(hasNext: true) == .tryAgain)
+        solved.lessonStep = .allFinished
+        #expect(solved.wayOn(hasNext: true) == .allLessons)
+
+        #expect(result(.stalemate, win, achieved: false).wayOn(hasNext: true) == .tryAgain)
+    }
+
     @Test func helpIsMentionedAndNotMeasured() {
         let mate = result(.checkmate, win, achieved: true, assisted: true)
         #expect(mate.message == "You had help, so this one does not count")

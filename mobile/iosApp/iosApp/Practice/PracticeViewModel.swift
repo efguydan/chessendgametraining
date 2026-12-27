@@ -26,6 +26,8 @@ final class PracticeViewModel {
     @ObservationIgnored private var notices: (all: [PracticeNotice], position: Board)?
     @ObservationIgnored private var isOffline = false
     @ObservationIgnored private var showsResult = false
+    /// How games ended in this attempt, by the last move. The shared code forgets it once the player steps away.
+    @ObservationIgnored private var endings: [Int32: PracticeOutcome] = [:]
     /// When the player read the lesson's sentence about the position in this attempt.
     @ObservationIgnored private var sentenceReadAt: ContinuousClock.Instant?
     /// The status says that the player moves both sides, and not the sentence.
@@ -183,6 +185,7 @@ final class PracticeViewModel {
     }
 
     private func beginAttempt() {
+        endings = [:]
         sentenceReadAt = nil
         hidesSentence = false
         hasPlayed = false
@@ -441,6 +444,11 @@ final class PracticeViewModel {
         next.result = showsResult ? shared.outcome.map {
             result(of: $0, sideToMove: shared.board.sideToMove, best: best)
         } : nil
+        if let outcome = shared.outcome, let move = next.currentMove { endings[move] = outcome }
+        // Not in the moment before the result shows.
+        next.wayOn = shared.end == nil || shared.outcome != nil ? nil : next.currentMove.flatMap { endings[$0] }.map {
+            result(of: $0, sideToMove: shared.board.sideToMove, best: best).wayOn(hasNext: next.hasNext)
+        }
 
         let hintArrived = next.board.hint != nil && next.board.hint != state.board.hint
         if next != state { state = next }

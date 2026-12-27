@@ -98,6 +98,7 @@ enum LessonPresentation {
         case .samePosition:
             result.lessonStep = .samePosition
             result.message += ". It is the only one left"
+            result.brief = "You had help, and only this one is left"
         case .lessonFinished(let finished):
             result.lessonStep = finished.nextLesson.map { next in
                 .nextLesson(NextLesson(id: next.id, name: next.name, board: board(of: next)))
@@ -108,13 +109,15 @@ enum LessonPresentation {
                 ? "Checkmate in \(PracticePresentation.moves(PracticePresentation.fullMoves(outcome.halfMoves)))"
                 : PracticePresentation.name(of: outcome.end)
             result.comparison = nil
-            if finished.nextLesson != nil {
+            if let next = finished.nextLesson {
                 let count = lesson.positions.count
                 result.title = "Lesson finished"
                 result.message = "\(ending). \(BrowsePresentation.solved(count, of: count))"
+                result.brief = "Up next: \(next.name)"
             } else {
                 result.title = "All lessons finished"
                 result.message = "\(ending). You have solved all \(lessons.lessons.count) lessons"
+                result.brief = "You have solved all \(lessons.lessons.count) lessons"
             }
         }
         return result

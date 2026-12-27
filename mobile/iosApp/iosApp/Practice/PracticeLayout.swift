@@ -21,8 +21,6 @@ nonisolated enum PracticeArrangement: Equatable {
 nonisolated struct PracticeLayout: Layout {
     /// The visible space, without the safe area.
     let viewport: CGSize
-    /// How much of it the result covers, from the bottom. Only for the phone arrangement: the others have room for both.
-    var covered: CGFloat = 0
     /// What a phone keeps free for the status. Two lines need 40.
     var statusRoom: CGFloat = 40
 
@@ -97,25 +95,11 @@ nonisolated struct PracticeLayout: Layout {
         }
         add(parts.goal, width: textWidth, height: goal, above: aroundGoal / 2, below: aroundGoal / 2)
         add(parts.board, width: board, height: board)
-        if covered > 0 {
-            plan.frames[1].frame = Self.uncovered(
-                plan.frames[1].frame, top: Spacing.small, bottom: viewport.height - covered - Spacing.medium
-            )
-        }
         add(parts.strip, width: barWidth, height: strip, above: Spacing.medium)
         add(parts.status, width: textWidth, height: max(status, left))
         add(parts.tools, width: textWidth, height: tools, below: below)
         plan.height = y
         return plan
-    }
-
-    /// Puts the board in the middle of the space above the result, and makes it smaller when it does not fit there.
-    /// A king is often mated on the first rank, and the player wants to see it.
-    static func uncovered(_ board: CGRect, top: CGFloat, bottom: CGFloat) -> CGRect {
-        // With very large text the result fills the screen, and a tiny board would help nobody.
-        let side = min(board.width, max(bottom - top, board.width * 0.5))
-        let y = max(top, (top + bottom - side) / 2)
-        return CGRect(x: board.midX - side / 2, y: y, width: side, height: side)
     }
 
     private func tall(_ parts: Parts) -> Plan {

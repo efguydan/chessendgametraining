@@ -229,13 +229,20 @@ enum PracticePresentation {
                 drawReason(outcome.end, stuckSide: sideToMove).map { "\($0). You needed a win" }
                     ?? "Step back through the moves to find a better defence"
             }
-            return PracticeResult(title: title, message: message, isSuccess: false)
+            let brief: String? = switch outcome.end {
+            case .checkmate: playerMated ? nil : "Step back to find a better defence"
+            case .stalemate: nil
+            // The title says why.
+            default: "You needed a win"
+            }
+            return PracticeResult(title: title, message: message, brief: brief, isSuccess: false)
         }
 
         let help = "You had help, so this one does not count"
         if let reason = drawReason(outcome.end, stuckSide: sideToMove) {
             return PracticeResult(
-                title: "Draw", message: outcome.isAssisted ? "\(reason). \(help)" : reason, isSuccess: true
+                title: "Draw", message: outcome.isAssisted ? "\(reason). \(help)" : reason,
+                brief: outcome.isAssisted ? help : shortDrawReason(outcome.end), isSuccess: true
             )
         }
         var result = PracticeResult(title: "Checkmate", message: help, isSuccess: true)
@@ -255,7 +262,19 @@ enum PracticePresentation {
         if challenge.moveLimit == nil, let fastest = challenge.mateIn {
             result.comparison = .init(moves: taken, fastest: fastest.intValue)
         }
+        result.brief = brief(taken, isNewBest: outcome.isNewBest, best: best, fastest: result.comparison?.fastest)
         return result
+    }
+
+    /// Says in one line how fast the player won.
+    private static func brief(_ taken: Int, isNewBest: Bool, best: Attempt?, fastest: Int?) -> String {
+        let solved = "Solved in \(moves(taken))"
+        if let fastest, taken <= fastest { return "\(solved), as fast as possible" }
+        if case .solved(let best) = best.map(onEnum(of:)), fullMoves(best.halfMoves) < taken {
+            return "\(solved), your best is \(fullMoves(best.halfMoves))"
+        }
+        let start = isNewBest ? "New best of \(moves(taken))" : solved
+        return fastest.map { "\(start), the fastest is \($0)" } ?? start
     }
 
     /// `nil` for checkmate.
@@ -267,6 +286,25 @@ enum PracticePresentation {
         case .threefoldRepetition: "The same position came up three times"
         case .fiftyMoves: "Fifty moves went by without a capture or a pawn move"
         case .agreement: "Both sides agreed to a draw"
+        }
+    }
+
+    /// `nil` when the whole reason is short enough for one line.
+    private static func shortDrawReason(_ end: GameEnd) -> String? {
+        switch end {
+        case .insufficientMaterial: "Not enough pieces left to give mate"
+        case .fiftyMoves: "No capture or pawn move in fifty moves"
+        default: nil
+        }
+    }
+
+    static func title(of wayOn: WayOn) -> String {
+        switch wayOn {
+        case .nextPosition, .lessonPosition: "Next position"
+        case .randomPosition: "Random position"
+        case .tryAgain: "Try again"
+        case .nextLesson: "Next lesson"
+        case .allLessons: "All lessons"
         }
     }
 

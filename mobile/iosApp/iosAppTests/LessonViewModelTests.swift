@@ -265,12 +265,19 @@ struct LessonViewModelTests {
             let result = try await draw(in: model, services)
             #expect(result.title == "Lesson finished")
             #expect(result.message == "Stalemate. 4 of 4 solved")
+            #expect(result.brief == "Up next: The distant opposition")
             guard case .nextLesson(let next) = result.lessonStep else {
                 Issue.record("No next lesson: \(result)")
                 return
             }
             #expect(next.name == "The distant opposition")
             #expect(model.route(for: .openLesson(next.id)) == .lesson("distant-opposition"))
+
+            // The main button still leads there when the player has looked through the moves.
+            model.send(.reviewMoves)
+            #expect(model.state.wayOn == nil)
+            while model.state.canStepForward { model.send(.step(.forward)) }
+            #expect(model.state.wayOn == .nextLesson(next.id))
 
             // The lesson was finished before this attempt, so its positions follow in order.
             model.send(.tryAgain)
@@ -289,6 +296,7 @@ struct LessonViewModelTests {
             #expect(result.lessonStep == .samePosition)
             #expect(result.message
                 == "Black has no legal move. You had help, so this one does not count. It is the only one left")
+            #expect(result.brief == "You had help, and only this one is left")
         }
     }
 
@@ -297,6 +305,7 @@ struct LessonViewModelTests {
             let result = try await draw(in: model, services)
             #expect(result.title == "All lessons finished")
             #expect(result.message == "Stalemate. You have solved all 26 lessons")
+            #expect(result.brief == "You have solved all 26 lessons")
             #expect(result.lessonStep == .allFinished)
             #expect(model.route(for: .openLessons) == .lessons)
         }
