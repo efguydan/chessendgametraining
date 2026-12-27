@@ -2,6 +2,15 @@
 
 One short entry per merged pull request, newest first.
 
+## Built with Xcode 27 (December 2026)
+
+- **Landed:** releases are built with Xcode 27.3 and the iOS 27 SDK, which Apple requires from April 2027. Kotlin 2.5.0, SKIE 0.10.17 and Metro 1.6.1 came with it. The lanes find Xcode 27 by themselves. The version is 0.0.2.
+- **What looks different:** nothing on iPhones and iPads of today. On iOS 27.0 what scrolls under the bar now fades out softly as well. On a closed iPhone Duo the app fills the display, and iOS puts the buttons of the bar at the side. A long press on the privacy policy and the licences selects a word instead of the whole paragraph.
+- **Decisions:** CI stays on Xcode 26.6, because test jobs often hang on GitHub's first image with 27. [CI](architecture/ci.md) says when to move. `dry_run` before each upload compiles against the new SDK until then.
+- **Follow-ups:** the iPhone Duo needs a layout of its own for a lesson on its side, and for the names on Home when it is open. The fold itself was not seen. Screenshots of it are required from April 2027.
+- **Review (Opus, xhigh):** nothing wrong in the app. CI was to move to the faulty image, and the lanes could have picked a beta or an older 27. Both are fixed, and practice on the Duo keeps away from the edge.
+- **Verified:** every screen before and after on iOS 27.2, 26.5 and 18.6, dark and light: the same to the pixel, so the glass is as readable as measured before. App tests built with both versions of Xcode, shared tests, and an unsigned release build. Not verified: a real iPhone, and uploading a build made with Xcode 27.
+
 ## Larger positions and en passant (December 2026)
 
 - **Landed:** the positions with more than seven pieces are corrected too, by a deep Stockfish search. 71 more are hidden, 6 more ask for the win that is there, and 2 have the en passant square that they need. The app has 3,456 positions. Where a position starts with en passant, the board marks the pawn's last move, and the line below it says "Black has just played b7-b5". This also reaches 15 mate puzzles.

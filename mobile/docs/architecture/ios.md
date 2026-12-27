@@ -102,7 +102,7 @@ Since iOS 27 glass is lighter by itself, so controls take only a quarter of thei
 
 The sheet on a phone brings the system's glass, which takes no tint. `sheetOverGlass` lays the colour of the theme over it. Before iOS 26, and with Reduce Transparency, the sheet is solid.
 
-What scrolls under the navigation bar fades out softly. iOS 26 does that by itself, but iOS 27 ends it with a hard line. `RootView` therefore asks for the fade once, with `softScrollEdges` on the navigation stack, which covers every screen in it. It does so from iOS 27.2. On 27.0 the same request leaves the bar without a background, so the hard line stays there. It also stays on 27.1, which we could not test.
+What scrolls under the navigation bar fades out softly. iOS 26 does that by itself, but iOS 27 ends it with a hard line. `RootView` therefore asks for the fade once, with `softScrollEdges` on the navigation stack, which covers every screen in it. An app built with Xcode 26 asks for it only from iOS 27.2, because the request would leave its bar without a background on 27.0.
 
 Glass that comes and goes inside a `FloatingGroup` grows out of its neighbour, unless it `appearsInPlace`. That and `FloatingGroup` do nothing before iOS 26. Cards, rows and the board are always solid.
 

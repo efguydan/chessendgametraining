@@ -25,14 +25,14 @@ extension View {
     }
 
     /// Lets content fade out under the navigation bar while it scrolls, on every screen inside. iOS 26 does that by
-    /// itself, and iOS 27 ends the content with a hard line. That line stays on iOS 27.0 and 27.1: asking 27.0 for a soft
-    /// edge leaves the bar without any background, and the title unreadable.
+    /// itself, and iOS 27 ends the content with a hard line.
     @ViewBuilder func softScrollEdges() -> some View {
-        if #available(iOS 27.2, *) {
-            scrollEdgeEffectStyle(.soft, for: .all)
-        } else {
-            self
-        }
+        // In an app built with Xcode 26, a soft edge leaves the bar on iOS 27.0 without any background.
+        #if compiler(>=6.4)
+        if #available(iOS 27, *) { scrollEdgeEffectStyle(.soft, for: .all) } else { self }
+        #else
+        if #available(iOS 27.2, *) { scrollEdgeEffectStyle(.soft, for: .all) } else { self }
+        #endif
     }
 }
 
