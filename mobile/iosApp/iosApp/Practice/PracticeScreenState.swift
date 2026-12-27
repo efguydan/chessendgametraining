@@ -21,7 +21,7 @@ struct PracticeScreenState: Equatable {
 
     var status: PracticeStatus
     var activity: PracticeActivity
-    var isAskingToFinish: Bool
+    var question: PracticeQuestion?
     var isManual: Bool
     /// Also while the opponent thinks, which it interrupts.
     var canSolve: Bool
@@ -42,6 +42,14 @@ struct PracticeScreenState: Equatable {
     // Each of these buttons also stops what it started.
     var canUseSolve: Bool { canSolve || activity == .solving }
     var canUseHint: Bool { canRequestHint || activity == .findingHint }
+}
+
+/// What the player is asked in the place of the status and the tools. The game waits for the answer.
+enum PracticeQuestion: Equatable {
+    /// Whether the app should finish an easy win.
+    case easyWin
+    /// Whether to accept the draw that the opponent offers. Accepting is not possible right after the offer has come.
+    case draw(canAccept: Bool)
 }
 
 /// One move in the strip.
@@ -79,14 +87,15 @@ struct PracticeStatus: Equatable {
     var spokenTitle: String?
     var detail: String?
     var spokenDetail: String?
-    /// The title says something about the position too, and not only whose turn it is.
+    /// The title asks something or says something about the position, and not only whose turn it is.
     var isTitleNews = false
     /// The opponent waits to be asked for a move.
     var offersReply = false
 
     /// What VoiceOver says when it changes.
     var announcement: String? {
-        detail.map { (isTitleNews ? title + ". " : "") + (spokenDetail ?? $0) }
+        let news = [isTitleNews ? title : nil, spokenDetail ?? detail].compactMap(\.self)
+        return news.isEmpty ? nil : news.joined(separator: ". ")
     }
 }
 
@@ -139,6 +148,7 @@ enum PracticeAction {
     /// The player went to another app, or came back.
     case setAway(Bool)
     case answerFinish(accepted: Bool, remember: Bool)
+    case answerDraw(accepted: Bool)
 
     case setManual(Bool)
     case flipBoard

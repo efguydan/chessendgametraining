@@ -93,7 +93,11 @@ final class PracticeViewModel {
                 notices?.all.append(noticed.notice)
             }
             refresh()
-            if let news = state.status.announcement { services.feedback.announce(news) }
+            // An open question has its own event, after the opponent's move.
+            if !shared.isAsking, let news = state.status.announcement { services.feedback.announce(news) }
+        case .asked:
+            let question = PracticePresentation.asking(shared, player: game.store.player)
+            if let words = question?.announcement { services.feedback.announce(words) }
         case .finished(let finished):
             services.feedback.play(finished.outcome.goalAchieved ? .solved : .missed)
             showResult(of: finished.outcome)
@@ -135,6 +139,7 @@ final class PracticeViewModel {
         case .answerFinish(let accepted, let remember):
             if remember { rememberEasyWins(accepted ? .solve : .playOn) }
             tell(PracticeUiAction.AnswerTrivialSolve(isAccepted: accepted))
+        case .answerDraw(let accepted): tell(PracticeUiAction.AnswerDrawOffer(isAccepted: accepted))
 
         case .setManual(let isManual): tell(PracticeUiAction.SetManual(isManual: isManual))
         case .flipBoard:
@@ -351,7 +356,6 @@ final class PracticeViewModel {
             canStepForward: false,
             status: PracticeStatus(title: ""),
             activity: .idle,
-            isAskingToFinish: false,
             isManual: false,
             canSolve: false,
             canRequestHint: false,
@@ -398,7 +402,7 @@ final class PracticeViewModel {
         next.premoves = PracticePresentation.premoves(shared.premoves)
         next.currentMove = shared.currentIndex < 0 ? nil : shared.line[Int(shared.currentIndex)].id
         // The shared code does not step while it solves, looks for a hint or waits for an answer.
-        let canStep = [.idle, .replying].contains(shared.activity) && !shared.isAskingToSolveTrivialPosition
+        let canStep = [.idle, .replying].contains(shared.activity) && !shared.isAsking
         next.canStepBack = canStep && shared.canStepBack
         next.canStepForward = canStep && shared.canStepForward
 
@@ -410,7 +414,7 @@ final class PracticeViewModel {
         next.hintTitle = sentence != nil && shared.hint == nil
             ? PracticePresentation.moveHintTitle : PracticePresentation.hintTitle
         next.activity = shared.activity
-        next.isAskingToFinish = shared.isAskingToSolveTrivialPosition
+        next.question = PracticePresentation.question(in: shared)
         next.isManual = shared.isManual
         next.canSolve = shared.canMove || shared.activity == .replying
         next.canRequestHint = shared.canRequestHint
@@ -455,9 +459,10 @@ private final class PracticeGame {
         let graph = services.graph
         let challenge = switch start {
         case .position(let id): Challenge(position: graph.positionCatalog.position(at: id))
-        case .lesson(let id): Challenge(position: graph.lessonCatalog.position(at: id).endgame)
+        case .lesson(let id): Challenge(lessonPosition: graph.lessonCatalog.position(at: id))
         case .matePuzzle(let fen, let mateIn): Challenge(puzzle: fen, mateIn: Int32(mateIn))
-        case .custom(let fen, let goal): Challenge(fen: fen, goal: goal, mateIn: nil, moveLimit: nil)
+        case .custom(let fen, let goal):
+            Challenge(fen: fen, goal: goal, mateIn: nil, moveLimit: nil, offersDraw: false)
         }
         store = try graph.practiceStoreFactory.create(
             challenge: challenge, player: nil, recordsResult: start.isRecorded

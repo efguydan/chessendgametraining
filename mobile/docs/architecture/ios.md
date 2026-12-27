@@ -29,6 +29,8 @@ Screen  ─owns─►  view model  ─►  shared stores and repositories
 
 `PracticeViewModel` makes one shared `PracticeStore` for each position, and disposes of it when the player opens another one or leaves. While the store is busy, buttons that it would ignore are disabled.
 
+When the store asks the player something, `PracticeQuestion` says what: whether to finish an easy win, or whether to accept a draw, which only happens in lessons. `StatusView` then shows the question, and `PracticeTools` two answers in the place of the tools. VoiceOver reads the question out once, after the move that led to it.
+
 Premoves have no view model of their own. While the store is replying, the board offers `possiblePremoves` instead of legal moves, and `PracticeViewModel` sends a `Premove` instead of a `Play`. It decides when the finger lifts, so a drag that the reply interrupts goes on as an ordinary move if it still can. `PremoveMarks` works out which squares, faded pieces and numbers the board draws for the queue. `HoldButton` clears it, and tells the store while a finger rests on it. The app also tells the store when it goes to the background and comes back, so that no premove is played unseen.
 
 `StockfishAdapter` connects `StockfishKit` to the `PlatformEngine` that the shared code asks for moves.
