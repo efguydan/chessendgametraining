@@ -36,7 +36,7 @@ A small public site at `chessendgames.efedaniel.me` that the App Store listing c
 
 ## Decisions
 
-- Two things on the site depend on the open questions in [the iOS app plan](ios-app.md): the app's name, and "Coming soon to the App Store". If the name changes, change it in all four pages and in `link-preview.png`. The site does not say how many positions there are or where they come from, and gives no release date.
+- The site uses the app's name, which still has to be free in App Store Connect. If it changes, change it in all four pages and in `link-preview.png`. Upstream has [agreed](https://github.com/supertorpe/chessendgametraining/issues/102) to the app, and asked for a link to their project. The site does not say how many positions there are or where they come from, and gives no release date.
 - The answers on Support open softly in browsers that can do that with CSS alone. The theme changes at once.
 - No previews on `workers.dev`, so no old version of the privacy policy stays readable there.
 - No analytics, no cookies and no email address.

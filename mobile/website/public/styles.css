@@ -566,11 +566,6 @@ p a { padding-block: 13px; }
   .short { display: none; }
 }
 
-/* Only with larger text than usual: the icon keeps its shape next to it. */
-@media (max-width: 19.9375em) {
-  .soon img { flex: none; }
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .main-button { transition: opacity .15s ease-out; }
 
