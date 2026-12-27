@@ -24,13 +24,29 @@ struct PracticeControlsTests {
     }
 
     /// A second line in the sheet would cover the board.
+    private func expectOneLine(_ text: String, in font: UIFont, scale: CGFloat = 1, width: CGFloat = 375) {
+        let needed = (text as NSString).size(withAttributes: [.font: font]).width * scale
+        // Without the margins.
+        #expect(needed <= width - 2 * 18, "\(text)")
+    }
+
+    @Test func theResultOfALessonNeedsOneLine() throws {
+        let body = try appFont(.medium, size: 17)
+        let lessons = try AppServices.forTesting(engine: ScriptedEngine()).graph.lessonCatalog
+        for lesson in lessons.lessons {
+            let outcome = PracticeOutcome(
+                end: .checkmate, goalAchieved: true, isAssisted: false, isNewBest: false, halfMoves: 21
+            )
+            let result = LessonPresentation.result(
+                PracticeResult(title: "", message: "", isSuccess: true), of: outcome, in: lesson,
+                next: NextInLesson.LessonFinished(nextLesson: lesson), lessons: lessons
+            )
+            expectOneLine(try #require(result.brief), in: body)
+        }
+    }
+
     @Test(arguments: GameEnd.allCases) func theResultInTheSheetNeedsOneLine(end: GameEnd) throws {
         let (title, body) = (try appFont(.extraBold, size: 34), try appFont(.medium, size: 17))
-        func expect(_ text: String, in font: UIFont, scale: CGFloat = 1) {
-            let needed = (text as NSString).size(withAttributes: [.font: font]).width * scale
-            // On an iPhone SE, without the margins.
-            #expect(needed <= 375 - 2 * 18, "\(text)")
-        }
         for challenge in [
             Challenge(fen: "", goal: .checkmate, mateIn: 119, moveLimit: nil, offersDraw: false),
             Challenge(fen: "", goal: .draw, mateIn: nil, moveLimit: nil, offersDraw: false),
@@ -46,8 +62,9 @@ struct PracticeControlsTests {
                         ),
                         challenge: challenge, player: .white, sideToMove: sideToMove, best: nil
                     )
-                    expect(result.title, in: title, scale: ResultContent.smallestTitle)
-                    expect(result.brief ?? result.message, in: body)
+                    // Also with Display Zoom, which makes the smallest phones 320 points wide.
+                    expectOneLine(result.title, in: title, scale: ResultContent.smallestTitle, width: 320)
+                    expectOneLine(result.brief ?? result.message, in: body)
                 }
             }
         }

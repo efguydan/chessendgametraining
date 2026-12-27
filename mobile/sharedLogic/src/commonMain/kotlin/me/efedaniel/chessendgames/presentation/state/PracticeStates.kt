@@ -24,6 +24,7 @@ public data class PracticeOutcome(
     val goalAchieved: Boolean,
     /** A hint, the solver or manual moves were used, so the result does not count. */
     val isAssisted: Boolean,
+    /** The position was solved before, and this took fewer moves. */
     val isNewBest: Boolean,
     val halfMoves: Int,
 )

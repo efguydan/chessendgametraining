@@ -50,7 +50,7 @@ struct PracticeContentView: View {
                     PracticeTools(
                         state: state, remembersAnswer: remembersAnswer, onAction: onAction, onWayOn: leaveResult
                     )
-                    .allowsHitTesting(leftResultAt == nil)
+                    .allowsHitTesting(leftResultAt == nil && !state.awaitsChoice)
                     .modifier(HiddenByResult(isHidden: givesWay))
                 }
                 .onGeometryChange(for: CGFloat.self, of: \.size.height) { contentHeight = $0 }
