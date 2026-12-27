@@ -40,7 +40,7 @@
   --dark: 0;
 
   --gutter: clamp(20px, 5vw, 64px);
-  --gap: clamp(80px, 11vw, 160px);
+  --gap: clamp(104px, 14.3vw, 208px);
 }
 
 @media screen and (prefers-color-scheme: dark) {
