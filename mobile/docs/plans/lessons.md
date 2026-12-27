@@ -46,7 +46,7 @@ There are 26 lessons with 103 positions, in four groups: pawn endings, rook endi
 - **Replaying a finished lesson** goes through its positions in order.
 - **The hint sentence is no help.** It points to the idea without naming the move, so reading it leaves the result clean. The button that shows a move is help, as before.
 - **The sentence comes first in every attempt,** but only until the first move. After that, Hint shows a move at once, because the sentence is about the starting position. Going back to the start changes nothing about that, only Restart does.
-- **The opponent offers a draw** once the player has held one for 15 moves and the tablebase says that it still is one. Otherwise 12 of the 45 draws take 50 to 85 moves. Accepting solves the position. After playing on, the offer comes again 15 moves later. This is only for lessons: in the main catalogue a draw is played to its end.
+- **A draw is played to its end,** as in the main catalogue, and some of the 45 draws can take 50 moves or more.
 - **Practice stays in the lesson.** Next and Previous in its menu go through the lesson's positions, and there is no random position.
 - **"Next lesson" replaces the lesson,** so going back leads to the list. When all lessons are finished, the last result says so and leads to the list.
 - **Lessons are identified by a string id,** so they can be renamed and moved. Positions are identified by their lesson and their place in it.
