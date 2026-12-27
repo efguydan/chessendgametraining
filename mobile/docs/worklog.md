@@ -2,6 +2,14 @@
 
 One short entry per merged pull request, newest first.
 
+## Larger positions and en passant (December 2026)
+
+- **Landed:** the positions with more than seven pieces are corrected too, by a deep Stockfish search. 71 more are hidden, 6 more ask for the win that is there, and 2 have the en passant square that they need. The app has 3,456 positions. Where a position starts with en passant, the board marks the pawn's last move, and the line below it says "Black has just played b7-b5". This also reaches 15 mate puzzles.
+- **Decisions:** what Stockfish says is a judgement and not a proof, and the file and its check say so. A search like this was tried on 204 known wins first and never took one for a draw. 15 positions stay as they are, because the search could not settle them. Two that can be won are hidden, because the app's own hint can give the win away.
+- **Follow-ups:** check the hints of all larger positions with the app's own engine, and let Hint and Solve search deeper where they need it.
+- **Review (Opus, xhigh):** the list was right, and all 12 positions of a sample would be hidden or changed again. Fixed: the hint that gives a win away, five more unsettled positions that the documents did not name, and a check that took a shallow search for a deep one.
+- **Verified:** shared tests on the JVM and the iOS simulator, app tests on iOS 27.2 and 26.5, the content checks with the engine's lines played through, and hints in every changed position with the real engine. Not verified: VoiceOver by ear, and a real iPhone.
+
 ## Privacy of beta testers (December 2026)
 
 - **Landed:** the privacy policy, in the app and on the website, says what TestFlight shares with the developer, how long it is kept, that it is passed on to nobody, and how to have it deleted. The opening no longer says that nothing is ever collected. Version 0.0.2 has to have this before testers from outside join.
@@ -20,7 +28,7 @@ One short entry per merged pull request, newest first.
 
 - **Landed:** 44 positions of the catalogue are hidden, because best play does not reach their goal, and 3 that asked for a draw now ask for the win that is there. The app has 3,527 positions. Every list, count and random pick sees only these. Upstream's file stays as it is: the corrections are a file of our own, and a script in CI proves it with stored answers of the tablebase.
 - **Decisions:** all 2,904 positions with up to seven pieces were compared with the tablebase. The three with a new goal lose their composer, whose studies were draws, so 2,081 positions have one now.
-- **Follow-ups:** the 667 positions with more than seven pieces are too large for the tablebase and are being checked with Stockfish. Tell upstream about the list. Before a goal changes again after a release, a result has to be stored with its goal: a draw saved earlier would count as a win.
+- **Follow-ups:** the 667 positions with more than seven pieces are too large for the tablebase and are being checked with Stockfish. Before a goal changes again after a release, a result has to be stored with its goal: a draw saved earlier would count as a win.
 - **Review (Opus, xhigh):** one mistake in the list, fixed: a lost position was to be saved by a missing en passant square, but the pawn's double step before it is impossible there. It is hidden now. The three composers were still named, and CI did not notice a wrong entry.
 - **Verified:** every entry with the live tablebase. Shared tests on the JVM and the iOS simulator, app tests on iOS 27.2 and 26.5, and both content checks. Not verified: a result that comes from another device for a hidden position.
 

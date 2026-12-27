@@ -228,6 +228,62 @@ class PracticeStoreTest {
     }
 
     @Test
+    fun theDoubleStepBeforeTheStartIsShownButNotPlayed() = runTest {
+        val harness = harness("4k3/8/8/2pP4/8/8/8/4K3 w - c6 0 1", 1 to "e8d8")
+        val step = Move(Square(2, 6), Square(2, 4))
+        fun assertAtTheStart() {
+            assertEquals(step, harness.state.stepBeforeStart)
+            assertEquals(step, harness.state.lastMove)
+            assertEquals(-1, harness.state.currentIndex)
+            assertFalse(harness.state.canStepBack)
+            assertFalse("c5" in harness.store.pgn.substringAfterLast(']'), harness.store.pgn)
+        }
+        assertAtTheStart()
+        assertTrue(harness.state.line.isEmpty())
+
+        harness.play("d5c6")
+        assertNull(harness.state.stepBeforeStart)
+        assertEquals("e8d8", harness.state.lastMove?.uci)
+        assertTrue(harness.store.pgn.endsWith("\n1. dxc6 Kd8 *"), harness.store.pgn)
+        harness.act(PracticeUiAction.StepBack)
+        assertEquals("d5c6", harness.state.lastMove?.uci)
+        harness.act(PracticeUiAction.StepBack)
+        assertAtTheStart()
+        assertEquals(listOf("dxc6", "Kd8"), harness.state.line.map { it.played.san })
+        harness.act(PracticeUiAction.StepForward)
+        assertNull(harness.state.stepBeforeStart)
+        harness.act(PracticeUiAction.Restart)
+        assertAtTheStart()
+    }
+
+    @Test
+    fun aDoubleStepDuringTheGameIsAMoveLikeAnyOther() = runTest {
+        val harness = harness("4k3/2p5/8/3P4/8/8/8/4K3 w - - 0 1", 1 to "c7c5")
+        assertNull(harness.state.lastMove)
+        harness.play("e1e2")
+        // White can take en passant now, but the step belongs to the game.
+        assertTrue("d5c6" in harness.state.legalMoves.map { it.uci })
+        assertNull(harness.state.stepBeforeStart)
+        assertEquals("c7c5", harness.state.lastMove?.uci)
+        assertEquals(listOf("Ke2", "c5"), harness.state.line.map { it.played.san })
+    }
+
+    @Test
+    fun aDoubleStepIsShownOnlyWhenItCanBeAnswered() = runTest {
+        fun step(fen: String) = harness(fen).state.stepBeforeStart?.uci
+        assertEquals("d2d4", step("4k3/8/8/8/2pP4/8/8/4K3 b - d3 0 1"))
+        // Nobody can take, the pawn is pinned, or the king has to leave a check first.
+        assertNull(step("4k3/8/8/2p5/8/8/8/4K3 w - c6 0 1"))
+        assertNull(step("3rk3/8/8/2pP4/8/8/8/3K4 w - c6 0 1"))
+        assertNull(step("4k3/8/8/2pP4/8/8/8/r3K3 w - c6 0 1"))
+        // Without the square in the FEN, or when no pawn can have made the step.
+        assertNull(step("4k3/8/8/2pP4/8/8/8/4K3 w - - 0 1"))
+        assertNull(step("4k3/2n5/8/2pP4/8/8/8/4K3 w - c6 0 1"))
+        assertNull(step("4k3/8/2n5/2pP4/8/8/8/4K3 w - c6 0 1"))
+        assertNull(harness("4k3/8/8/2pP4/8/8/8/4K3 w - - 0 1").state.lastMove)
+    }
+
+    @Test
     fun restartClearsEverything() = runTest {
         val harness = harness(MATE_IN_TWO, 0 to "f6f7", 1 to "h8h7")
         harness.act(PracticeUiAction.RequestHint)

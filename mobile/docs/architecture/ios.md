@@ -41,6 +41,10 @@ It names the composer of a position from the catalogue, if known, and then the r
 
 A phone held upright has no room for that without moving the board. `PracticeProgress` therefore has the name in up to three lengths, and `GoalLabel` shows the longest that fits on one line. The year goes first and then the initials, except that "V. and M. Platov" stays. If even the shortest is too long, the name loses its last letters. Text larger than the default size goes through the same lengths, but instead of cutting a name it then shows the whole line on two. VoiceOver always reads the whole name and the year.
 
+### The start of a position
+
+The status under the board says "Your move". When the store has a `stepBeforeStart`, it says for example "Black has just played b7-b5" instead, and the board marks the two squares as after any move. VoiceOver reads the same words in the status, and at the end of the board's label. A hint takes the place of the words, but the squares stay marked.
+
 ### The result of a game
 
 `PracticeArrangement` decides where the result goes. On a phone held upright, and in a narrow window on an iPad, it comes up in the system's sheet (`resultSheet`), which is as high as its content. Elsewhere it has a place of its own beside or below the board, and shows in `ResultPanel`. When the device turns, it changes from one to the other. Both draw `ResultContent`. The sheet has one line of text, which is `brief` or else `message`, and the panel has bars that compare the moves.

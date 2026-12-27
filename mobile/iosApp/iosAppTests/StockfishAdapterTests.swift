@@ -24,6 +24,20 @@ import Testing
         }
     }
 
+    /// There is no move before the first one, so the square for en passant has to reach Stockfish with the position.
+    @Test(arguments: [
+        ("8/8/p6p/PpkP3P/2Pp4/8/2K5/8 w - b6 0 1", "Try axb6"),
+        ("6nk/2p4p/3B1P1P/5KpP/8/8/8/8 w - g6 0 1", "Try hxg6")
+    ])
+    func takesEnPassantWithTheFirstMove(fen: String, hint: String) async throws {
+        let services = try AppServices.forTesting(engine: adapter)
+        try await practise(.custom(fen: fen, goal: .checkmate), services: services) { model in
+            model.send(.hint)
+            try await eventually("Stockfish answers") { model.state.board.hint != nil }
+            #expect(model.state.status.title == hint)
+        }
+    }
+
     /// Stockfish runs one search at a time, so the next one can only finish early if the first was really stopped.
     @Test(arguments: [PracticeAction.stop, .nextPosition])
     func stoppingReachesStockfish(action: PracticeAction) async throws {
