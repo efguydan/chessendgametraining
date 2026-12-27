@@ -9,6 +9,18 @@
   font-display: swap;
 }
 
+/* What a theme sets, registered with its type. Browsers can only fade it with that. */
+@property --bg { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --ink { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --ink2 { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --main { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --on-main { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --hover { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --line { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --focus { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --shade { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --dark { syntax: "<number>"; inherits: true; initial-value: 0; }
+
 /* ---------- Themes ----------
    The page follows the system until site.js sets data-theme, which is the visitor's
    own choice. So the dark values are here twice: keep both blocks the same. They are
@@ -23,13 +35,12 @@
   --hover: #dee6f1;
   --line: rgba(24, 32, 49, .14);
   --focus: #3f669e;
-  --lift: 0 24px 56px rgba(24, 32, 49, .13);
-  /* Which of the two icons the switch shows. */
-  --on-light: block;
-  --on-dark: none;
+  --shade: rgba(24, 32, 49, .13);
+  /* Which of its two icons the switch shows. */
+  --dark: 0;
 
   --gutter: clamp(20px, 5vw, 64px);
-  --gap: clamp(80px, 11vw, 160px);
+  --gap: clamp(104px, 14.3vw, 208px);
 }
 
 @media screen and (prefers-color-scheme: dark) {
@@ -43,9 +54,8 @@
     --hover: #212a39;
     --line: rgba(238, 242, 248, .14);
     --focus: #8fb8e8;
-    --lift: 0 24px 56px rgba(0, 0, 0, .32);
-    --on-light: none;
-    --on-dark: block;
+    --shade: rgba(0, 0, 0, .32);
+    --dark: 1;
   }
 }
 
@@ -60,9 +70,8 @@
     --hover: #212a39;
     --line: rgba(238, 242, 248, .14);
     --focus: #8fb8e8;
-    --lift: 0 24px 56px rgba(0, 0, 0, .32);
-    --on-light: none;
-    --on-dark: block;
+    --shade: rgba(0, 0, 0, .32);
+    --dark: 1;
   }
 }
 
@@ -232,10 +241,9 @@ p a { padding-block: 13px; }
 .switch { display: none; }
 
 .js .switch {
-  display: inline-flex;
+  display: inline-grid;
   flex: none;
-  align-items: center;
-  justify-content: center;
+  place-content: center;
   width: 44px;
   height: 44px;
   margin-right: -11px;
@@ -249,9 +257,23 @@ p a { padding-block: 13px; }
 
 .js .switch:hover { background: var(--hover); }
 
-.switch .on-light { display: var(--on-light); }
+.switch svg { grid-area: 1 / 1; }
 
-.switch .on-dark { display: var(--on-dark); }
+.switch .on-light { opacity: calc(1 - var(--dark)); }
+
+.switch .on-dark { opacity: var(--dark); }
+
+/* Taking .fading away then also ends a fade that is under way. */
+:root { transition: none; }
+
+/* site.js sets this for a press on the switch, and for nothing else. The colours fade here
+   on the page, and everything on it follows. */
+.fading {
+  transition: .25s ease;
+  transition-property: --bg, --ink, --ink2, --main, --on-main, --hover, --line, --focus, --shade, --dark;
+}
+
+.fading .switch { transition: none; }
 
 /* ---------- Home ----------
    The text stands on the left edge all the way down, and the pictures under the board. */
@@ -316,11 +338,21 @@ p a { padding-block: 13px; }
 }
 
 .screen {
+  position: relative;
   justify-self: center;
   width: 320px;
   border-radius: 48px;
   overflow: hidden;
-  box-shadow: 0 0 0 1px var(--line), var(--lift);
+  box-shadow: 0 0 0 1px var(--line), 0 24px 56px var(--shade);
+}
+
+/* The dark screenshot. After a press on the switch it lies on the light one. */
+.screen picture + img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: var(--dark);
 }
 
 .free { padding-block: var(--gap); }
