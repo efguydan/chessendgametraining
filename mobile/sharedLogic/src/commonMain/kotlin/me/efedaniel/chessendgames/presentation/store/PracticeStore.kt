@@ -78,6 +78,7 @@ public class PracticeStore internal constructor(
     private var isManual = false
     private var isAskingToSolveTrivialPosition = false
     private var drawOffer: DrawOffer? = null
+    private var offerRest: Job? = null
 
     /** What the player has played in this attempt, in any line, since they last declined a draw. */
     private var movesSinceDeclining = 0
@@ -214,7 +215,8 @@ public class PracticeStore internal constructor(
     }
 
     private fun answerDrawOffer(isAccepted: Boolean) {
-        if (drawOffer == null) return
+        val offer = drawOffer ?: return
+        if (isAccepted && !offer.canAccept) return
         drawOffer = null
         if (isAccepted) {
             tree.agreeToDraw()
@@ -281,7 +283,7 @@ public class PracticeStore internal constructor(
         hintRest?.cancel()
         isHintResting = true
         hintRest = scope.launch {
-            delay(HINT_REST)
+            delay(BUTTON_REST)
             isHintResting = false
             publish()
         }
@@ -433,6 +435,7 @@ public class PracticeStore internal constructor(
                 if (hasOfferedTrivialSolve) return false
                 hasOfferedTrivialSolve = true
                 isAskingToSolveTrivialPosition = true
+                pendingEvents += PracticeUiEvent.Asked
             }
             TrivialPositions.PLAY_ON -> return false
         }
@@ -444,8 +447,20 @@ public class PracticeStore internal constructor(
         if (!challenge.offersDraw || !advice.isCertainDraw) return false
         val moves = tree.game.history.count { it.side == player }
         if (moves < MOVES_BEFORE_DRAW_OFFER || movesSinceDeclining < MOVES_BEFORE_DRAW_OFFER) return false
-        drawOffer = DrawOffer(moves)
+        drawOffer = DrawOffer(moves, canAccept = false)
+        pendingEvents += PracticeUiEvent.Asked
+        restOffer()
         return true
+    }
+
+    /** Accepting takes the place of Hint and of the button that clears the premoves, just when they are wanted. */
+    private fun restOffer() {
+        offerRest?.cancel()
+        offerRest = scope.launch {
+            delay(BUTTON_REST)
+            drawOffer = drawOffer?.copy(canAccept = true)
+            publish()
+        }
     }
 
     private fun finishIfOver(): Boolean {
@@ -515,7 +530,9 @@ public class PracticeStore internal constructor(
 
 /** Long enough for the reply to arrive on its square and stay there for about 0.3 seconds. */
 private val REPLY_SHOWN = 560.milliseconds
-private val HINT_REST = 600.milliseconds
+
+/** How long a button that has taken the place of another one ignores taps, which may have been meant for that one. */
+private val BUTTON_REST = 600.milliseconds
 
 /** Enough to show that the player knows how to hold the draw. */
 private const val MOVES_BEFORE_DRAW_OFFER = 15

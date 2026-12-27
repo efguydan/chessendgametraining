@@ -93,20 +93,25 @@ struct PracticePresentationTests {
     }
 
     @Test func theOpponentOffersTheDrawByName() throws {
-        let offered = try state(offer: DrawOffer(moves: 15))
-        #expect(PracticePresentation.question(in: offered) == .draw)
-        #expect(status(offered) == PracticeStatus(
-            title: "White offers a draw", detail: "You have held it for 15 moves, and it is still a draw"
-        ))
+        for canAccept in [false, true] {
+            let offered = try state(offer: DrawOffer(moves: 15, canAccept: canAccept))
+            #expect(PracticePresentation.question(in: offered) == .draw(canAccept: canAccept))
+            #expect(status(offered).title == "White offers a draw")
+            #expect(status(offered).detail == "You have held it for 15 moves, and it is still a draw")
+            #expect(status(offered).announcement
+                == "White offers a draw. You have held it for 15 moves, and it is still a draw")
+        }
 
         let easyWin = try state(isEasyWin: true)
         #expect(PracticePresentation.question(in: easyWin) == .easyWin)
-        #expect(status(easyWin) == PracticeStatus(title: "Finish this win for you?"))
+        #expect(status(easyWin).title == "Finish this win for you?")
+        #expect(status(easyWin).announcement == "Finish this win for you?")
 
         let agreed = try state(end: .agreement)
         #expect(PracticePresentation.question(in: agreed) == nil)
         #expect(status(agreed)
             == PracticeStatus(title: "Draw by agreement", detail: "Step back to try something else"))
+        #expect(PracticePresentation.asking(agreed, player: .black) == nil)
     }
 
     @Test func noticesKeepTheNumberToThemselves() {

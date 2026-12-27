@@ -18,8 +18,8 @@ struct PracticeTools: View {
                     answers(no: "Keep playing", yes: "Finish it", systemImage: "forward.end") {
                         onAction(.answerFinish(accepted: $0, remember: remembersAnswer))
                     }
-                case .draw:
-                    answers(no: "Play on", yes: "Accept", systemImage: "checkmark") {
+                case .draw(let canAccept):
+                    answers(no: "Play on", yes: "Accept", systemImage: "checkmark", canSayYes: canAccept) {
                         onAction(.answerDraw(accepted: $0))
                     }
                 case nil:
@@ -38,11 +38,11 @@ struct PracticeTools: View {
 
     /// - Parameter systemImage: Belongs to the answer yes. The other one always goes on with the game.
     private func answers(
-        no: String, yes: String, systemImage: String, onAnswer: @escaping (Bool) -> Void
+        no: String, yes: String, systemImage: String, canSayYes: Bool = true, onAnswer: @escaping (Bool) -> Void
     ) -> some View {
         HStack(spacing: Spacing.small) {
             ToolButton(title: no, systemImage: "hand.point.up.left") { onAnswer(false) }
-            MainActionButton(title: yes, systemImage: systemImage) { onAnswer(true) }
+            MainActionButton(title: yes, systemImage: systemImage) { onAnswer(true) }.disabled(!canSayYes)
         }
         .transition(.opacity)
     }

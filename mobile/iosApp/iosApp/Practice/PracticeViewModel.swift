@@ -93,7 +93,11 @@ final class PracticeViewModel {
                 notices?.all.append(noticed.notice)
             }
             refresh()
-            if let news = state.status.announcement { services.feedback.announce(news) }
+            // An open question has its own event, after the opponent's move.
+            if !shared.isAsking, let news = state.status.announcement { services.feedback.announce(news) }
+        case .asked:
+            let question = PracticePresentation.asking(shared, player: game.store.player)
+            if let words = question?.announcement { services.feedback.announce(words) }
         case .finished(let finished):
             services.feedback.play(finished.outcome.goalAchieved ? .solved : .missed)
             showResult(of: finished.outcome)

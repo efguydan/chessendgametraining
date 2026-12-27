@@ -39,9 +39,12 @@ private const val BLOCKED = "7k/8/8/4p3/4P3/8/8/K7 w - - 0 1"
 private val PLAYER_WALK = listOf("a1b1", "b1b2", "b2a2", "a2a1")
 private val OPPONENT_WALK = listOf("h8g8", "g8f7", "f7g6", "g6h7", "h7h8")
 
-/** How long the opponent takes in the tests with premoves, and how long a reply is shown before one answers it. */
+/** How long the opponent takes where a test watches the time, and how long a reply is shown before a premove. */
 private val THINKING = 450.milliseconds
 private val SHOWN = 560.milliseconds
+
+/** How long an offer cannot be accepted after it has come. */
+private val REST = 600.milliseconds
 
 class PracticeStoreDrawOfferTest {
     /** Says the same of every position, for the side to move, and leaves the choice of a move to the engine. */
@@ -95,7 +98,7 @@ class PracticeStoreDrawOfferTest {
         assertNull(harness.state.drawOffer, "the opponent is still thinking")
         harness.settle()
         assertEquals(30, harness.sans.size)
-        assertEquals(DrawOffer(moves = 15), harness.state.drawOffer)
+        assertEquals(DrawOffer(moves = 15, canAccept = true), harness.state.drawOffer)
         assertTrue(harness.state.isAsking)
         assertFalse(harness.state.canMove || harness.state.canRequestHint)
         assertTrue(harness.state.legalMoves.isEmpty())
@@ -133,7 +136,7 @@ class PracticeStoreDrawOfferTest {
         // Once the tablebase answers, the offer is due.
         switchedOff.settings.setPractice(PracticeSettings())
         switchedOff.hold(21..21)
-        assertEquals(DrawOffer(moves = 21), switchedOff.state.drawOffer)
+        assertEquals(DrawOffer(moves = 21, canAccept = true), switchedOff.state.drawOffer)
     }
 
     @Test
@@ -149,7 +152,7 @@ class PracticeStoreDrawOfferTest {
 
             tablebase.category = "draw"
             harness.hold(19..19)
-            assertEquals(DrawOffer(moves = 19), harness.state.drawOffer)
+            assertEquals(DrawOffer(moves = 19, canAccept = true), harness.state.drawOffer)
         }
     }
 
@@ -163,7 +166,7 @@ class PracticeStoreDrawOfferTest {
         assertEquals(28, harness.sans.size)
         assertNull(harness.state.drawOffer)
         harness.play("a1b1")
-        assertEquals(DrawOffer(moves = 15), harness.state.drawOffer)
+        assertEquals(DrawOffer(moves = 15, canAccept = true), harness.state.drawOffer)
     }
 
     @Test
@@ -198,7 +201,7 @@ class PracticeStoreDrawOfferTest {
         harness.hold(17..30)
         assertNull(harness.state.drawOffer, "the player has made only fourteen moves")
         harness.hold(31..31)
-        assertEquals(DrawOffer(moves = 31), harness.state.drawOffer)
+        assertEquals(DrawOffer(moves = 31, canAccept = true), harness.state.drawOffer)
 
         // The moves of an earlier attempt do not count either.
         harness.act(PracticeUiAction.Restart)
@@ -231,7 +234,7 @@ class PracticeStoreDrawOfferTest {
         harness.act(PracticeUiAction.AnswerTrivialSolve(isAccepted = false))
         assertNull(harness.state.drawOffer, "it comes only after a reply")
         harness.hold(15..15)
-        assertEquals(DrawOffer(moves = 16), harness.state.drawOffer)
+        assertEquals(DrawOffer(moves = 16, canAccept = true), harness.state.drawOffer)
     }
 
     // endregion
@@ -253,6 +256,73 @@ class PracticeStoreDrawOfferTest {
         assertTrue(harness.store.pgn.endsWith("15. Ka2 Kh8 1/2-1/2"), harness.store.pgn)
     }
 
+    /** Until the offer after the fifteenth move has just come. */
+    private fun TestScope.justAsked(): PracticeHarness {
+        val harness = harness(pace = THINKING)
+        harness.hold(1..14)
+        harness.begin(PracticeUiAction.Play(Move.of(move(15))!!))
+        pass(THINKING)
+        return harness
+    }
+
+    @Test
+    fun aTapThatWasMeantForAnotherButtonDoesNotAccept() = runTest {
+        val harness = justAsked()
+        assertEquals(DrawOffer(moves = 15, canAccept = false), harness.state.drawOffer)
+        harness.begin(PracticeUiAction.AnswerDrawOffer(isAccepted = true))
+        pass(REST - 1.milliseconds)
+        harness.begin(PracticeUiAction.AnswerDrawOffer(isAccepted = true))
+        assertEquals(DrawOffer(moves = 15, canAccept = false), harness.state.drawOffer)
+        assertNull(harness.state.end)
+        pass(1.milliseconds)
+        assertEquals(DrawOffer(moves = 15, canAccept = true), harness.state.drawOffer)
+
+        // It does not rest again when the player has been away.
+        harness.begin(PracticeUiAction.SetAway(true))
+        harness.begin(PracticeUiAction.SetAway(false))
+        harness.begin(PracticeUiAction.AnswerDrawOffer(isAccepted = true))
+        assertEquals(GameEnd.AGREEMENT, harness.state.outcome?.end)
+    }
+
+    @Test
+    fun playingOnNeedsNoRest() = runTest {
+        val harness = justAsked()
+        harness.begin(PracticeUiAction.AnswerDrawOffer(isAccepted = false))
+        assertNull(harness.state.drawOffer)
+        assertTrue(harness.state.canMove)
+        pass(REST)
+        assertNull(harness.state.drawOffer)
+    }
+
+    @Test
+    fun everyOfferRestsForItsWholeTime() = runTest {
+        val harness = justAsked()
+        // Moving both sides withdraws the offer, and the next one comes while the first would still be resting.
+        harness.begin(PracticeUiAction.SetManual(true))
+        harness.begin(PracticeUiAction.SetManual(false))
+        harness.begin(PracticeUiAction.Play(Move.of(move(16))!!))
+        pass(THINKING)
+        assertEquals(DrawOffer(moves = 16, canAccept = false), harness.state.drawOffer)
+        pass(REST - 1.milliseconds)
+        assertEquals(DrawOffer(moves = 16, canAccept = false), harness.state.drawOffer)
+        pass(1.milliseconds)
+        assertEquals(DrawOffer(moves = 16, canAccept = true), harness.state.drawOffer)
+    }
+
+    @Test
+    fun theOfferIsToldOnceAndAfterTheReply() = runTest {
+        val harness = justAsked()
+        val (reply, asked) = harness.events.takeLast(2)
+        assertEquals("Kh8", (reply as PracticeUiEvent.Moved).played.san)
+        assertEquals(PracticeUiEvent.Asked, asked)
+        pass(REST)
+        harness.answer(isAccepted = false)
+        harness.hold(16..29)
+        assertEquals(1, harness.events.count { it == PracticeUiEvent.Asked })
+        harness.hold(30..30)
+        assertEquals(2, harness.events.count { it == PracticeUiEvent.Asked })
+    }
+
     @Test
     fun playingOnBringsTheOfferBackAfterFifteenMoreMoves() = runTest {
         val harness = harness()
@@ -266,7 +336,7 @@ class PracticeStoreDrawOfferTest {
         assertEquals(58, harness.sans.size)
         assertNull(harness.state.drawOffer)
         harness.hold(30..30)
-        assertEquals(DrawOffer(moves = 30), harness.state.drawOffer)
+        assertEquals(DrawOffer(moves = 30, canAccept = true), harness.state.drawOffer)
         harness.answer(isAccepted = true)
         assertEquals(listOf<Attempt>(Attempt.Solved(halfMoves = 60)), harness.results)
     }
@@ -280,7 +350,7 @@ class PracticeStoreDrawOfferTest {
         harness.hold(14..27)
         assertNull(harness.state.drawOffer, "these are only fourteen moves")
         harness.hold(28..28)
-        assertEquals(DrawOffer(moves = 28), harness.state.drawOffer)
+        assertEquals(DrawOffer(moves = 28, canAccept = true), harness.state.drawOffer)
     }
 
     @Test
@@ -363,7 +433,7 @@ class PracticeStoreDrawOfferTest {
         harness.act(PracticeUiAction.StepBack)
         harness.act(PracticeUiAction.RequestReply)
         assertNull(harness.state.end)
-        assertEquals(DrawOffer(moves = 15), harness.state.drawOffer)
+        assertEquals(DrawOffer(moves = 15, canAccept = true), harness.state.drawOffer)
         harness.answer(isAccepted = false)
         harness.hold(16..16)
         assertEquals(32, harness.sans.size)
@@ -409,7 +479,7 @@ class PracticeStoreDrawOfferTest {
     @Test
     fun acceptingClearsThePremoves() = runTest {
         val harness = askedWithPremoves()
-        pass(THINKING)
+        pass(THINKING + REST)
         harness.answer(isAccepted = true)
         assertTrue(harness.queued.isEmpty())
         assertEquals(30, harness.sans.size)

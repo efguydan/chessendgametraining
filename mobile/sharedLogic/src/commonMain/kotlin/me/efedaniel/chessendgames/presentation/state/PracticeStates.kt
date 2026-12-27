@@ -47,6 +47,8 @@ public data class LineMove(
 public data class DrawOffer(
     /** How many moves the player has made in the current line. */
     val moves: Int,
+    /** Not right after the offer has come, so that a late tap on a button in the same place does not end the game. */
+    val canAccept: Boolean,
 )
 
 public data class PracticeUiState(
@@ -118,7 +120,10 @@ public sealed class PracticeUiAction {
     public data class SetManual(val isManual: Boolean) : PracticeUiAction()
     public data class AnswerTrivialSolve(val isAccepted: Boolean) : PracticeUiAction()
 
-    /** Accepting ends the game. After declining, the offer comes again once the player has made 15 more moves. */
+    /**
+     * Accepting ends the game, once [DrawOffer.canAccept] allows it. After declining, the offer comes again when the
+     * player has made 15 more moves.
+     */
     public data class AnswerDrawOffer(val isAccepted: Boolean) : PracticeUiAction()
     public data object Restart : PracticeUiAction()
 
@@ -152,6 +157,9 @@ public sealed class PracticeUiAction {
 /** Something that happened once. The state already shows it when the event arrives. */
 public sealed class PracticeUiEvent {
     public data class Moved(val played: PlayedMove, val isPremove: Boolean = false) : PracticeUiEvent()
+
+    /** The player has been asked one of the two questions, as [PracticeUiState.isAsking] says. */
+    public data object Asked : PracticeUiEvent()
     public data class Noticed(val notice: PracticeNotice) : PracticeUiEvent()
     public data class Finished(val outcome: PracticeOutcome) : PracticeUiEvent()
 }
