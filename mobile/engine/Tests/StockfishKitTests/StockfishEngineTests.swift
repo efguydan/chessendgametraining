@@ -1,0 +1,116 @@
+import CStockfish
+import Foundation
+import StockfishKit
+import Testing
+
+@Suite(.serialized) struct StockfishEngineTests {
+    private static let engine = try! StockfishEngine()
+    private let queenEnding = "8/3k4/8/8/8/8/2K5/2Q5 w - - 0 1"
+    private let longSearch = "4k3/pppppppp/8/8/8/8/PPPPPPPP/4K3 w - - 0 1"
+
+    @Test func findsMateAndReportsItFromTheMoversSide() async throws {
+        let winning = try await Self.engine.search(fen: queenEnding, depth: 18, milliseconds: 3000)
+        guard case .mate(let moves) = winning.score else { Issue.record("no mate found"); return }
+        #expect((8...10).contains(moves))
+
+        let losing = try await Self.engine.search(
+            fen: queenEnding, moves: [winning.move], depth: 18, milliseconds: 3000
+        )
+        guard case .mate(let against) = losing.score else { Issue.record("no mate found"); return }
+        #expect(against < 0)
+    }
+
+    @Test(arguments: [
+        ("", []),
+        ("8/8/8/8/8/8/8/8 w - - 0 1", []),
+        ("8/3k4/8/8/8/8/2K5/2Q5 w - - 0 1", ["c1c1"]),
+        ("8/3k4/8/8/8/8/2K5/2Q5 w - - 0 1", ["hello"])
+    ])
+    func rejectsImpossiblePositions(fen: String, moves: [String]) async {
+        await #expect(throws: StockfishError.invalidPosition) {
+            try await Self.engine.search(fen: fen, moves: moves, depth: 5, milliseconds: 1000)
+        }
+    }
+
+    @Test func treatsLimitsBelowOneAsOne() async throws {
+        let clock = ContinuousClock()
+        let elapsed = try await clock.measure {
+            // Stockfish itself takes a depth of 0 for no limit.
+            _ = try await Self.engine.search(fen: longSearch, depth: 0, milliseconds: 10_000)
+            _ = try await Self.engine.search(fen: longSearch, depth: .min, milliseconds: .max)
+            _ = try await Self.engine.search(fen: longSearch, depth: .max, milliseconds: 0)
+        }
+        #expect(elapsed < .seconds(2))
+    }
+
+    @Test(arguments: [0, 100]) func cancellingTheTaskStopsTheSearch(delay: Int) async throws {
+        let started = ContinuousClock.now
+        let search = Task {
+            try await Self.engine.search(fen: longSearch, depth: 100, milliseconds: 20_000)
+        }
+        try await Task.sleep(for: .milliseconds(delay))
+        search.cancel()
+        await #expect(throws: StockfishError.cancelled) { try await search.value }
+        #expect(ContinuousClock.now - started < .seconds(2))
+
+        // The engine still works afterwards.
+        _ = try await Self.engine.search(fen: queenEnding, depth: 5, milliseconds: 1000)
+    }
+
+    @Test func completesEverySearchExactlyOnce() async throws {
+        let (completions, continuation) = AsyncStream.makeStream(of: (Int, Bool).self)
+        // Each odd search is cancelled while the others are queued, running or already finished.
+        let searches = (0..<40).map { index in
+            Self.engine.search(fen: longSearch, depth: 100, milliseconds: 20) { result in
+                var wasCancelled = false
+                if case .failure(.cancelled) = result { wasCancelled = true }
+                continuation.yield((index, wasCancelled))
+            }
+        }
+        for index in searches.indices where !index.isMultiple(of: 2) {
+            try await Task.sleep(for: .milliseconds(5))
+            searches[index].cancel()
+            searches[index].cancel()
+        }
+        // Searches run in order, so once this one is done no other completion is outstanding.
+        _ = try await Self.engine.search(fen: queenEnding, depth: 1, milliseconds: 1000)
+        searches.forEach { $0.cancel() }
+        continuation.finish()
+
+        var finished: [Int] = []
+        for await (index, wasCancelled) in completions {
+            finished.append(index)
+            #expect(!wasCancelled || !index.isMultiple(of: 2))
+        }
+        #expect(finished == Array(0..<40))
+    }
+
+    @Test func playsARookEndingToCheckmate() async throws {
+        let start = "8/8/8/3k4/8/8/4K3/4R3 w - - 0 1"
+        var moves: [String] = []
+        var lastScore: StockfishScore?
+        do {
+            while moves.count < 60 {
+                let reply = try await Self.engine.search(
+                    fen: start, moves: moves, depth: 14, milliseconds: 1000
+                )
+                moves.append(reply.move)
+                lastScore = reply.score
+            }
+            Issue.record("no checkmate after \(moves.count) half moves")
+        } catch StockfishError.noLegalMoves {
+            // Announcing mate in one and then finding no reply rules out stalemate.
+            #expect(lastScore == .mate(1))
+        }
+    }
+
+    @Test func refusesAMissingOrDamagedNetwork() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        #expect(sf_create(directory.path(percentEncoded: false)) == nil)
+
+        try Data("damaged".utf8).write(to: directory.appending(path: "nn-61e7af4bb97d.nnue"))
+        #expect(sf_create(directory.path(percentEncoded: false)) == nil)
+    }
+}

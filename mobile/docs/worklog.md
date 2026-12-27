@@ -1,0 +1,65 @@
+# Worklog
+
+One short entry per merged pull request, newest first.
+
+## Website (December 2026)
+
+- **Landed:** the public website (`mobile/website`): what the app does, the privacy policy, support and a 404 page, in plain HTML and CSS for Cloudflare Workers. A test for it, and a CI job that runs the test. [ADR 0004](adrs/0004-website-on-cloudflare-workers.md) has the reasons for the hosting, and [Website](architecture/website.md) the settings for Cloudflare.
+- **Decisions in flight:** the app's name still has to be free in App Store Connect. Upstream has [agreed](https://github.com/supertorpe/chessendgametraining/issues/102) to the app, and asked for a link to their project, which is in the footer of every page. If the name changes, change it in all four pages and in `link-preview.png`.
+- **Deviations:** the core tests on Linux now depend on what changed as well. They used to run every time. Without that, a change to the website alone would start them.
+- **Follow-ups:** connect the repository in the Cloudflare dashboard, then check the real address. Replace "Coming soon to the App Store" when the app is out. An email address for support, once there is one.
+- **Review (Opus, xhigh):** no broken page, no security hole and no false sentence about the app. Fixed: the privacy page did not say that a browser may report a failed page load to Cloudflare. Every deployed version, with its privacy policy, would have stayed readable at an address of its own. With dark chosen, pages printed pale grey on white. Links in the footer lay on top of each other. Larger default text in the browser had no effect. Support named only one of the three things that need a connection. The test missed three things: dark colours that differ, a missing rule in the Content-Security-Policy, and a policy block that comes from a constant.
+- **Verified:** every page against its mockup at ten widths from 320 to 1920 px, dark and light: no pixel differs, apart from the new sentence on the privacy page, and with the same question open on Support. In Chrome, with Cloudflare's own local server: no request to another host, no errors, no sideways scrolling, the keyboard, the switch, a remembered choice, reduced motion, 200 % zoom, default text up to twice the usual size, printing, without JavaScript, and the names and headings that a screen reader gets. In WebKit, a shorter look at every page and the switch. Every check of the test, by breaking a copy of the site in 41 ways. The CI filters on made-up changes. Not verified: anything on Cloudflare itself, a real phone, a real screen reader, and the workflow on GitHub.
+
+## Glass on iOS 27 (December 2026)
+
+- **Landed:** on iOS 27 the move strip and the tool buttons take only a quarter of their tint, because the system's glass is lighter there. Secondary text was at 3.5 to 4.3 to 1 in dark mode and is now at 4.7 or more. In light mode the glass has its thin edge back, which white tint had covered. From iOS 27.2 what scrolls under the navigation bar fades out softly on every screen, where iOS 27 draws a hard line by itself. iOS 26 looks exactly as before.
+- **Decisions:** less tint and not a brighter ink, because that brings the look of iOS 26 back and helps light mode too. The result sheet stays as it was, at 7.6 to 1 or more. The fade is asked for once, on the navigation stack, so new screens have it too.
+- **Follow-ups:** measure again once the app is built with the iOS 27 SDK, which may change the glass. With very large text on an iPhone in landscape, the result hangs out of its sheet, above and below. That was so before, on iOS 26 too, and is fixed with the lessons.
+- **Review (Opus, xhigh):** one must-fix finding, fixed: on iOS 27.0 the request for a soft edge left the bar without a background, so content ran sharp behind the title. The hard line now stays there.
+- **Verified:** contrast measured on screenshots of iOS 27.2 and 26.5, on iPhone and iPad, in every theme, dark and light, with premoves, tried moves and the result, also with very large text over the board. The strip, buttons and result on iOS 27.0. The fade on every screen, at rest and scrolled, dark and light, on iPhones with iOS 27.2 and 26.5, and Home and a category on iPads in portrait. 107 app tests on iOS 27.2, 26.5 and 18.6. Not verified: a real iPhone.
+
+## Tips removed (December 2026)
+
+- **Landed:** the tips, their StoreKit products and their part of the privacy policy are gone, before anything was released or created in App Store Connect. The app sells nothing.
+- **Follow-ups:** none. If tips come back, start from this change in the history.
+- **Review (Opus, xhigh):** nothing that had to be fixed. The privacy policy now also mentions the combined usage statistics that Apple shares when a player opts in.
+- **Verified:** app tests on iOS 27.2, 26.5 and 18.6, and an unsigned release build.
+
+## Premoves (December 2026)
+
+- **Landed:** the player can queue moves while the opponent thinks, by tapping, dragging or VoiceOver. The queue, its rules and its timing are in the shared store. A switch in Settings, on by default.
+- **Decisions:** the question about an easy win comes when it would by hand, and the other premoves wait behind it. No premove is played while the app is in the background, and the reply shows for its whole time when the player comes back. A failed search clears them.
+- **Deviations:** the system navigation bar, and ordinary dots on dark squares, because the green and purple ones hardly showed there.
+- **Also changed:** Solve and the step arrows work while the opponent thinks, and interrupt them. A solver that has only made the opponent's reply no longer counts as help.
+- **Follow-ups:** feel the haptics and use VoiceOver on a real iPhone.
+- **Review (Opus, xhigh):** the shared core had no findings in 55,000 random games with 136,000 premoves. Two must-fix findings in the app, both fixed: a new premove could be out of view in the strip, and a premove was never played when the easy-win question came while a finger rested on Clear. Also fixed: that button was cut off in narrow windows, the contrast of the dots, a dragged piece that blinked when the reply arrived, a refused premove that hid "The win has slipped away", the time to see a reply after coming back, and a wrong sentence in the docs. On iOS 27 the strip stopped a point or two before its end, which is fixed as well.
+- **Verified:** 159 core tests on the JVM and 164 on the iOS simulator, and 112 app tests, on iPhones with iOS 27.2, 26.5 and 18.6 and an iPad with 26.5. An unsigned release build. In the simulator, with real touches: queueing, dragging and choosing a promotion while the reply arrives, holding and clearing, castling, and leaving the app. Also large text, Reduce Motion, landscape and what VoiceOver reads. Not verified by us: haptics and VoiceOver on a real iPhone.
+
+## CI that copes with too few Macs (December 2026)
+
+- **Landed:** one macOS job instead of three, and a workflow that starts a run again when GitHub had no Mac for it. [CI](architecture/ci.md) has the reason, and what to undo when the shortage is over.
+- **Decisions in flight:** none.
+- **Deviations:** the checks on macOS run one after the other, so a run that gets a Mac takes longer than before.
+- **Follow-ups:** watch the first automatic rerun after the merge. GitHub runs that workflow from `develop` only, so it could not be tried before.
+- **Review (Opus, xhigh):** the design is sound, and a stranger cannot misuse the workflow that starts runs again. Fixed: it asks for every permission it uses, and it fails on an API error instead of reporting a wrong reason. Each check has a time limit, so one that hangs does not cost the others. Starting an old run again no longer cancels a newer one.
+- **First run on GitHub:** the engine and core checks passed. Nine app tests failed, because all tests ran at once on a slow machine and waited only five seconds for a reply. They now run one after the other and wait up to a minute.
+- **Verified:** the rerun logic on ten real attempts of two runs, and on made-up ones: a real failure, a cancelled job, a newer commit, a closed pull request and the last attempt. The rerun itself was left out. The commands of the macOS job on a Mac, with Xcode 26.6 instead of 26.4.
+
+## iOS app (December 2026)
+
+- **Landed:** the SwiftUI app (`mobile/iosApp`) with Home, categories, practice, settings, tips and credits, on iPhone and iPad from iOS 17. Four themes, Liquid Glass on iOS 26, and a CI job that builds and tests it.
+- **Decisions in flight:** the origin of the endgame positions, and upstream's permission for the App Store. See the open questions in [the plan](plans/ios-app.md).
+- **Deviations:** Hint, Solve and the step arrows are disabled while the opponent thinks. Premoves will let some of them interrupt.
+- **Follow-ups:** premoves, the App Store ID for "Rate the app", and the checks on a real iPhone that the plan lists.
+- **Review (Opus, xhigh):** four must-fix findings, all fixed: a touch that slid off a square still played a move, the tablebase request sent the player's languages, the Apache Harmony notice was missing, and so were these documents. Eleven smaller findings were fixed too, among them a tip that Apple could not confirm, "Save Image", the screen that never locked, and several windows on iPad. Along the way, the warning before a reset with sync off was corrected: the results in iCloud come back.
+- **Verified:** app tests on iOS 26.5 and 18.6, core tests on the JVM and the iOS simulator, and an unsigned release build. A short game with real touches in the simulator. The headers that iOS sends, with a local server. On a real iPhone: dragging, swiping back, and that Settings sees iCloud. Not verified: sync between two devices, tips through the App Store, and VoiceOver on a device.
+
+## Shared core, engine and CI (December 2026)
+
+- **Landed:** the shared Kotlin core (`mobile/sharedLogic`), Stockfish 19 as an in-app engine (`mobile/engine`), agent guidance, the iOS app plan, ADRs 0001 to 0003, architecture docs, and CI.
+- **Decisions in flight:** the source and licence of the 3,571 endgame positions, and upstream's permission for the App Store. See the open questions in [the plan](plans/ios-app.md).
+- **Deviations:** our own chess rules instead of the ChessKit package, whose en passant handling does not reset its state.
+- **Follow-ups:** the iOS app itself, and the CI job that builds and tests it.
+- **Review (Opus, xhigh):** three must-fix findings, all fixed: a failed read at launch could wipe progress and settings, Stop did not end an automatic solve, and emptying the README had removed credits, now in `CREDITS.md`. Sync after a reset was also reworked (ADR 0003), and eight smaller findings were fixed. The chess rules matched python-chess on 85,779 positions.
+- **Verified:** core tests on the JVM and the iOS simulator, including published move counts and every bundled position. Engine tests on macOS and the iOS 18.6 simulator. Not verified: real iCloud sync, and anything on a physical iPhone.

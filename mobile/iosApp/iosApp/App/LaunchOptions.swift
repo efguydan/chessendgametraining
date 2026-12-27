@@ -1,0 +1,85 @@
+@preconcurrency import EndgameCore
+import Foundation
+
+/// Launch arguments for screenshots and trial runs, such as `-position 0.0.3 -mode dark -theme plum`.
+/// Release builds ignore them.
+///
+/// - `-position <category>.<subcategory>.<index>`: opens a position from the catalogue, counting from 0.
+/// - `-category <category>` and `-screen settings`: open another screen.
+/// - `-puzzle <moves>`: opens a random mate puzzle.
+/// - `-fen <fen>` and `-goal win|draw`: opens any position.
+/// - `-theme`, `-mode`, `-pieces`: change the look, such as `-theme green -mode light -pieces classic`.
+/// - `-movesToMate on|off`, `-tablebase on|off`, `-premoves on|off`, `-easyWins ask|solve|playOn`: change settings.
+/// - `-sound on|off`: plays sounds or not. Turn them off for trial runs, which play through the Mac's speakers.
+/// - `-storage temporary`: starts with no progress and the default settings, and keeps nothing.
+/// - `-storage <folder>`: keeps progress and settings in that folder, apart from the player's own.
+struct LaunchOptions {
+    private let values: [String: String]
+
+    init(arguments: [String] = ProcessInfo.processInfo.arguments) {
+        #if DEBUG
+        var values: [String: String] = [:]
+        for (key, value) in zip(arguments, arguments.dropFirst()) where key.hasPrefix("-") {
+            values[String(key.dropFirst())] = value
+        }
+        self.values = values
+        #else
+        values = [:]
+        #endif
+    }
+
+    var storageDirectory: URL? {
+        guard let storage = values["storage"] else { return nil }
+        guard storage == "temporary" else { return URL(filePath: storage, directoryHint: .isDirectory) }
+        return .temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+    }
+
+    func path(in catalog: PositionCatalog) -> [Route] {
+        if values["screen"] == "settings" { return [.settings] }
+        let category = values["category"].flatMap(Int.init).map(Route.category)
+        return [category, start(in: catalog).map(Route.practice)].compactMap(\.self)
+    }
+
+    private func start(in catalog: PositionCatalog) -> PracticeStart? {
+        if let fen = values["fen"] {
+            return .custom(fen: fen, goal: values["goal"] == "draw" ? .draw : .checkmate)
+        }
+        if let moves = values["puzzle"].flatMap(Int32.init), let fen = catalog.randomMatePuzzle(mateIn: moves) {
+            return .matePuzzle(fen: fen, mateIn: Int(moves))
+        }
+        let path = values["position"]?.split(separator: ".").compactMap { Int32($0) } ?? []
+        guard path.count == 3 else { return nil }
+        return .position(PositionId(category: path[0], subcategory: path[1], index: path[2]))
+    }
+
+    func apply(to services: AppServices) {
+        if let playsSounds = isOn("sound") { services.feedbackSettings.playsSounds = playsSounds }
+
+        let repository = services.graph.settingsRepository
+        let settings = repository.settings.value
+        let old = settings.practice
+        let practice = old.with(
+            useTablebase: isOn("tablebase"),
+            trivialPositions: choice("easyWins", from: ["ask": .ask, "solve": .solve, "playOn": .playOn]),
+            showsMovesToMate: isOn("movesToMate"),
+            allowsPremoves: isOn("premoves")
+        )
+        if practice != old { repository.setPractice(practice) }
+
+        let look = settings.appearance
+        let appearance = AppearanceSettings(
+            theme: choice("theme", from: [
+                "slate": .slate, "green": .green, "plum": .plum, "terracotta": .terracotta
+            ]) ?? look.theme,
+            mode: choice("mode", from: ["system": .system, "light": .light, "dark": .dark]) ?? look.mode,
+            pieces: choice("pieces", from: ["soft": .soft, "classic": .classic]) ?? look.pieces
+        )
+        if appearance != look { repository.setAppearance(appearance) }
+    }
+
+    private func isOn(_ key: String) -> Bool? { choice(key, from: ["on": true, "off": false]) }
+
+    private func choice<Value>(_ key: String, from choices: [String: Value]) -> Value? {
+        values[key].flatMap { choices[$0] }
+    }
+}

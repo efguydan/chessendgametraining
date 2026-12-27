@@ -1,0 +1,20 @@
+// The website on Cloudflare Workers: files only, no code.
+// How it is deployed: mobile/docs/architecture/website.md
+{
+  "name": "chess-endgames-website",
+  "compatibility_date": "2026-12-22",
+  "assets": {
+    "directory": "./public",
+    // Any unknown address shows 404.html, and /support shows support.html.
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  },
+  // Only this address. Cloudflare makes its DNS record and its certificate.
+  "routes": [
+    { "pattern": "chessendgames.efedaniel.me", "custom_domain": true }
+  ],
+  // Nothing on workers.dev: no second copy of the site, and no address of its own for
+  // every old version, with an old privacy policy.
+  "workers_dev": false,
+  "preview_urls": false
+}

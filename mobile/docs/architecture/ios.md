@@ -1,0 +1,74 @@
+# iOS app
+
+`mobile/iosApp` is a SwiftUI app for iPhone and iPad, iOS 17 or later. It draws the screens, plays sounds and haptics, and gives the shared code its chess engine. Rules, positions, game flow, settings and progress come from [the shared logic](shared-logic.md).
+
+```txt
+App/            start, services, navigation, the Stockfish adapter, launch arguments
+DesignSystem/   Tokens, Components, Feedback (sounds and haptics), Fonts
+Board/          the chess board: drawing, touches, VoiceOver, pieces that keep their identity
+Home/           Home, a category and its grid of positions
+Practice/       playing a position
+Settings/       settings, About, credits and licences
+```
+
+## From the shared code to the screen
+
+`AppServices` is made once, when the app starts. It holds the shared `AppGraph`, sounds and haptics, and the last opened positions.
+
+```txt
+Screen  ─owns─►  view model  ─►  shared stores and repositories
+   │                 │
+   └─► ContentView(state, onAction)
+```
+
+- A **screen** (`PracticeScreen`) owns its view model and runs `observe()` for as long as it shows.
+- A **view model** (`PracticeViewModel`) is `@Observable`. It follows the shared flows and builds one `Equatable` state struct from them. It adds only what belongs to the screen, such as the chosen piece or whether the board is flipped. Everything the player does arrives as one action enum.
+- A **content view** draws that state and knows nothing else.
+- **Words** come from `PracticePresentation` and `BrowsePresentation`, which keep no state, so tests can check every wording.
+
+`PracticeViewModel` makes one shared `PracticeStore` for each position, and disposes of it when the player opens another one or leaves. While the store is busy, buttons that it would ignore are disabled.
+
+Premoves have no view model of their own. While the store is replying, the board offers `possiblePremoves` instead of legal moves, and `PracticeViewModel` sends a `Premove` instead of a `Play`. It decides when the finger lifts, so a drag that the reply interrupts goes on as an ordinary move if it still can. `PremoveMarks` works out which squares, faded pieces and numbers the board draws for the queue. `HoldButton` clears it, and tells the store while a finger rests on it. The app also tells the store when it goes to the background and comes back, so that no premove is played unseen.
+
+`StockfishAdapter` connects `StockfishKit` to the `PlatformEngine` that the shared code asks for moves.
+
+## Navigation
+
+`RootView` has one `NavigationStack` with a path of `Route` values: a category, a position to practise, or the settings. Screens ask for a route and do not navigate themselves. Pages below Settings are the exception, because nothing else leads there.
+
+Every screen uses the system's navigation bar. `barTitle` gives it the app's font and colours. On the board, `SwipeBackRules` lets a touch on a piece drag it, and keeps swiping back from the edge of the screen everywhere else.
+
+The app has one window. Two would share the engine, the screen lock and the last position.
+
+## Design system
+
+Screens use tokens and components from `DesignSystem`, never raw colours, fonts or curves.
+
+- **Tokens:** `Palette`, `TextStyle` (Figtree, growing with the player's text size), `Spacing`, `Radius`, `ControlSize` and `Motion`. [Animations](animations.md) explains the last one. Anything to tap is at least 44 points high.
+- **Themes:** Slate, Green, Plum and Terracotta, each with a dark and a light palette in `ThemePalettes.swift`. A theme colours the app and the board together. `RootView` puts the palette and the piece style in the environment. Tests check that text is readable in every theme.
+- **Layouts** follow the space there is, not the device: `PracticeArrangement` and `HomeArrangement` choose one from the size.
+
+### Liquid Glass
+
+Only controls that float above content are glass: the move strip, the tool buttons and the result sheet. They call `floatingSurface(_:in:)`, which decides in one place:
+
+| | iOS 26 and later | iOS 17 to 25, or Reduce Transparency |
+| --- | --- | --- |
+| Control, sheet | Glass, tinted with the theme | Solid, with an edge and a shadow |
+| Main action | Solid | Solid |
+
+Since iOS 27 glass is lighter by itself, so controls take only a quarter of their tint there. They then look much like on iOS 26, and secondary text keeps a contrast of 4.5 to 1. Tests check a simple model of that glass, not the real one, so measure screenshots again when a tint, a secondary ink or the system's glass changes.
+
+What scrolls under the navigation bar fades out softly. iOS 26 does that by itself, but iOS 27 ends it with a hard line. `RootView` therefore asks for the fade once, with `softScrollEdges` on the navigation stack, which covers every screen in it. It does so from iOS 27.2. On 27.0 the same request leaves the bar without a background, so the hard line stays there. It also stays on 27.1, which we could not test.
+
+Glass that comes and goes inside a `FloatingGroup` grows out of its neighbour, unless it `appearsInPlace`. That and `FloatingGroup` do nothing before iOS 26. Cards, rows and the board are always solid.
+
+## On the device
+
+- The screen stays on while the player thinks. After ten minutes without a touch or a move, the device locks as usual.
+- The tablebase request says nothing about the player. `PrivacyPolicy` describes what the app sends and keeps, so change the two together.
+- Debug builds take launch arguments, such as `-position 0.0.3 -storage temporary -sound off`. `LaunchOptions` lists them.
+
+## Tests
+
+`iosAppTests` covers view models, wording, layouts, palettes, the engine adapter and the bundled licences. It uses the real shared code, with storage of its own and a scripted engine. [CI](ci.md) shows how to run it.

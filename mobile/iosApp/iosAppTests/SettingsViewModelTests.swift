@@ -1,0 +1,179 @@
+@testable import Endgames
+@preconcurrency import EndgameCore
+import Foundation
+import Testing
+
+struct SettingsViewModelTests {
+    private let feedback = RecordingFeedback()
+    private let services: AppServices
+
+    init() throws {
+        services = try .forTesting(engine: ScriptedEngine(), feedback: feedback)
+    }
+
+    private var saved: AppSettings { services.graph.settingsRepository.settings.value }
+
+    @Test func looksChangeOneAtATime() {
+        let model = SettingsViewModel(services: services)
+        model.send(.theme(.plum))
+        model.send(.mode(.light))
+        model.send(.pieces(.classic))
+        #expect(saved.appearance == AppearanceSettings(theme: .plum, mode: .light, pieces: .classic))
+        #expect(model.state.appearance == saved.appearance)
+    }
+
+    @Test func practiceSettingsChangeOneAtATime() {
+        let model = SettingsViewModel(services: services)
+        model.send(.strength(.deepest))
+        model.send(.tablebase(true))
+        model.send(.movesToMate(true))
+        model.send(.easyWins(.playOn))
+        model.send(.repetition(false))
+        model.send(.premoves(false))
+        #expect(saved.practice == PracticeSettings(
+            useTablebase: true, countsRepetition: false, searchDepth: OpponentStrength.deepest.depth,
+            searchSeconds: 30, trivialPositions: .playOn, showsMovesToMate: true, allowsPremoves: false
+        ))
+        #expect(model.state.practice == saved.practice)
+        #expect(model.state.strength == .deepest)
+    }
+
+    @Test func soundsAndHapticsAreKeptOnTheDevice() {
+        let model = SettingsViewModel(services: services)
+        model.send(.sounds(false))
+        model.send(.haptics(false))
+        #expect(!services.feedbackSettings.playsSounds)
+        #expect(!services.feedbackSettings.playsHaptics)
+        #expect(!model.state.playsSounds)
+        #expect(!model.state.playsHaptics)
+        #expect(!feedback.cues.contains(.move))
+
+        model.send(.sounds(true))
+        #expect(feedback.cues.last == .move)
+    }
+
+    @Test func changesFromElsewhereShow() async throws {
+        let model = SettingsViewModel(services: services)
+        let watching = Task { await model.observe() }
+        defer { watching.cancel() }
+        services.graph.settingsRepository.setSyncsProgress(false)
+        try await eventually("The switch follows the setting") { !model.state.syncsProgress }
+    }
+
+    @Test func syncSaysWhenThereIsNoICloud() {
+        var isAvailable = false
+        let model = SettingsViewModel(services: services) { isAvailable }
+        #expect(model.state.syncDetail == "Needs iCloud to be on for this device")
+        isAvailable = true
+        model.send(.sync(true))
+        #expect(model.state.syncDetail == "Progress on all your Apple devices")
+    }
+
+    @Test func resettingClearsProgress() async throws {
+        let puzzle = "7k/8/5KQ1/8/8/8/8/8 w - - 0 1"
+        let store = try services.graph.practiceStoreFactory.create(
+            challenge: Challenge(fen: puzzle, goal: .checkmate, mateIn: nil, moveLimit: nil), player: nil,
+            recordsResult: true
+        )
+        defer { store.dispose() }
+        store.onAction(PracticeUiAction.Begin.shared)
+        store.onAction(PracticeUiAction.Play(move: Move(from: Square("g6"), to: Square("g7"), promotion: nil)))
+        let progress = services.graph.progressRepository.progress
+        try await eventually("The mate is recorded") { progress.value.attempt(at: puzzle) != nil }
+
+        SettingsViewModel(services: services).send(.resetProgress)
+        #expect(progress.value.attempt(at: puzzle) == nil)
+    }
+
+    @Test func theWarningSaysWhichDevicesAreReset() {
+        let model = SettingsViewModel(services: services)
+        #expect(model.state.resetWarning.contains("all your devices"))
+        model.send(.sync(false))
+        #expect(model.state.resetWarning.contains("on this device."))
+        #expect(model.state.resetWarning.contains("the results in iCloud come back"))
+    }
+
+    @Test func solvedPositionsAreCounted() {
+        var state = SettingsViewModel(services: services).state
+        #expect(state.progressDetail == "No positions solved yet")
+        state.solvedCount = 1
+        #expect(state.progressDetail == "1 position solved")
+        state.solvedCount = 12
+        #expect(state.progressDetail == "12 positions solved")
+    }
+}
+
+struct OpponentStrengthTests {
+    @Test func theDefaultIsStrong() throws {
+        // Straight from the shared code, because services for testing change the settings.
+        let services = try AppServices(
+            engine: ScriptedEngine(), feedback: RecordingFeedback(),
+            storageDirectory: .temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory),
+            bundle: Bundle(for: AppServices.self)
+        )
+        let settings = services.graph.settingsRepository.settings.value.practice
+        #expect(OpponentStrength(settings) == .strong)
+        #expect(OpponentStrength.strong.depth == settings.searchDepth)
+        #expect(OpponentStrength.strong.seconds == settings.searchSeconds)
+    }
+
+    @Test func anySavedTimeHasAStrength() {
+        let strengths = [1, 4, 10, 15, 30, 99].map { OpponentStrength(settings(depth: 20, seconds: $0)) }
+        #expect(strengths == [.quick, .quick, .strong, .strong, .deepest, .deepest])
+    }
+
+    @Test func everyStrengthReadsBackAsItself() {
+        for strength in OpponentStrength.allCases {
+            #expect(OpponentStrength(settings(depth: strength.depth, seconds: strength.seconds)) == strength)
+        }
+    }
+
+    @Test func theMeaningIsInWords() {
+        #expect(OpponentStrength.allCases.map(\.meaning) == [
+            "Thinks for up to 1 second", "Thinks for up to 10 seconds", "Thinks for up to 30 seconds"
+        ])
+    }
+
+    private func settings(depth: Int32, seconds: Int32) -> PracticeSettings {
+        PracticeSettings(
+            useTablebase: true, countsRepetition: true, searchDepth: depth, searchSeconds: seconds,
+            trivialPositions: .ask, showsMovesToMate: false, allowsPremoves: true
+        )
+    }
+}
+
+struct FeedbackSettingsTests {
+    @Test func choicesAreKept() throws {
+        let name = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+
+        let settings = FeedbackSettings(defaults: defaults)
+        #expect(settings.playsSounds && settings.playsHaptics)
+        settings.playsSounds = false
+        #expect(!FeedbackSettings(defaults: defaults).playsSounds)
+        #expect(FeedbackSettings(defaults: defaults).playsHaptics)
+    }
+
+    @Test func trialRunsCanBeSilent() throws {
+        let services = try AppServices.forTesting(engine: ScriptedEngine())
+        LaunchOptions(arguments: ["Endgames", "-sound", "off"]).apply(to: services)
+        #expect(!services.feedbackSettings.playsSounds)
+        #expect(services.feedbackSettings.playsHaptics)
+    }
+
+    @Test func trialRunsCanChangeOneSetting() throws {
+        let services = try AppServices.forTesting(engine: ScriptedEngine())
+        let repository = services.graph.settingsRepository
+        let before = repository.settings.value.practice
+        #expect(before.allowsPremoves)
+        LaunchOptions(arguments: ["Endgames", "-premoves", "off"]).apply(to: services)
+        #expect(repository.settings.value.practice == before.with(allowsPremoves: false))
+    }
+
+    @Test func everyMomentThatChangesTheBoardHasASound() {
+        let bundle = Bundle(for: AppServices.self)
+        let silent = FeedbackCue.allCases.filter { bundle.url(forResource: $0.rawValue, withExtension: "caf") == nil }
+        #expect(silent == [.pickUp, .premove])
+    }
+}

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CADisableMinimumFrameDurationOnPhone</key>
+	<true/>
+	<!-- The app's only encryption is the system's HTTPS, which is exempt. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<!-- "Save Image", when the player shares a picture of the board. -->
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Adds the picture of the board to your photos when you choose Save Image.</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>Figtree[wght].ttf</string>
+	</array>
+	<!-- One window: two would share the screen lock, the engine and the last position. -->
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+	</dict>
+</dict>
+</plist>

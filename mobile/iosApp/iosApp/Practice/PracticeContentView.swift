@@ -1,0 +1,150 @@
+@preconcurrency import EndgameCore
+import SwiftUI
+
+/// The practice screen as a function of its state.
+struct PracticeContentView: View {
+    let state: PracticeScreenState
+    let onAction: (PracticeAction) -> Void
+
+    @State private var contentHeight: CGFloat = 0
+    @State private var resultHeight: CGFloat = 0
+    @State private var isTouchingBoard = false
+    @State private var remembersAnswer = false
+    @Environment(\.palette) private var palette
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        GeometryReader { proxy in
+            let size = proxy.size
+            let arrangement = PracticeArrangement(size)
+            let sides = arrangement == .wide ? PracticeLayout.Sides(viewport: size) : nil
+            // The controls would stick out behind the result.
+            let givesWay = state.result != nil
+            // On a phone the result comes up over the board, which then takes the place of the goal.
+            let covered = arrangement == .phone && givesWay
+                ? resultHeight + Spacing.small - proxy.safeAreaInsets.bottom : 0
+            ScrollView {
+                PracticeLayout(viewport: size, covered: covered) {
+                    GoalLabel(goal: state.goal, progress: state.progress, player: state.player)
+                        .modifier(HiddenByResult(isHidden: givesWay && sides?.isRoomy != true))
+                    BoardView(content: state.board, onTouch: { isTouchingBoard = $0 }) { onAction(.board($0)) }
+                        .clipShape(.rect(cornerRadius: arrangement == .phone ? 0 : Radius.board))
+                        .pieceDragsWinOverSwipingBack { point, size in
+                            let geometry = BoardGeometry(side: size.width, isFlipped: state.board.isFlipped)
+                            return geometry.square(at: point).map(state.board.canPickUp) ?? false
+                        }
+                    MoveStrip(
+                        moves: state.strip, currentMove: state.currentMove, premoves: state.premoves,
+                        canStepBack: state.canStepBack, canStepForward: state.canStepForward, onAction: onAction
+                    )
+                    .modifier(HiddenByResult(isHidden: givesWay))
+                    StatusView(
+                        status: state.status, isAsking: state.isAskingToFinish,
+                        alignment: arrangement == .tall ? .leading : .center, remembersAnswer: $remembersAnswer
+                    ) { onAction(.requestReply) }
+                    .modifier(HiddenByResult(isHidden: givesWay))
+                    PracticeTools(state: state, remembersAnswer: remembersAnswer, onAction: onAction)
+                        .modifier(HiddenByResult(isHidden: givesWay))
+                }
+                .animation(Motion.sheet, value: covered)
+                .onGeometryChange(for: CGFloat.self, of: \.size.height) { contentHeight = $0 }
+            }
+            .scrollIndicators(.hidden)
+            .scrollDisabled(isTouchingBoard || contentHeight <= size.height + 1)
+            .accessibilityHidden(state.result != nil)
+            .overlay(alignment: arrangement == .wide ? .bottomTrailing : .bottom) {
+                ZStack(alignment: .bottom) {
+                    if let result = state.result {
+                        ResultSheet(result: result, hasNext: state.hasNext, onAction: onAction)
+                            .onGeometryChange(for: CGFloat.self, of: \.size.height) { resultHeight = $0 }
+                            .transition(ResultTransition(reduceMotion: reduceMotion))
+                    }
+                }
+                .modifier(ResultPlace(sides: sides, size: size, bottomInset: proxy.safeAreaInsets.bottom))
+                .animation(Motion.sheet, value: state.result)
+            }
+        }
+        .background(palette.surround.ignoresSafeArea())
+        .barTitle(state.title, subtitle: state.subtitle)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) { PracticeMenu(state: state, onAction: onAction) }
+        }
+    }
+}
+
+/// In the place of the controls when they are beside the board, and otherwise at the bottom of the screen.
+private struct ResultPlace: ViewModifier {
+    let sides: PracticeLayout.Sides?
+    let size: CGSize
+    let bottomInset: CGFloat
+
+    func body(content: Content) -> some View {
+        if let sides {
+            content
+                .frame(width: sides.column)
+                .frame(maxHeight: size.height - sides.bottom, alignment: .bottom)
+                .padding(.trailing, size.width - sides.columnX - sides.column)
+                .padding(.bottom, sides.bottom)
+        } else {
+            content
+                .frame(maxWidth: 460, maxHeight: size.height + bottomInset, alignment: .bottom)
+                .padding(.horizontal, Spacing.small)
+                // Close to the edge of the screen, whose corners it follows.
+                .padding(.bottom, Spacing.small - bottomInset)
+        }
+    }
+}
+
+private struct HiddenByResult: ViewModifier {
+    let isHidden: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(isHidden ? 0 : 1)
+            .animation(Motion.change, value: isHidden)
+    }
+}
+
+/// Rises from below, or only fades with Reduce Motion.
+private struct ResultTransition: Transition {
+    let reduceMotion: Bool
+
+    func body(content: Content, phase: TransitionPhase) -> some View {
+        content
+            .opacity(phase.isIdentity ? 1 : 0)
+            .offset(y: phase.isIdentity || reduceMotion ? 0 : 160)
+    }
+}
+
+/// Who plays, for what, and how it went before.
+private struct GoalLabel: View {
+    let goal: String
+    let progress: String
+    let player: Side
+
+    @Environment(\.palette) private var palette
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        HStack(spacing: Spacing.medium) {
+            // Very large text needs the room.
+            if !dynamicTypeSize.isAccessibilitySize {
+                PieceTile(piece: Piece(kind: .king, side: player))
+            }
+            VStack(alignment: .leading, spacing: 1) {
+                Text(goal)
+                    .textStyle(.goal)
+                    .foregroundStyle(palette.ink)
+                Text(progress)
+                    .textStyle(.detail)
+                    .foregroundStyle(palette.inkSecondary)
+            }
+            .contentTransition(.opacity)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .animation(Motion.change, value: goal)
+        .animation(Motion.change, value: progress)
+        .accessibilityElement(children: .combine)
+    }
+}

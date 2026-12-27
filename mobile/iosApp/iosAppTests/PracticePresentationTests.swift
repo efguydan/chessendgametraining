@@ -1,0 +1,97 @@
+@testable import Endgames
+@preconcurrency import EndgameCore
+import Testing
+
+struct PracticePresentationTests {
+    private let win = Challenge(fen: "", goal: .checkmate, mateIn: 8, moveLimit: nil)
+    private let draw = Challenge(fen: "", goal: .draw, mateIn: nil, moveLimit: nil)
+    private let puzzle = Challenge(puzzle: "", mateIn: 3)
+
+    /// White is always the player.
+    private func result(
+        _ end: GameEnd, _ challenge: Challenge, achieved: Bool, assisted: Bool = false, newBest: Bool = false,
+        halfMoves: Int32 = 17, sideToMove: Side = .black, best: Attempt? = nil
+    ) -> PracticeResult {
+        PracticePresentation.result(
+            PracticeOutcome(
+                end: end, goalAchieved: achieved, isAssisted: assisted, isNewBest: newBest, halfMoves: halfMoves
+            ),
+            challenge: challenge, player: .white, sideToMove: sideToMove, best: best
+        )
+    }
+
+    @Test func winsAreMeasuredAgainstTheFastest() {
+        let best = result(.checkmate, win, achieved: true, newBest: true)
+        #expect(best.message == "A new best for this position")
+        #expect(best.comparison == .init(moves: 9, fastest: 8))
+
+        let slower = result(.checkmate, win, achieved: true, best: Attempt.Solved(halfMoves: 15))
+        #expect(slower.message == "Your best is 8 moves")
+        let equal = result(.checkmate, win, achieved: true, best: Attempt.Solved(halfMoves: 17))
+        #expect(equal.message == "Solved in 9 moves")
+    }
+
+    @Test func helpIsMentionedAndNotMeasured() {
+        let mate = result(.checkmate, win, achieved: true, assisted: true)
+        #expect(mate.message == "You had help, so this one does not count")
+        #expect(mate.comparison == nil)
+
+        let held = result(.fiftyMoves, draw, achieved: true, assisted: true)
+        #expect(held.title == "Draw")
+        #expect(held.message
+            == "Fifty moves went by without a capture or a pawn move. You had help, so this one does not count")
+    }
+
+    @Test func missedGoalsSayWhatHappened() {
+        let mated = result(.checkmate, win, achieved: false, sideToMove: .white)
+        #expect(mated.title == "You were checkmated")
+        #expect(!mated.isSuccess)
+
+        let late = result(.checkmate, puzzle, achieved: false, halfMoves: 9)
+        #expect(late.title == "Checkmate, but late")
+        #expect(late.message == "It took 5 moves, and the goal was 3")
+
+        let stalemate = result(.stalemate, win, achieved: false)
+        #expect(stalemate.title == "Stalemate")
+        #expect(stalemate.message == "Black has no legal move. You needed a win")
+    }
+
+    @Test(arguments: GameEnd.allCases) func everyEndingHasWords(end: GameEnd) {
+        for achieved in [true, false] {
+            for challenge in [win, draw, puzzle] {
+                let result = result(end, challenge, achieved: achieved)
+                #expect(!result.title.isEmpty)
+                #expect(!result.message.isEmpty)
+                #expect(result.isSuccess == achieved)
+            }
+        }
+    }
+
+    @Test func noticesKeepTheNumberToThemselves() {
+        func words(_ notice: PracticeNotice, shows: Bool, goal: Goal = .checkmate) -> String? {
+            PracticePresentation.words(for: notice, goal: goal, opponent: .black, showsMovesToMate: shows)
+        }
+        let mate = PracticeNotice.MateAvailable(moves: 4)
+        #expect(words(mate, shows: false) == "You are still winning")
+        #expect(words(mate, shows: true) == "You can give mate in 4 moves")
+        #expect(words(mate, shows: false, goal: .draw) == "You can even win this now")
+        #expect(words(PracticeNotice.FacingMate(moves: 1), shows: true) == "Black can give mate in 1 move")
+        #expect(words(PracticeNotice.FacingMate(moves: 1), shows: false)?.contains("1") == false)
+    }
+
+    @Test func progressReadsNaturally() {
+        func progress(
+            _ attempt: Attempt?, _ challenge: Challenge, recorded: Bool = true, shows: Bool = false
+        ) -> String {
+            PracticePresentation.progress(
+                attempt, challenge: challenge, isRecorded: recorded, showsMovesToMate: shows
+            )
+        }
+        #expect(progress(nil, win) == "Not solved yet")
+        #expect(progress(Attempt.Failed.shared, win) == "Missed last time")
+        #expect(progress(Attempt.Solved(halfMoves: 17), win, shows: true) == "Mate in 8, solved in 9 moves")
+        #expect(progress(Attempt.Solved(halfMoves: 60), draw, shows: true) == "Solved")
+        #expect(progress(nil, win, recorded: false) == "Not part of your progress")
+        #expect(progress(nil, puzzle) == "Give mate within 3 moves")
+    }
+}
