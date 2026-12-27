@@ -16,6 +16,8 @@ struct BoardContent: Equatable {
     var premoves: [Premove] = []
     /// A pawn waiting for the player to choose what it becomes.
     var promotion: Promotion?
+    /// What explains the step of a lesson. Only the board at the top of a lesson has any.
+    var lessonMarks: LessonMarks?
 
     struct Promotion: Equatable {
         let from: Square

@@ -16,8 +16,12 @@ struct BoardSurface: View {
         ZStack {
             palette.board.darkSquare
             LightSquares().fill(palette.board.lightSquare)
+            MarkedArea(layer: .veil, area: content.lessonMarks?.area, geometry: geometry)
             marks
+            MarkedArea(layer: .outline, area: content.lessonMarks?.area, geometry: geometry)
+            MarkedSquares(squares: content.lessonMarks?.squares ?? [], geometry: geometry)
             if showsCoordinates { BoardCoordinates(geometry: geometry) }
+            MarkedWays(arrows: content.lessonMarks?.arrows ?? [], position: content.position, geometry: geometry)
             destinations
         }
         .frame(width: geometry.side, height: geometry.side)

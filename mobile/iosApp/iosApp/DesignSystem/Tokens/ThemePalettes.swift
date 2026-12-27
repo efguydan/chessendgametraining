@@ -131,7 +131,7 @@ nonisolated private extension BoardPalette {
         coordinateOnLight: Color(hex: 0x46608F), coordinateOnDark: Color(hex: 0x0A1020),
         check: Color(hex: 0xC2123A), hint: Color(hex: 0xF2701D),
         lightSquarePremoved: Color(hex: 0x74CBAD), darkSquarePremoved: Color(hex: 0x45B896),
-        premove: Color(hex: 0x07483A)
+        premove: Color(hex: 0x07483A), lessonMark: Color(hex: 0x101D45)
     )
 
     static let green = BoardPalette(
@@ -140,7 +140,7 @@ nonisolated private extension BoardPalette {
         coordinateOnLight: Color(hex: 0x46703F), coordinateOnDark: Color(hex: 0x0D1F0C),
         check: Color(hex: 0xD7263D), hint: Color(hex: 0xF0A33A),
         lightSquarePremoved: Color(hex: 0xC2A6F2), darkSquarePremoved: Color(hex: 0xA584E3),
-        premove: Color(hex: 0x3D1A80)
+        premove: Color(hex: 0x3D1A80), lessonMark: Color(hex: 0x0F3013)
     )
 
     static let plum = BoardPalette(
@@ -149,7 +149,7 @@ nonisolated private extension BoardPalette {
         coordinateOnLight: Color(hex: 0x7A5587), coordinateOnDark: Color(hex: 0x1B0B22),
         check: Color(hex: 0xB5123A), hint: Color(hex: 0xE4560F),
         lightSquarePremoved: Color(hex: 0x74CBAD), darkSquarePremoved: Color(hex: 0x45B896),
-        premove: Color(hex: 0x07483A)
+        premove: Color(hex: 0x07483A), lessonMark: Color(hex: 0x32103F)
     )
 
     static let terracotta = BoardPalette(
@@ -158,6 +158,6 @@ nonisolated private extension BoardPalette {
         coordinateOnLight: Color(hex: 0x9C4430), coordinateOnDark: Color(hex: 0x1E0903),
         check: Color(hex: 0xA80F2B), hint: Color(hex: 0x2467C9),
         lightSquarePremoved: Color(hex: 0xC2B4FF), darkSquarePremoved: Color(hex: 0xA794F6),
-        premove: Color(hex: 0x33207F)
+        premove: Color(hex: 0x33207F), lessonMark: Color(hex: 0x3E1006)
     )
 }

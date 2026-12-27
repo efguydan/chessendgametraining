@@ -8,7 +8,7 @@ Every curve and duration is in `Motion` (`mobile/iosApp/iosApp/DesignSystem/Toke
 
 | Token | For |
 | --- | --- |
-| `move` | A piece going to its square, also when the board turns around |
+| `move` | A piece going to its square, also when the board turns around, and the outline of a lesson going to the next area |
 | `capture` | A taken piece disappearing as the other one arrives |
 | `change` | Text, colours and marks that follow the state. The default |
 | `press` | The answer to a finger: pressed buttons, a lifted piece |
@@ -28,6 +28,7 @@ Every curve and duration is in `Motion` (`mobile/iosApp/iosApp/DesignSystem/Toke
 - **Text fades in place** with `.contentTransition(.opacity)`. The space for it does not change, so the board stays where it is. A lesson's note has room for the longest one.
 - **Symbols replace each other** when a button changes meaning, such as Solve and Stop.
 - **Things that come and go** have a transition, on a container that is always there.
+- **The marks of a lesson** fade with `change`, the same in both directions. Two things move with `move` instead, together with the piece: an outline glides to the area of the next step, and an arrow that stays only moves its tip to make room for a piece. A new outline fades in where it belongs, and an old one fades out where it was.
 - **A new theme** fades the whole window with Core Animation, because SwiftUI's animations stop at the edges of a navigation stack.
 - **The result leaves the board alone.** On a phone the system's sheet rises below it. Only a small screen, a long text or large text makes the sheet cover the lowest rows.
 - **Navigation** uses the system's own transitions. The next lesson takes the place of the shown one on the same level, where the system has none, so it fades in with `change`.
@@ -56,4 +57,5 @@ Decorative motion stops, and motion that informs stays:
 - Pieces fade out of one square and into the next instead of sliding.
 - The result fades in without rising in its panel. The sheet on a phone moves as every sheet of the system does.
 - Rows open at once.
+- The marks of a lesson change at once.
 - Bars and rings still fill up, because that shows progress. Fades stay too.

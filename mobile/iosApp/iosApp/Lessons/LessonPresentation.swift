@@ -48,6 +48,12 @@ enum LessonPresentation {
         }
     }
 
+    /// The position, and what is drawn on it to explain the step.
+    static func spoken(_ board: BoardContent) -> String {
+        ["Chess board.", board.position.spokenPosition, board.lessonMarks?.spoken].compactMap(\.self)
+            .joined(separator: " ")
+    }
+
     static func otherNames(of lesson: Lesson) -> String? {
         lesson.otherNames.isEmpty ? nil : "Also called: \(lesson.otherNames.joined(separator: ", "))"
     }

@@ -81,6 +81,7 @@ final class LessonViewModel: ObservableObject {
         next.board = BoardContent(position: board, sprites: sprites.all)
         next.board.isFlipped = lesson.start.sideToMove == .black
         next.board.lastMove = played == 0 ? nil : lesson.line[played - 1].played.move
+        next.board.lessonMarks = played == 0 ? lesson.startMarks : lesson.line[played - 1].marks
         next.strip = PracticePresentation.strip(
             lesson.line.enumerated().map { LineMove(id: Int32($0), played: $1.played, alternatives: []) },
             currentIndex: played - 1
