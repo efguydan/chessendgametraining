@@ -97,11 +97,14 @@ struct LessonViewModelTests {
     /// The first position of "The rook's pawn draw", whose main line ends in stalemate.
     private func practise(
         _ lesson: String = "rook-pawn-draw", _ index: Int32 = 0, solving solved: [String: [Int]] = [:],
+        hintRest: Duration = .zero,
         _ body: (PracticeViewModel, AppServices) async throws -> Void
     ) async throws {
         let services = try services(solving: solved)
         let start = PracticeStart.lesson(LessonPositionId(lesson: lesson, index: index))
-        let model = try PracticeViewModel(services: services, start: start, resultDelay: .zero, copy: { _ in })
+        let model = try PracticeViewModel(
+            services: services, start: start, resultDelay: .zero, hintRest: hintRest, copy: { _ in }
+        )
         let observation = Task { await model.observe() }
         defer { observation.cancel() }
         try await body(model, services)
@@ -130,6 +133,8 @@ struct LessonViewModelTests {
             model.send(.previousPosition)
             model.send(.previousPosition)
             #expect(!model.state.hasPrevious && model.state.hasNext)
+            // Lets the observation begin, which remembers positions from the catalogue.
+            await Task.yield()
             #expect(services.lastPositions.latest == nil)
         }
     }
@@ -158,6 +163,38 @@ struct LessonViewModelTests {
             #expect(model.state.hintTitle == "Hint")
             model.send(.hint)
             #expect(model.state.status.title == sentence)
+
+            // So does another position.
+            model.send(.nextPosition)
+            #expect(model.state.hintTitle == "Hint")
+        }
+    }
+
+    @Test func aDoubleTapOnHintShowsOnlyTheSentence() async throws {
+        try await practise("lucena", 1, hintRest: .seconds(600)) { model, _ in
+            model.send(.hint)
+            model.send(.hint)
+            #expect(model.state.status.title == "The same plan works on another file.")
+            #expect(model.state.activity == .idle)
+            #expect(!model.state.canRestart)
+            #expect(engine.searches.isEmpty)
+        }
+    }
+
+    @Test func theStatusFollowsWhatWasAskedForLast() async throws {
+        let sentence = "The same plan works on another file."
+        try await practise("lucena", 1) { model, _ in
+            model.send(.hint)
+            model.send(.setManual(true))
+            #expect(model.state.status.detail == "You are moving both sides")
+            #expect(model.state.hintTitle == "Show move")
+            model.send(.setManual(false))
+            #expect(model.state.status.title == sentence)
+
+            model.send(.restart)
+            model.send(.setManual(true))
+            model.send(.hint)
+            #expect(model.state.status.title == sentence)
         }
     }
 
@@ -168,12 +205,43 @@ struct LessonViewModelTests {
             try await eventually("the reply arrives") { model.state.strip.count == 2 }
             model.send(.hint)
             #expect(model.state.activity == .findingHint)
-            model.send(.stop)
-            // Also back at the start.
-            model.send(.step(.back))
-            model.send(.step(.back))
-            model.send(.hint)
-            #expect(model.state.activity == .findingHint)
+        }
+    }
+
+    @Test func onlyRestartBringsTheSentenceBack() async throws {
+        let sentence = "The same plan works on another file."
+        /// Returns to the start after a move and a reply.
+        func goBack(_ isRemoving: Bool, _ model: PracticeViewModel) async throws {
+            engine.replies = ["f7g7"]
+            model.send(.board(.drop(from: Square("e1"), to: Square("e4"))))
+            try await eventually("the reply arrives") { model.state.strip.count == 2 }
+            if isRemoving {
+                model.send(.removeMove(model.state.strip[0].id))
+                #expect(model.state.strip.isEmpty)
+            } else {
+                model.send(.step(.back))
+                model.send(.step(.back))
+            }
+            #expect(model.state.currentMove == nil)
+        }
+        for isRemoving in [false, true] {
+            for hasReadSentence in [false, true] {
+                try await practise("lucena", 1) { model, _ in
+                    if hasReadSentence { model.send(.hint) }
+                    try await goBack(isRemoving, model)
+                    #expect(model.state.status.title == "Your move")
+                    #expect(model.state.hintTitle == "Hint")
+                    model.send(.hint)
+                    #expect(model.state.activity == .findingHint)
+                    model.send(.stop)
+
+                    #expect(model.state.canRestart)
+                    model.send(.restart)
+                    #expect(!model.state.canRestart)
+                    model.send(.hint)
+                    #expect(model.state.status.title == sentence)
+                }
+            }
         }
     }
 

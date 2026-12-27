@@ -39,7 +39,7 @@ Premoves have no view model of their own. While the store is replying, the board
 
 A lesson's position is played by `PracticeViewModel`, as `PracticeStart.lesson`. That adds three things:
 
-- **The hint sentence.** Until a move is played, the first tap on Hint shows the lesson's sentence without telling the store, so the attempt stays clean. The next tap asks the store for a move.
+- **The hint sentence.** Until a move is played, the first tap on Hint shows the lesson's sentence without telling the store, so the attempt stays clean. The next tap asks the store for a move. It is ignored right after the first, because a double tap would cost the clean result. Once a move was played, only Restart brings the sentence back.
 - **Where the lesson goes on.** When an attempt begins, the view model remembers whether the lesson was finished. After a success it asks `LessonCatalog.next`, and the result has the answer in `lessonStep`.
 - **Staying in the lesson.** Next and Previous in the menu go through the lesson's positions, which `LessonCatalog` knows, and Random is left out. `LastPositions` remembers only positions from the catalogue, so Continue on Home does not change.
 

@@ -45,7 +45,7 @@ There are 26 lessons with 103 positions, in four groups: pawn endings, rook endi
 - **Solved with help does not count,** as everywhere in the app. If that position is the only one left, the player can try it again.
 - **Replaying a finished lesson** goes through its positions in order.
 - **The hint sentence is no help.** It points to the idea without naming the move, so reading it leaves the result clean. The button that shows a move is help, as before.
-- **The sentence comes first in every attempt,** but only until the first move. After that, Hint shows a move at once, because the sentence is about the starting position.
+- **The sentence comes first in every attempt,** but only until the first move. After that, Hint shows a move at once, because the sentence is about the starting position. Going back to the start changes nothing about that, only Restart does.
 - **Practice stays in the lesson.** Next and Previous in its menu go through the lesson's positions, and there is no random position.
 - **"Next lesson" replaces the lesson,** so going back leads to the list. When all lessons are finished, the last result says so and leads to the list.
 - **Lessons are identified by a string id,** so they can be renamed and moved. Positions are identified by their lesson and their place in it.

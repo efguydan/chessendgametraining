@@ -12,6 +12,7 @@ final class PracticeViewModel {
     @ObservationIgnored private let services: AppServices
     @ObservationIgnored private let copy: (String) -> Void
     @ObservationIgnored private let resultDelay: Duration
+    @ObservationIgnored private let hintRest: Duration
 
     @ObservationIgnored private var start: PracticeStart
     @ObservationIgnored private var game: PracticeGame
@@ -25,8 +26,12 @@ final class PracticeViewModel {
     @ObservationIgnored private var notices: (all: [PracticeNotice], position: Board)?
     @ObservationIgnored private var isOffline = false
     @ObservationIgnored private var showsResult = false
-    /// The player has read the lesson's sentence about the position in this attempt.
-    @ObservationIgnored private var hasReadSentence = false
+    /// When the player read the lesson's sentence about the position in this attempt.
+    @ObservationIgnored private var sentenceReadAt: ContinuousClock.Instant?
+    /// The status says that the player moves both sides, and not the sentence.
+    @ObservationIgnored private var hidesSentence = false
+    /// A move was played in this attempt, even if it has been removed since.
+    @ObservationIgnored private var hasPlayed = false
     /// Whether the lesson was finished when this attempt began. The progress does not tell afterwards.
     @ObservationIgnored private var wasLessonFinished = false
     @ObservationIgnored private var message: String?
@@ -38,11 +43,13 @@ final class PracticeViewModel {
         services: AppServices,
         start: PracticeStart,
         resultDelay: Duration = Motion.resultDelay,
+        hintRest: Duration = Motion.buttonRest,
         copy: @escaping (String) -> Void = { UIPasteboard.general.string = $0 }
     ) throws {
         self.services = services
         self.start = start
         self.resultDelay = resultDelay
+        self.hintRest = hintRest
         self.copy = copy
         let game = try PracticeGame(start, services: services)
         self.game = game
@@ -136,7 +143,9 @@ final class PracticeViewModel {
             if remember { rememberEasyWins(accepted ? .solve : .playOn) }
             tell(PracticeUiAction.AnswerTrivialSolve(isAccepted: accepted))
 
-        case .setManual(let isManual): tell(PracticeUiAction.SetManual(isManual: isManual))
+        case .setManual(let isManual):
+            hidesSentence = isManual
+            tell(PracticeUiAction.SetManual(isManual: isManual))
         case .flipBoard:
             isFlipped.toggle()
             refresh()
@@ -169,17 +178,23 @@ final class PracticeViewModel {
     }
 
     private func beginAttempt() {
-        hasReadSentence = false
+        sentenceReadAt = nil
+        hidesSentence = false
+        hasPlayed = false
         guard case .lesson(let id) = start else { return }
         wasLessonFinished = progress.isFinished(services.graph.lessonCatalog[id.lesson])
     }
 
-    /// At the start a lesson first says its sentence about the position, which is no help. Later hints are moves.
+    /// Until a move is played, a lesson first says its sentence about the position, which is no help. Later hints are
+    /// moves.
     private func requestHint() {
-        guard let sentence = lessonPosition?.hint, !hasReadSentence, game.store.state.value.line.isEmpty else {
+        guard let sentence = lessonPosition?.hint, sentenceReadAt == nil, !hasPlayed else {
+            // A move is help, so a double tap must not go on to it.
+            if let sentenceReadAt, .now - sentenceReadAt < hintRest { return }
             return tell(PracticeUiAction.RequestHint.shared)
         }
-        hasReadSentence = true
+        sentenceReadAt = .now
+        hidesSentence = false
         refresh()
         services.feedback.announce(sentence)
     }
@@ -369,6 +384,7 @@ final class PracticeViewModel {
         if shared.board != sprites.position { sprites.update(to: shared.board) }
         if notices?.position != shared.board { notices = nil }
         if shared.outcome == nil { showsResult = false }
+        if !shared.line.isEmpty { hasPlayed = true }
         // What the player had begun goes on after the opponent's reply, if it still can.
         if let begun = selected, !shared.moves.contains(where: { $0.from == begun }) { selected = nil }
         if let begun = promotion, !shared.moves.contains(where: { $0.from == begun.from && $0.to == begun.to }) {
@@ -400,19 +416,21 @@ final class PracticeViewModel {
         next.canStepBack = canStep && shared.canStepBack
         next.canStepForward = canStep && shared.canStepForward
 
-        let sentence = hasReadSentence && shared.line.isEmpty ? lessonPosition?.hint : nil
+        let hasReadSentence = sentenceReadAt != nil && !hasPlayed
+        let sentence = hasReadSentence && !hidesSentence ? lessonPosition?.hint : nil
         next.status = message.map { PracticeStatus(title: $0) } ?? PracticePresentation.status(
             shared, goal: store.challenge.goal, player: store.player, notices: notices?.all ?? [], isOffline: isOffline,
             showsMovesToMate: settings.showsMovesToMate, sentence: sentence
         )
-        next.hintTitle = sentence != nil && shared.hint == nil
+        next.hintTitle = hasReadSentence && shared.hint == nil
             ? PracticePresentation.moveHintTitle : PracticePresentation.hintTitle
         next.activity = shared.activity
         next.isAskingToFinish = shared.isAskingToSolveTrivialPosition
         next.isManual = shared.isManual
         next.canSolve = shared.canMove || shared.activity == .replying
         next.canRequestHint = shared.canRequestHint
-        next.canRestart = !shared.line.isEmpty || shared.isAssisted || shared.isManual
+        // In a lesson it also brings the sentence back.
+        next.canRestart = !shared.line.isEmpty || shared.isAssisted || shared.isManual || start.isInLesson && hasPlayed
         next.hasPrevious = neighbour(before: true) != nil
         next.hasNext = neighbour(before: false) != nil
         next.analysisURL = PracticePresentation.analysisURL(for: shared.board, player: store.player)
