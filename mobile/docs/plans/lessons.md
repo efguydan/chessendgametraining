@@ -9,8 +9,8 @@ There are 26 lessons with 103 positions, in four groups: pawn endings, rook endi
 ## Current state
 
 - The text and the positions are finished and checked against the Lichess tablebase.
-- The screens are designed and approved.
-- The shared code is done (stage 1). The screens come next (stage 2).
+- The shared code is done (stage 1), and so are the screens (stage 2).
+- What is left is VoiceOver and a walkthrough on a real iPhone (stage 3).
 
 ## Approach
 
@@ -23,7 +23,7 @@ There are 26 lessons with 103 positions, in four groups: pawn endings, rook endi
 
 1. Content file with its checker, and the shared code: catalogue, progress, what comes next.
 2. SwiftUI: Home card, list, lesson, practice inside a lesson, results.
-3. VoiceOver, iPad and a walkthrough on a real iPhone.
+3. VoiceOver and a walkthrough on a real iPhone.
 
 ## Testing
 
@@ -45,5 +45,8 @@ There are 26 lessons with 103 positions, in four groups: pawn endings, rook endi
 - **Solved with help does not count,** as everywhere in the app. If that position is the only one left, the player can try it again.
 - **Replaying a finished lesson** goes through its positions in order.
 - **The hint sentence is no help.** It points to the idea without naming the move, so reading it leaves the result clean. The button that shows a move is help, as before.
+- **The sentence comes first in every attempt,** but only until the first move. After that, Hint shows a move at once, because the sentence is about the starting position.
+- **Practice stays in the lesson.** Next and Previous in its menu go through the lesson's positions, and there is no random position.
+- **"Next lesson" replaces the lesson,** so going back leads to the list. When all lessons are finished, the last result says so and leads to the list.
 - **Lessons are identified by a string id,** so they can be renamed and moved. Positions are identified by their lesson and their place in it.
 - **The file is our own,** so the reader refuses anything it does not expect. For upstream's files it ignores unknown fields.

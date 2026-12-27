@@ -7,6 +7,7 @@ App/            start, services, navigation, the Stockfish adapter, launch argum
 DesignSystem/   Tokens, Components, Feedback (sounds and haptics), Fonts
 Board/          the chess board: drawing, touches, VoiceOver, pieces that keep their identity
 Home/           Home, a category and its grid of positions
+Lessons/        the list of lessons, and a lesson with its main line, text and positions
 Practice/       playing a position
 Settings/       settings, About, credits and licences
 ```
@@ -24,7 +25,7 @@ Screen  ─owns─►  view model  ─►  shared stores and repositories
 - A **screen** (`PracticeScreen`) owns its view model and runs `observe()` for as long as it shows.
 - A **view model** (`PracticeViewModel`) is `@Observable`. It follows the shared flows and builds one `Equatable` state struct from them. It adds only what belongs to the screen, such as the chosen piece or whether the board is flipped. Everything the player does arrives as one action enum.
 - A **content view** draws that state and knows nothing else.
-- **Words** come from `PracticePresentation` and `BrowsePresentation`, which keep no state, so tests can check every wording.
+- **Words** come from `PracticePresentation`, `BrowsePresentation` and `LessonPresentation`, which keep no state, so tests can check every wording.
 
 `PracticeViewModel` makes one shared `PracticeStore` for each position, and disposes of it when the player opens another one or leaves. While the store is busy, buttons that it would ignore are disabled.
 
@@ -32,9 +33,19 @@ Premoves have no view model of their own. While the store is replying, the board
 
 `StockfishAdapter` connects `StockfishKit` to the `PlatformEngine` that the shared code asks for moves.
 
+### Lessons
+
+`LessonViewModel` steps through the main line of a lesson, which the shared code has already played out. It keeps a `PieceSprites` for the board and gives `MoveStrip` the same items as practice does. Without `onRemove` the strip is only for stepping. The space under it always fits the longest note of the lesson.
+
+A lesson's position is played by `PracticeViewModel`, as `PracticeStart.lesson`. That adds three things:
+
+- **The hint sentence.** Until a move is played, the first tap on Hint shows the lesson's sentence without telling the store, so the attempt stays clean. The next tap asks the store for a move.
+- **Where the lesson goes on.** When an attempt begins, the view model remembers whether the lesson was finished. After a success it asks `LessonCatalog.next`, and the result has the answer in `lessonStep`.
+- **Staying in the lesson.** Next and Previous in the menu go through the lesson's positions, and Random is left out. `LastPositions` remembers only positions from the catalogue, so Continue on Home does not change.
+
 ## Navigation
 
-`RootView` has one `NavigationStack` with a path of `Route` values: a category, a position to practise, or the settings. Screens ask for a route and do not navigate themselves. Pages below Settings are the exception, because nothing else leads there.
+`RootView` has one `NavigationStack` with a path of `Route` values: a category, the lessons, a lesson, a position to practise, or the settings. Screens ask for a route and do not navigate themselves. A lesson takes the place of whatever is above the list of lessons, so after "Next lesson" the way back leads to the list. Pages below Settings are the exception, because nothing else leads there.
 
 Every screen uses the system's navigation bar. `barTitle` gives it the app's font and colours. On the board, `SwipeBackRules` lets a touch on a piece drag it, and keeps swiping back from the edge of the screen everywhere else.
 
@@ -46,7 +57,7 @@ Screens use tokens and components from `DesignSystem`, never raw colours, fonts 
 
 - **Tokens:** `Palette`, `TextStyle` (Figtree, growing with the player's text size), `Spacing`, `Radius`, `ControlSize` and `Motion`. [Animations](animations.md) explains the last one. Anything to tap is at least 44 points high.
 - **Themes:** Slate, Green, Plum and Terracotta, each with a dark and a light palette in `ThemePalettes.swift`. A theme colours the app and the board together. `RootView` puts the palette and the piece style in the environment. Tests check that text is readable in every theme.
-- **Layouts** follow the space there is, not the device: `PracticeArrangement` and `HomeArrangement` choose one from the size.
+- **Layouts** follow the space there is, not the device: `PracticeArrangement` and `HomeArrangement` choose one from the size. A lesson uses the sides of practice where the board is beside the text. The list of lessons has as many columns as fit.
 
 ### Liquid Glass
 
@@ -67,7 +78,7 @@ Glass that comes and goes inside a `FloatingGroup` grows out of its neighbour, u
 
 - The screen stays on while the player thinks. After ten minutes without a touch or a move, the device locks as usual.
 - The tablebase request says nothing about the player. `PrivacyPolicy` describes what the app sends and keeps, so change the two together.
-- Debug builds take launch arguments, such as `-position 0.0.3 -storage temporary -sound off`. `LaunchOptions` lists them.
+- Debug builds take launch arguments, such as `-position 0.0.3 -storage temporary -sound off` or `-lesson lucena`. `LaunchOptions` lists them.
 
 ## Tests
 

@@ -7,7 +7,8 @@ What the code takes for granted today. Update this list in the same change that 
 - One player per device. There are no profiles.
 - The app is in English. Kotlin code contains no text meant for the screen. Names and lessons come from the bundled files.
 - Positions from the catalogue and from lessons count towards progress. Mate puzzles do not. The app decides this with `recordsResult`.
-- A lesson is finished when all of its positions are solved. Its hint sentences are no help, because they do not name the move.
+- A lesson is finished when all of its positions are solved. Its hint sentences are no help, because they do not name the move. *Checked by `LessonViewModelTests`.*
+- Continue and Random on Home are about the catalogue only. A lesson's position does not change what Continue offers. *Checked by `LessonViewModelTests`.*
 - As in the original app, stepping back after a failed attempt and then winning counts as solved.
 - Asking the opponent to reply is not help. Moving for the opponent is.
 - A premove is an ordinary move, and not help. It is never played while the player is in another app. *Checked by `PracticeStorePremoveTest`.*
@@ -31,6 +32,7 @@ What the code takes for granted today. Update this list in the same change that 
 - The goals, the main lines and the text agree with the tablebase. *Checked by `mobile/content/check`, which is run by hand.*
 - A position that is also in the main catalogue has the same FEN and the same goal there, so sharing its result is right. *Checked by `LessonCatalogTest`.*
 - The id of a lesson never changes.
+- The text on the typical mistake starts with "The typical mistake" or "The typical mistakes", which the iOS app sets in bold. *Checked by `LessonPresentationTests`.*
 
 ## Tablebase
 
