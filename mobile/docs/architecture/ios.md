@@ -47,6 +47,8 @@ A lesson's position is played by `PracticeViewModel`, as `PracticeStart.lesson`.
 
 `RootView` has one `NavigationStack` with a path of `Route` values: a category, the lessons, a lesson, a position to practise, or the settings. Screens ask for a route and do not navigate themselves. A lesson takes the place of whatever is above the list of lessons, so after "Next lesson" the way back leads to the list. Pages below Settings are the exception, because nothing else leads there.
 
+The system has no transition for one lesson replacing another on the same level. `RootView` fades it in, tells VoiceOver that the screen changed, and ignores taps for a moment, so a double tap does not reach the new lesson.
+
 Every screen uses the system's navigation bar. `barTitle` gives it the app's font and colours. On the board, `SwipeBackRules` lets a touch on a piece drag it, and keeps swiping back from the edge of the screen everywhere else.
 
 The app has one window. Two would share the engine, the screen lock and the last position.

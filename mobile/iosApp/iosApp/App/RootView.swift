@@ -5,6 +5,9 @@ struct RootView: View {
     let services: AppServices
     @State private var model: RootViewModel
     @State private var path: [Route]
+    /// When a screen last took the place of the one before. The system has no transition for that, so it does not keep
+    /// touches away either.
+    @State private var replacedAt: ContinuousClock.Instant?
 
     init(services: AppServices, path: [Route] = []) {
         self.services = services
@@ -29,6 +32,7 @@ struct RootView: View {
                                 .transition(.opacity)
                         }
                         .animation(Motion.change, value: id)
+                        .onChange(of: id) { AccessibilityNotification.ScreenChanged().post() }
                     case .practice(let start):
                         PracticeScreen(services: services, start: start) { open($0, from: route) }
                     case .settings:
@@ -41,9 +45,12 @@ struct RootView: View {
         .task { await model.observe(beforeChange: fadeToNewAppearance) }
     }
 
-    /// Ignores a second tap on a screen that is already being covered.
+    /// Ignores a second tap on a screen that is already being covered, or that has just been replaced.
     private func open(_ route: Route, from current: Route?) {
         guard path.last == current else { return }
-        path = path.opening(route)
+        if let replacedAt, .now - replacedAt < Motion.buttonRest { return }
+        let next = path.opening(route)
+        if next.count == path.count { replacedAt = .now }
+        path = next
     }
 }

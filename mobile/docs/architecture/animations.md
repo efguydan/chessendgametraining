@@ -17,7 +17,7 @@ Every curve and duration is in `Motion` (`mobile/iosApp/iosApp/DesignSystem/Toke
 | `sheet` | The result rising, and the board making room for it |
 | `theme` | One theme fading into another |
 
-`resultDelay` lets the player see the last move before the result covers part of the board. `messageTime` is how long a confirmation stays.
+`resultDelay` lets the player see the last move before the result covers part of the board. `messageTime` is how long a confirmation stays. `buttonRest` is how long a button that has just got another meaning ignores taps.
 
 `move` is shorter than the 450 ms that the shared store leaves between moves, so each move lands before the next one starts. A premove answers 560 ms after the reply, so the reply lands and stays for as long again.
 
