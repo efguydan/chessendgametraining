@@ -99,6 +99,43 @@ class PracticeStoreTest {
     }
 
     @Test
+    fun repetitionReachesADrawGoalWhileItCounts() = runTest {
+        val replies = arrayOf(1 to "h8g8", 3 to "g8h8", 5 to "h8g8", 7 to "g8h8")
+        val harness = harness(BLOCKED, *replies, goal = Goal.DRAW)
+        harness.play("a1b1", "b1a1", "a1b1")
+        assertTrue(harness.store.pgn.endsWith("3. Kb1 Kg8 *"), harness.store.pgn)
+        harness.play("b1a1")
+        assertTrue(harness.store.pgn.endsWith("4. Ka1 Kh8 1/2-1/2"), harness.store.pgn)
+        val outcome = assertNotNull(harness.state.outcome)
+        assertEquals(GameEnd.THREEFOLD_REPETITION, outcome.end)
+        assertTrue(outcome.goalAchieved && !outcome.isAssisted)
+        assertEquals(listOf<Attempt>(Attempt.Solved(halfMoves = 8)), harness.results)
+
+        val settings = PracticeSettings(useTablebase = false, countsRepetition = false)
+        val goesOn = harness(BLOCKED, *replies, goal = Goal.DRAW, settings = settings)
+        goesOn.play("a1b1", "b1a1", "a1b1", "b1a1")
+        assertNull(goesOn.state.end)
+        assertTrue(goesOn.state.canMove)
+    }
+
+    @Test
+    fun aDrawIsPlayedUntilFiftyMoves() = runTest {
+        val replies = (0..<50).associate { it * 2 + 1 to if (it % 2 == 0) "h8g8" else "g8h8" }
+        val harness = PracticeHarness(
+            this, BLOCKED, ScriptedEngine(replies.toMutableMap(), EngineScore.Centipawns(0)), Goal.DRAW,
+            tablebase = FakeTablebase(TablebaseResult("draw", moves = emptyList())),
+            settings = PracticeSettings(countsRepetition = false),
+        )
+        for (number in 1..50) {
+            assertTrue(harness.state.canMove, "before move $number")
+            harness.play(if (number % 2 == 1) "a1b1" else "b1a1")
+        }
+        assertEquals(GameEnd.FIFTY_MOVES, harness.state.outcome?.end)
+        assertEquals(listOf<Attempt>(Attempt.Solved(halfMoves = 100)), harness.results)
+        assertTrue(harness.events.all { it is PracticeUiEvent.Moved || it is PracticeUiEvent.Finished })
+    }
+
+    @Test
     fun opponentStartsWhenThePlayerHasTheOtherSide() = runTest {
         val harness = harness(MATE_IN_TWO, 0 to "f6f7", player = Side.BLACK)
         harness.act(PracticeUiAction.Begin)
@@ -119,6 +156,30 @@ class PracticeStoreTest {
         assertFalse(harness.state.isAskingToSolveTrivialPosition)
         assertEquals(1, harness.events.count { it == PracticeUiEvent.Asked })
         assertEquals(4, harness.state.line.size)
+    }
+
+    @Test
+    fun nothingElseWorksUntilTheAnswer() = runTest {
+        val harness = harness(ALMOST_TRIVIAL, 1 to "h8h7", 3 to "h7h8")
+        harness.play("g1g2")
+        val asked = harness.state
+        assertTrue(asked.isAskingToSolveTrivialPosition)
+        val ignored = listOf(
+            PracticeUiAction.StepBack, PracticeUiAction.GoToStart, PracticeUiAction.RemoveMove(asked.line.first().id),
+            PracticeUiAction.RequestHint, PracticeUiAction.Solve, PracticeUiAction.RequestReply, PracticeUiAction.Stop,
+            PracticeUiAction.Play(Move.of("h8h7")!!),
+        )
+        for (action in ignored) {
+            harness.act(action)
+            assertEquals(asked, harness.state, "$action")
+        }
+
+        // Only restarting does, and the next attempt asks again.
+        harness.act(PracticeUiAction.Restart)
+        assertFalse(harness.state.isAskingToSolveTrivialPosition)
+        assertTrue(harness.state.canMove && harness.state.line.isEmpty())
+        harness.play("g1g2")
+        assertTrue(harness.state.isAskingToSolveTrivialPosition)
     }
 
     @Test
@@ -494,5 +555,10 @@ class PracticeStoreTest {
     @Test
     fun puzzleHasToBeSolvedInItsNumberOfMoves() {
         assertEquals(Challenge("fen", Goal.CHECKMATE, mateIn = 3, moveLimit = 3), Challenge(puzzle = "fen", mateIn = 3))
+    }
+
+    private companion object {
+        /** The pawns block each other, so the kings can walk about until a rule ends the game. */
+        const val BLOCKED = "7k/8/8/4p3/4P3/8/8/K7 w - - 0 1"
     }
 }

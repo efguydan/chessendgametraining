@@ -43,24 +43,4 @@ class MoveTreeTest {
         assertNull(tree.current)
         assertFalse(tree.canStepForward)
     }
-
-    @Test
-    fun anAgreedDrawEndsOnlyItsOwnPosition() {
-        val tree = tree("f6f7", "h8h7")
-        assertTrue(tree.game.pgn.endsWith("1. Kf7 Kh7 *"))
-        tree.agreeToDraw()
-        assertEquals(GameEnd.AGREEMENT, tree.game.end())
-        assertTrue(tree.game.pgn.endsWith("1. Kf7 Kh7 1/2-1/2"))
-
-        tree.stepBack()
-        assertNull(tree.game.end())
-        assertTrue(tree.game.pgn.endsWith("1. Kf7 *"))
-        tree.stepForward()
-        assertEquals(GameEnd.AGREEMENT, tree.game.end())
-
-        // Playing on from before takes the agreement back.
-        tree.stepBack()
-        tree.play("h8h7")
-        assertNull(tree.game.end())
-    }
 }

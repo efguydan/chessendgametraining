@@ -1,8 +1,8 @@
 @preconcurrency import EndgameCore
 import SwiftUI
 
-/// Restart, Solve and Hint, or the two answers while the player is asked something. Hint makes room for a button that
-/// clears the premoves while there are any.
+/// Restart, Solve and Hint, or the two answers while the app asks whether to finish an easy win. Hint makes room for a
+/// button that clears the premoves while there are any.
 struct PracticeTools: View {
     let state: PracticeScreenState
     let remembersAnswer: Bool
@@ -15,23 +15,12 @@ struct PracticeTools: View {
     var body: some View {
         FloatingGroup {
             ZStack {
-                switch state.question {
-                case .easyWin:
-                    answers(no: "Keep playing", yes: "Finish it", systemImage: "forward.end") {
-                        onAction(.answerFinish(accepted: $0, remember: remembersAnswer))
-                    }
-                case .draw(let canAccept):
-                    answers(no: "Play on", yes: "Accept", systemImage: "checkmark", canSayYes: canAccept) {
-                        onAction(.answerDraw(accepted: $0))
-                    }
-                case nil:
-                    tools.transition(.opacity)
-                }
+                if state.isAskingToFinish { answers.transition(.opacity) } else { tools.transition(.opacity) }
             }
         }
         // Bars stop growing here, as the system's do. Holding a button shows it large.
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-        .animation(Motion.change, value: state.question)
+        .animation(Motion.change, value: state.isAskingToFinish)
         .animation(Motion.change, value: [state.canUseSolve, state.canUseHint])
         .animation(Motion.change, value: state.premoves.count)
         .animation(Motion.change, value: state.canRestart)
@@ -39,15 +28,15 @@ struct PracticeTools: View {
         .animation(Motion.change, value: state.wayOn)
     }
 
-    /// - Parameter systemImage: Belongs to the answer yes. The other one always goes on with the game.
-    private func answers(
-        no: String, yes: String, systemImage: String, canSayYes: Bool = true, onAnswer: @escaping (Bool) -> Void
-    ) -> some View {
+    private var answers: some View {
         HStack(spacing: Spacing.small) {
-            ToolButton(title: no, systemImage: "hand.point.up.left") { onAnswer(false) }
-            MainActionButton(title: yes, systemImage: systemImage) { onAnswer(true) }.disabled(!canSayYes)
+            ToolButton(title: "Keep playing", systemImage: "hand.point.up.left") {
+                onAction(.answerFinish(accepted: false, remember: remembersAnswer))
+            }
+            MainActionButton(title: "Finish it", systemImage: "forward.end") {
+                onAction(.answerFinish(accepted: true, remember: remembersAnswer))
+            }
         }
-        .transition(.opacity)
     }
 
     private var tools: some View {

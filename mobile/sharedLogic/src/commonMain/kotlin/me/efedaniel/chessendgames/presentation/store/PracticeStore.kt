@@ -35,7 +35,6 @@ import me.efedaniel.chessendgames.domain.model.TrivialPositions
 import me.efedaniel.chessendgames.domain.usecase.Advice
 import me.efedaniel.chessendgames.domain.usecase.MoveAdvisor
 import me.efedaniel.chessendgames.domain.usecase.SearchLimit
-import me.efedaniel.chessendgames.presentation.state.DrawOffer
 import me.efedaniel.chessendgames.presentation.state.LineMove
 import me.efedaniel.chessendgames.presentation.state.PracticeActivity
 import me.efedaniel.chessendgames.presentation.state.PracticeNotice
@@ -77,11 +76,6 @@ public class PracticeStore internal constructor(
     private var isAssisted = false
     private var isManual = false
     private var isAskingToSolveTrivialPosition = false
-    private var drawOffer: DrawOffer? = null
-    private var offerRest: Job? = null
-
-    /** What the player has played in this attempt, in any line, since they last declined a draw. */
-    private var movesSinceDeclining = 0
 
     private var thinking: Job? = null
     private val startsTrivial = tree.start.isTrivialWin(this.player)
@@ -92,7 +86,7 @@ public class PracticeStore internal constructor(
     private var hasStoppedTrivialSolve = false
     private var isTablebaseReachable = true
 
-    /** Only while the opponent is replying, or behind a question. */
+    /** Only while the opponent is replying, or behind the question about a trivial position. */
     private var premoves = emptyList<Premove>()
     private var nextPremoveId = 0
     private val arePremovesHeld = MutableStateFlow(false)
@@ -102,8 +96,8 @@ public class PracticeStore internal constructor(
 
     private val practiceSettings: PracticeSettings get() = settings.settings.value.practice
     private val end: GameEnd? get() = tree.game.end(practiceSettings.countsRepetition)
-    private val isAsking: Boolean get() = isAskingToSolveTrivialPosition || drawOffer != null
-    private val canMove: Boolean get() = activity == PracticeActivity.IDLE && !isAsking && end == null
+    private val canMove: Boolean
+        get() = activity == PracticeActivity.IDLE && !isAskingToSolveTrivialPosition && end == null
     private val canRequestReply: Boolean get() = canMove && !isManual && tree.board.sideToMove != player
     private val canPremove: Boolean get() = activity == PracticeActivity.REPLYING && practiceSettings.allowsPremoves
 
@@ -144,7 +138,6 @@ public class PracticeStore internal constructor(
             PracticeUiAction.Stop -> stop()
             is PracticeUiAction.SetManual -> setManual(action.isManual)
             is PracticeUiAction.AnswerTrivialSolve -> answerTrivialSolve(action.isAccepted)
-            is PracticeUiAction.AnswerDrawOffer -> answerDrawOffer(action.isAccepted)
             PracticeUiAction.Restart -> restart()
             PracticeUiAction.StepBack -> navigate { stepBack() }
             PracticeUiAction.StepForward -> navigate { stepForward() }
@@ -178,7 +171,6 @@ public class PracticeStore internal constructor(
         hint = null
         outcome = null
         val played = tree.play(move) ?: return
-        if (played.side == player) movesSinceDeclining += 1
         pendingEvents += PracticeUiEvent.Moved(played, isPremove)
         if (finishIfOver() || offerTrivialSolve()) return
         replyIfNeeded()
@@ -201,8 +193,6 @@ public class PracticeStore internal constructor(
         isManual = manual
         if (manual) {
             if (activity == PracticeActivity.REPLYING) stopThinking()
-            // There is no opponent any more.
-            drawOffer = null
             keepPremoves(0)
         }
         if (!manual) replyIfNeeded()
@@ -214,19 +204,6 @@ public class PracticeStore internal constructor(
         if (isAccepted) solveTrivialPosition() else if (!answerWithPremove()) replyIfNeeded()
     }
 
-    private fun answerDrawOffer(isAccepted: Boolean) {
-        val offer = drawOffer ?: return
-        if (isAccepted && !offer.canAccept) return
-        drawOffer = null
-        if (isAccepted) {
-            tree.agreeToDraw()
-            finishIfOver()
-        } else {
-            movesSinceDeclining = 0
-            answerWithPremove()
-        }
-    }
-
     private fun restart() {
         stopThinking()
         tree = MoveTree(tree.start)
@@ -235,8 +212,6 @@ public class PracticeStore internal constructor(
         isAssisted = false
         isManual = false
         isAskingToSolveTrivialPosition = false
-        drawOffer = null
-        movesSinceDeclining = 0
         hasOfferedTrivialSolve = startsTrivial
         hasStoppedTrivialSolve = false
         // The connection may be back.
@@ -246,7 +221,7 @@ public class PracticeStore internal constructor(
 
     private fun navigate(change: MoveTree.() -> Unit) {
         val isReplying = activity == PracticeActivity.REPLYING
-        if ((activity != PracticeActivity.IDLE && !isReplying) || isAsking) return
+        if ((activity != PracticeActivity.IDLE && !isReplying) || isAskingToSolveTrivialPosition) return
         val before = tree.current
         tree.change()
         // Only going somewhere else interrupts the opponent.
@@ -283,7 +258,7 @@ public class PracticeStore internal constructor(
         hintRest?.cancel()
         isHintResting = true
         hintRest = scope.launch {
-            delay(BUTTON_REST)
+            delay(HINT_REST)
             isHintResting = false
             publish()
         }
@@ -400,7 +375,7 @@ public class PracticeStore internal constructor(
         if (activity == PracticeActivity.SOLVING) return true
 
         activity = PracticeActivity.IDLE
-        if (!offerTrivialSolve() && !offerDraw(advice)) {
+        if (!offerTrivialSolve()) {
             announce(advice)
             answerWithPremove()
         }
@@ -440,27 +415,6 @@ public class PracticeStore internal constructor(
             TrivialPositions.PLAY_ON -> return false
         }
         return true
-    }
-
-    /** Returns `true` when the opponent, who has just replied, offers a draw. */
-    private fun offerDraw(advice: Advice): Boolean {
-        if (!challenge.offersDraw || !advice.isCertainDraw) return false
-        val moves = tree.game.history.count { it.side == player }
-        if (moves < MOVES_BEFORE_DRAW_OFFER || movesSinceDeclining < MOVES_BEFORE_DRAW_OFFER) return false
-        drawOffer = DrawOffer(moves, canAccept = false)
-        pendingEvents += PracticeUiEvent.Asked
-        restOffer()
-        return true
-    }
-
-    /** Accepting takes the place of Hint and of the button that clears the premoves, just when they are wanted. */
-    private fun restOffer() {
-        offerRest?.cancel()
-        offerRest = scope.launch {
-            delay(BUTTON_REST)
-            drawOffer = drawOffer?.copy(canAccept = true)
-            publish()
-        }
     }
 
     private fun finishIfOver(): Boolean {
@@ -514,7 +468,6 @@ public class PracticeStore internal constructor(
             isAssisted = isAssisted,
             isManual = isManual,
             isAskingToSolveTrivialPosition = isAskingToSolveTrivialPosition,
-            drawOffer = drawOffer,
             canMove = canMove,
             canRequestReply = canRequestReply,
             canStepBack = tree.canStepBack,
@@ -530,12 +483,7 @@ public class PracticeStore internal constructor(
 
 /** Long enough for the reply to arrive on its square and stay there for about 0.3 seconds. */
 private val REPLY_SHOWN = 560.milliseconds
-
-/** How long a button that has taken the place of another one ignores taps, which may have been meant for that one. */
-private val BUTTON_REST = 600.milliseconds
-
-/** Enough to show that the player knows how to hold the draw. */
-private const val MOVES_BEFORE_DRAW_OFFER = 15
+private val HINT_REST = 600.milliseconds
 
 private val PracticeSettings.limit: SearchLimit get() = SearchLimit(searchDepth, searchSeconds * 1000)
 
