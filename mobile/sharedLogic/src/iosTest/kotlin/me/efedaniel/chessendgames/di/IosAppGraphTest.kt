@@ -12,6 +12,7 @@ import me.efedaniel.chessendgames.domain.model.PracticeSettings
 import me.efedaniel.chessendgames.presentation.state.PracticeActivity
 import me.efedaniel.chessendgames.presentation.state.PracticeUiAction
 import me.efedaniel.chessendgames.testutil.FakePlatformEngine
+import me.efedaniel.chessendgames.testutil.lessonsFile
 import me.efedaniel.chessendgames.testutil.positionsFile
 import okio.FileSystem
 import okio.Path
@@ -30,7 +31,8 @@ class IosAppGraphTest {
     private val engine = FakePlatformEngine()
 
     private fun graph(directory: Path): AppGraph = createIosAppGraph(
-        engine, positionsFile("endgamedatabase.json"), positionsFile("checkmate.json"), "TestApp/1.0", "$directory",
+        engine, positionsFile("endgamedatabase.json"), positionsFile("checkmate.json"), lessonsFile(), "TestApp/1.0",
+        "$directory",
     )
 
     private fun emptyDirectory(): Path = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / NSUUID().UUIDString
@@ -76,7 +78,8 @@ class IosAppGraphTest {
             override fun write(value: String) = Unit
         }
         val directory = emptyDirectory()
-        val graph = createGraph(engine, """{"categories":[]}""", "[]", "TestApp/1.0", { directory }, cloud)
+        val graph =
+            createGraph(engine, """{"categories":[]}""", "[]", lessonsFile(), "TestApp/1.0", { directory }, cloud)
         waitUntil { reads.value > 0 }
         assertSame(cloud, graph.cloudStore)
     }
