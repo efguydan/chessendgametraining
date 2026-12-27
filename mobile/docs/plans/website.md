@@ -7,6 +7,7 @@ A small public site at `chessendgames.efedaniel.me` that the App Store listing c
 ## Current state
 
 - The site is built, in `mobile/website`, and online. The rest of `efedaniel.me` is used for other things.
+- The page for beta testers is built, but it waits for the public link from TestFlight.
 - The app has a privacy policy (`PrivacyPolicy.swift`), and "Report a problem" opens the repository's GitHub issues.
 - The app's look is settled: see [the iOS app plan](ios-app.md).
 
@@ -18,7 +19,8 @@ A small public site at `chessendgames.efedaniel.me` that the App Store listing c
 
 | Page | What it holds |
 | --- | --- |
-| `/` | What the app does, screenshots, "Coming soon to the App Store", the source code |
+| `/` | What the app does, screenshots, "Coming soon to the App Store", a button to the beta, the source code |
+| `/iosbeta` | How to join the beta on TestFlight, in three steps, and how to send feedback |
 | `/privacy` | The app's privacy policy, with the same words as in the app |
 | `/support` | Common questions, and how to report a problem |
 | 404 | A way back |
@@ -28,6 +30,7 @@ A small public site at `chessendgames.efedaniel.me` that the App Store listing c
 1. Mockups for desktop and phone, light and dark, reviewed by the owner before anything is built. Done.
 2. The pages, [an ADR for the hosting](../adrs/0004-website-on-cloudflare-workers.md), and [the Cloudflare settings](../architecture/website.md#deployment). Done.
 3. Connected in the Cloudflare dashboard by the owner, then checked at the real address. Done.
+4. The page for beta testers. The owner has approved the design. It goes online with the [public link](release.md#testers-from-outside).
 
 ## Testing
 
@@ -36,13 +39,15 @@ A small public site at `chessendgames.efedaniel.me` that the App Store listing c
 
 ## Decisions
 
-- The site uses the app's name, which is ours in App Store Connect. If it changes after all, change it in all four pages and in `link-preview.png`. Upstream has [agreed](https://github.com/supertorpe/chessendgametraining/issues/102) to the app, and asked for a link to their project. The site does not say how many positions there are or where they come from, and gives no release date.
+- The site uses the app's name, which is ours in App Store Connect. If it changes after all, change it on every page and in `link-preview.png`. Upstream has [agreed](https://github.com/supertorpe/chessendgametraining/issues/102) to the app, and asked for a link to their project. The site does not say how many positions there are or where they come from, and gives no release date.
 - The answers on Support open softly in browsers that can do that with CSS alone. A press on the switch fades the theme. This is not a view transition, because in Safari on iPhone that leaves out the page behind the bars.
 - No previews on `workers.dev`, so no old version of the privacy policy stays readable there.
 - No analytics, no cookies and no email address.
+- The beta page has one column, like Support, and only what a tester needs to join. It promises nothing about results from the beta in the App Store version, because Apple does not promise that they stay.
 - UK English, like the app.
 - The upstream project, Stockfish and GPL-3.0 are credited on every page, and the site says that the app is not upstream's.
 
 ## Open questions
 
+- What happens to the beta page and its button once the app is in the App Store.
 - An email address for support, once mail on the domain is set up.

@@ -2,6 +2,14 @@
 
 One short entry per merged pull request, newest first.
 
+## A page for testing the beta (December 2026)
+
+- **Landed:** `/iosbeta` on the website leads through joining the beta in TestFlight in three steps, and says how to send feedback. A button on Home leads there. Printed buttons are dark on white now.
+- **Decisions:** one column like Support, and no email address on the site: feedback goes through TestFlight. The site's test fails while the page has no real invitation.
+- **Follow-ups:** the page is online before Apple has approved a build for testers from outside, by the owner's decision. Until then the invitation says that it takes no new testers. What happens to the page once the app is in the App Store.
+- **Review (Opus, xhigh):** the page was right. Fixed: screen readers did not get the numbers of the steps, App Store is a service mark and not a trademark, and the test took a link that was only in a comment.
+- **Verified:** in Chrome with Cloudflare's local server, all pages at 18 widths from 320 to 1920 px, dark and light, with the keyboard, large text, reduced motion and without JavaScript, and in Safari in an iPhone simulator. Not verified: a real screen reader, and the steps in TestFlight.
+
 ## Built with Xcode 27 (December 2026)
 
 - **Landed:** releases are built with Xcode 27.3 and the iOS 27 SDK, which Apple requires from April 2027. Kotlin 2.5.0, SKIE 0.10.17 and Metro 1.6.1 came with it. The lanes find Xcode 27 by themselves. The version is 0.0.2.

@@ -107,10 +107,21 @@ class SiteTest(unittest.TestCase):
                         path, _, anchor = address.removeprefix(HOST).partition("#")
                         if path.startswith("/"):
                             self.assertIn(path, ADDRESSES)
-                        elif anchor:
-                            self.assertIn(f'id="{anchor}"', source)
+                        if anchor and (not path or path in PAGES):
+                            self.assertIn(f'id="{anchor}"', PAGES[path or page])
         for path in re.findall(r'url\("?(.+?)"?\)', STYLES) + re.findall(r"^(/[^*\s]+)$", HEADERS, re.MULTILINE):
             self.assertIn(path, ADDRESSES)
+
+    def test_the_beta_page_has_its_invitation(self):
+        links = [tag["attributes"].get("href", "") for tag in Tags(PAGES["/iosbeta"]).found if tag["tag"] == "a"]
+        invitations = [link for link in links if link.startswith("https://testflight.apple.com/")]
+        self.assertEqual(len(invitations), 1, "iosbeta.html needs one link to TestFlight's invitation.")
+        self.assertRegex(
+            invitations[0],
+            r"^https://testflight\.apple\.com/join/[A-Za-z0-9]+$",
+            "Do not merge or deploy yet: iosbeta.html still has the placeholder for TestFlight's invitation. Replace "
+            "it with the public link from App Store Connect, https://testflight.apple.com/join/ and a code.",
+        )
 
     def test_nothing_comes_from_another_host_or_is_inline(self):
         for page, source in PAGES.items():
