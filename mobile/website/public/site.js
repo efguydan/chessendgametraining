@@ -46,7 +46,9 @@
     }
   }
 
+  // At once, also when the page was left in the middle of a fade.
   function show(theme) {
+    root.classList.remove('fading');
     if (theme) {
       chosen = theme;
       root.dataset.theme = theme;
@@ -62,7 +64,11 @@
   // Waits until an image can be drawn without an empty moment.
   async function drawable(img) {
     await null; // The browser only now picks another file from a <picture>.
-    if (!img.complete) await new Promise((done) => { img.onload = img.onerror = done; });
+    if (!img.complete) await new Promise((done) => {
+      img.onload = img.onerror = done;
+      // Safari gives up on it without a word when the visitor leaves the page.
+      addEventListener('pageshow', done, { once: true });
+    });
     await img.decode().catch(() => {});
   }
 
@@ -76,14 +82,18 @@
     await drawable(dark);
     source.remove();
     await drawable(light);
+    if (dark.naturalWidth && light.naturalWidth) return;
+    // One did not load. Back to a single picture, so that the next press asks for it again.
+    source.media = isDark() ? 'all' : 'not all';
+    picture.prepend(source);
+    dark.remove();
   }
 
   // The colours fade in styles.css. The bars of the browser follow them here.
   function follow() {
-    const fading = root.getAnimations().length > 0;
-    root.classList.toggle('fading', fading);
     colourBars(getComputedStyle(root).getPropertyValue('--bg'));
-    if (fading) requestAnimationFrame(follow);
+    if (root.getAnimations().length) requestAnimationFrame(follow);
+    else root.classList.remove('fading');
   }
 
   // Not a view transition: on iPhone that leaves out the page behind Safari's bars.
@@ -95,8 +105,10 @@
     // On a slow connection the old screenshot stays until the new one is there.
     const limit = new Promise((done) => setTimeout(done, 300));
     await Promise.race([Promise.all(inView.map(stack)), limit]);
-    root.classList.add('fading');
+    // There already: the visitor pressed again, or left the page and came back.
+    if (root.dataset.theme === chosen) return;
     show(chosen);
+    root.classList.add('fading');
     follow();
   }
 

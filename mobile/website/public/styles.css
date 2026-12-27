@@ -263,6 +263,9 @@ p a { padding-block: 13px; }
 
 .switch .on-dark { opacity: var(--dark); }
 
+/* Taking .fading away then also ends a fade that is under way. */
+:root { transition: none; }
+
 /* site.js sets this for a press on the switch, and for nothing else. The colours fade here
    on the page, and everything on it follows. */
 .fading {

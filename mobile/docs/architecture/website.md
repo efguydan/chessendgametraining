@@ -16,7 +16,7 @@ The app's public website, in `mobile/website`: four pages of plain HTML and CSS 
 
 - **Header and footer** are repeated in every page. Change them in all four.
 - **Addresses** start with `/`, because the 404 page is shown at any depth.
-- **Pictures** have their real size in `width` and `height`, so nothing moves while they load. Screenshots come in a dark and a light version, and the browser loads only the one it shows. A press on the switch loads the other one too, and lays the dark one over the light one.
+- **Pictures** have their real size in `width` and `height`, so nothing moves while they load. Screenshots come in a dark and a light version, and the browser loads only the one it shows. A press on the switch loads the other one too. In view, the dark one is laid over the light one for the fade. The rest just change file.
 - **Figtree** is the Latin part of the variable font, version 2.002, as Google Fonts serves it. The version is in the file name. A new version gets a new name, in `styles.css`, in `_headers` and in the `<head>` of every page.
 - **`link-preview.png`** is what other sites show next to a link to ours. It is a picture of the icon, the name and the board, 1200 by 630 pixels.
 
