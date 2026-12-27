@@ -246,7 +246,7 @@ struct LessonViewModelTests {
     }
 
     @Test func holdingADrawByRepetitionSolvesThePosition() async throws {
-        try await practise { model, _ in
+        try await practise { model, services in
             engine.replies = ["b6b7", "b7b6", "b6b7", "b7b6"]
             for (index, move) in [("d7", "d8"), ("d8", "d7"), ("d7", "d8"), ("d8", "d7")].enumerated() {
                 #expect(model.state.result == nil)
@@ -258,7 +258,8 @@ struct LessonViewModelTests {
             #expect(result.title == "Draw" && result.isSuccess)
             #expect(result.message == "The same position came up three times")
             #expect(result.lessonStep == .position(LessonPositionId(lesson: "rook-pawn-draw", index: 1)))
-            #expect(model.state.progress == "Reach the corner, solved")
+            let lesson = services.graph.lessonCatalog["rook-pawn-draw"]
+            #expect(services.graph.progressRepository.progress.value.solvedCount(in: lesson) == 1)
             #expect(feedback.cues.last == .solved)
         }
     }
