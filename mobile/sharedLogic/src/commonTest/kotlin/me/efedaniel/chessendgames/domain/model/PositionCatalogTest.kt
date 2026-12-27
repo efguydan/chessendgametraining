@@ -18,7 +18,7 @@ import kotlin.test.assertTrue
 class PositionCatalogTest {
     @Test
     fun everyBundledPositionIsPlayable() {
-        assertEquals(3458, bundledCatalog.count)
+        assertEquals(3457, bundledCatalog.count)
         assertEquals(List(10) { 1000 }, bundledCatalog.matePuzzles.map { it.size })
 
         val endgames = bundledCatalog.categories.flatMap { it.subcategories }.flatMap { it.games }.map { it.fen }
@@ -75,8 +75,8 @@ class PositionCatalogTest {
         assertEquals(upstreamCatalog.count, upstream.size)
         assertEquals(bundledCatalog.count, bundled.size)
         assertEquals(126, lines.size)
-        assertEquals(113, lines.count { "\"hide\"" in it })
-        assertEquals(113 + 2, (upstream.keys - bundled.keys).size)
+        assertEquals(114, lines.count { "\"hide\"" in it })
+        assertEquals(114 + 2, (upstream.keys - bundled.keys).size)
 
         // Two that White can win only by taking en passant.
         assertEquals(
@@ -93,13 +93,13 @@ class PositionCatalogTest {
         }
 
         val changed = bundledPositions.filter { it.fen in upstream && it != upstream[it.fen] }
-        assertEquals(11, changed.size)
+        assertEquals(10, changed.size)
         for (position in changed) {
             assertEquals(Goal.DRAW, upstream[position.fen]?.goal)
             assertEquals(upstream[position.fen]?.copy(goal = Goal.CHECKMATE), position)
         }
         // The other studies ended in a draw, so they are not these positions.
-        assertEquals(listOf("V. Evreinov", "H. Rinck", "A. Wotawa"), changed.mapNotNull { it.composer?.name })
+        assertEquals(listOf("H. Rinck", "A. Wotawa"), changed.mapNotNull { it.composer?.name })
     }
 
     /** Three positions, two of them alone in their subcategory. */
@@ -184,8 +184,9 @@ class PositionCatalogTest {
         for (square in listOf("d6", "c5", "c3", "x")) refusesSquare(square, pawns)
         // White takes en passant only on the sixth rank.
         refusesSquare("c3", "4k3/8/8/8/8/8/2pP4/4K3 w - - 0 1")
-        // Something stands where the pawn came from, or no pawn is there.
+        // Something stands where the pawn came from or what it came past, or no pawn is there.
         refusesSquare("c6", pawns.replace("4k3/8", "4k3/2n5"))
+        refusesSquare("c6", pawns.replace("4k3/8/8", "4k3/8/2n5"))
         refusesSquare("c6", pawns.replace("2pP4", "2nP4"))
         // Before the step, the pawn on g7 would have given check with Black to move, or the bishop on a7.
         refusesSquare("g6", "8/8/4k2K/6pP/5Pp1/8/8/8 w - - 0 1")
@@ -229,10 +230,10 @@ class PositionCatalogTest {
         val lines = composersFile().lines().count { "\"name\"" in it }
         val upstream = upstreamCatalog.positions.mapNotNull { it.composer }
         assertEquals(lines, upstream.size)
-        assertEquals(2079, upstream.size)
-        assertEquals(2009, upstream.count { it.year != null })
+        assertEquals(2078, upstream.size)
+        assertEquals(2008, upstream.count { it.year != null })
         // The others are hidden.
-        assertEquals(1980, bundledPositions.count { it.composer != null })
+        assertEquals(1979, bundledPositions.count { it.composer != null })
 
         fun composer(fen: String) = bundledPositions.single { it.fen == fen }.composer
         assertEquals(Composer("F. Saavedra and G. Barbier", 1895), composer("8/8/1KP5/3r4/8/8/8/k7 w - - 0 1"))

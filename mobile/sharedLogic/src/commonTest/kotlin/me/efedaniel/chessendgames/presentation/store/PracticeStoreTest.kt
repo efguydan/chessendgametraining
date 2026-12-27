@@ -257,6 +257,18 @@ class PracticeStoreTest {
     }
 
     @Test
+    fun aDoubleStepDuringTheGameIsAMoveLikeAnyOther() = runTest {
+        val harness = harness("4k3/2p5/8/3P4/8/8/8/4K3 w - - 0 1", 1 to "c7c5")
+        assertNull(harness.state.lastMove)
+        harness.play("e1e2")
+        // White can take en passant now, but the step belongs to the game.
+        assertTrue("d5c6" in harness.state.legalMoves.map { it.uci })
+        assertNull(harness.state.stepBeforeStart)
+        assertEquals("c7c5", harness.state.lastMove?.uci)
+        assertEquals(listOf("Ke2", "c5"), harness.state.line.map { it.played.san })
+    }
+
+    @Test
     fun aDoubleStepIsShownOnlyWhenItCanBeAnswered() = runTest {
         fun step(fen: String) = harness(fen).state.stepBeforeStart?.uci
         assertEquals("d2d4", step("4k3/8/8/8/2pP4/8/8/4K3 b - d3 0 1"))
@@ -267,6 +279,7 @@ class PracticeStoreTest {
         // Without the square in the FEN, or when no pawn can have made the step.
         assertNull(step("4k3/8/8/2pP4/8/8/8/4K3 w - - 0 1"))
         assertNull(step("4k3/2n5/8/2pP4/8/8/8/4K3 w - c6 0 1"))
+        assertNull(step("4k3/8/2n5/2pP4/8/8/8/4K3 w - c6 0 1"))
         assertNull(harness("4k3/8/8/2pP4/8/8/8/4K3 w - - 0 1").state.lastMove)
     }
 

@@ -31,6 +31,8 @@ WRONG = {
     ("draw", "loss"): "The goal is a draw, but the opponent wins.",
     ("draw", "win"): "The goal is a draw, but the player can win.",
 }
+# Why a position is hidden that asks for a draw and can be won. This was tried in the app, and nothing here checks it.
+WEAK_HINT = "The player can win, but the app's hint gives the win away."
 RIGHT = {("win", "win"), ("draw", "draw"), ("draw", "cursed-win"), ("draw", "blessed-loss")}
 
 # The same result for the other side.
@@ -40,6 +42,8 @@ FOR_THE_OTHER = {
 
 # How a result is known. Only the first is a proof.
 PROVEN, CERTAIN, LIKELY = "proven by the tablebase", "certain", "very likely"
+# How deep the engine has to have searched before a level score counts.
+LEVEL_DEPTH = 80
 
 last_request = 0.0
 
@@ -88,26 +92,35 @@ def is_small(fen):
 def expected(found, tablebase):
     """What Stockfish expects, and how sure that is. Where its line ends with seven pieces or fewer, the tablebase has to
     agree, and tells a win from one that takes too long."""
-    fen, mate, score = found["fen"], found.get("mate"), found.get("cp")
+    fen, mate, score, depth = found["fen"], found.get("mate"), found.get("cp"), found.get("depth")
     if (mate is None) == (score is None):
         raise Mistake("the engine's answer needs either mate or cp")
+    if not isinstance(depth, int):
+        raise Mistake("the engine's answer has no depth")
     if mate is not None:
         result = "win" if mate > 0 else "loss"
     elif abs(score) >= 500:
         result = "win" if score > 0 else "loss"
-    elif abs(score) <= 100:
+    elif abs(score) < 100:
+        if depth < LEVEL_DEPTH:
+            raise Mistake(f"a level score needs a depth of {LEVEL_DEPTH}, and this one has {depth}")
         result = "draw"
     else:
         raise Mistake(f"the engine's score of {score} is not clear")
     # From about 200 pawns on, the score stands for a position in the engine's own endgame tables.
     sure = CERTAIN if mate is not None or abs(score) >= 19000 else LIKELY
-    if found["sure"] != sure:
+    if found.get("sure") != sure:
         raise Mistake(f"the engine's answer is {sure}")
 
+    if not found.get("line"):
+        raise Mistake("the engine's answer has no line")
     if chess:
         board = chess.Board(fen)
         for move in found["line"].split():
-            board.push_san(move)
+            try:
+                board.push_san(move)
+            except ValueError:
+                raise Mistake(f"the engine's line has {move}, which is not possible there") from None
         end = " ".join(board.fen().split()[:4]) + " 0 1"
         if found.get("end", end) != end or "end" not in found and not board.is_checkmate():
             raise Mistake(f"the engine's line ends in {end}")
@@ -136,6 +149,8 @@ def check(fen, goal, correction, result):
     if "hide" in correction:
         if correction["hide"] is not True:
             raise Mistake("hide can only be true")
+        if (goal, found) == ("draw", "win"):
+            reason = WEAK_HINT
     else:
         if "fen" in correction:
             # The app checks that only the square is new, and that a pawn can have come past it.
