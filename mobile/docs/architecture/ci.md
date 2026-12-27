@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | Website | Linux | [The website's test](website.md#test), which also compares its privacy page with the app's policy |
 | Release tools | Linux | The checks before a release, and the texts for the App Store. See [Release](release.md#tests) |
-| Shared core (JVM) | Linux | Shared tests on the JVM |
+| Shared core (JVM) | Linux | Shared tests on the JVM, and [the corrections of the positions](../../content/README.md#corrections) against the stored answers of the tablebase |
 | macOS checks | macOS | See below |
 | All checks | Linux | Passes only if the others did |
 
@@ -40,6 +40,7 @@ GitHub runs that second workflow from the default branch only, so it works, and 
 ```bash
 python3 mobile/website/test_site.py
 (cd mobile/iosApp && ruby fastlane/tests/checks_test.rb)
+python3 mobile/content/corrections/check.py --offline
 
 cd mobile
 ./gradlew :sharedLogic:jvmTest

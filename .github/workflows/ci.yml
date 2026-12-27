@@ -146,6 +146,10 @@ jobs:
       - name: Run the shared tests
         working-directory: mobile
         run: ./gradlew --init-script ../.github/gradle/test-logging.init.gradle.kts :sharedLogic:jvmTest
+      - name: Check the corrections of the positions
+        # Also after a failed test, so that one failure does not hide the other.
+        if: ${{ !cancelled() }}
+        run: python3 mobile/content/corrections/check.py --offline
       - name: Upload the test reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
