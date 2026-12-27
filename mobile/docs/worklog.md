@@ -19,6 +19,15 @@ One short entry per merged pull request, newest first.
 - **Review (Opus, xhigh):** every drawing was true at its step. Fixed: no test noticed when the drawings were missing from the board. The content check accepted some arrows that led to a wrong square, and now wants the end of every arrow named in the words of its step. One step of the Vancura lesson got the arrow that an earlier, matching step has.
 - **Verified:** the content check, shared tests on the JVM and the iOS simulator, and app tests on iOS 27.2, before the last fixes also on 26.5 and 18.6. Every step against pictures of the app, forwards, backwards and in fast steps, on the SE and the 17 Pro. Not verified: VoiceOver by ear, a real iPhone, and turning a real iPad.
 
+## Fade between light and dark on the website (December 2026)
+
+- **Landed:** a press on the switch fades the whole page in a quarter of a second, with the screenshots and the browser's bars. With reduced motion it changes at once, as before. The sections have 30 % more space between them. The answer about draws on Support no longer mentions a draw offer, which the app does not have.
+- **Decisions:** the values of the theme fade on the page itself. A view transition was tried first, and in Safari on iPhone it left out the page behind the bars.
+- **Deviations:** none.
+- **Follow-ups:** after a press to dark, a screenshot has a thin, slightly brighter line at its rounded corners. It is hard to see, so it stays.
+- **Review (Opus, xhigh):** one bug, fixed: a screenshot that failed to load during a press stayed broken until a reload. Going back to a page that was left in the middle of a fade no longer fades it.
+- **Verified:** in Chrome with Cloudflare's local server, in WebKit, and in Safari in iPhone simulators: both directions, quick presses, slow and failing pictures, going back, reduced motion and the keyboard. At rest every page looks as before, apart from the space. Not verified: Firefox, Safari on a Mac, and a real iPhone.
+
 ## Composers (December 2026)
 
 - **Landed:** a line under the goal says who composed a position and when, such as "E. Pogosyants, 1976", for 2,084 of the 3,571 positions. The Credits have a page about where the endgame positions come from, and the About page links to the original app.
