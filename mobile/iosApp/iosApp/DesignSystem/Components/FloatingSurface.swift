@@ -66,7 +66,11 @@ private struct FloatingSurface<S: InsettableShape>: ViewModifier {
     private var glass: Glass {
         role == .sheet
             ? .regular.tint(palette.sheetGlass)
-            : .regular.tint(palette.controlGlass).interactive()
+            : .regular.tint(controlTint).interactive()
+    }
+
+    private var controlTint: Color {
+        if #available(iOS 27, *) { palette.controlGlassSinceIOS27 } else { palette.controlGlass }
     }
 
     @ViewBuilder private var solidSurface: some View {

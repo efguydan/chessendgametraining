@@ -22,6 +22,16 @@ struct PaletteTests {
         }
     }
 
+    /// Tests cannot see glass. In screenshots, dark glass without a tint looks like the surround behind it on iOS 26,
+    /// and like the surround under 14% white on iOS 27. The tint then mixes with that.
+    @Test func secondaryTextIsReadableOnDarkGlass() {
+        for palette in AppTheme.allCases.map({ $0.palette(for: .dark) }) {
+            let lighterGlass = laid(.white.opacity(0.14), over: palette.surround)
+            #expect(contrast(palette.inkSecondary, laid(palette.controlGlass, over: palette.surround)) >= 4.5)
+            #expect(contrast(palette.inkSecondary, laid(palette.controlGlassSinceIOS27, over: lighterGlass)) >= 4.5)
+        }
+    }
+
     @Test func theBoardIsReadableInEveryTheme() {
         for board in Self.palettes.map(\.board) {
             #expect(contrast(board.coordinateOnLight, board.lightSquare) >= 4.5)
@@ -56,22 +66,25 @@ struct PaletteTests {
 
     /// WCAG contrast, with a translucent colour laid over the background first.
     private func contrast(_ color: Color, _ background: Color) -> Double {
-        let environment = EnvironmentValues()
-        let back = background.resolve(in: environment)
-        let front = color.resolve(in: environment)
-        let opacity = front.opacity
-        func laid(_ value: Float, _ under: Float) -> Double { Double(value * opacity + under * (1 - opacity)) }
-        let luminances = [
-            luminance(laid(front.red, back.red), laid(front.green, back.green), laid(front.blue, back.blue)),
-            luminance(Double(back.red), Double(back.green), Double(back.blue))
-        ].sorted()
+        let luminances = [luminance(laid(color, over: background)), luminance(background)].sorted()
         return (luminances[1] + 0.05) / (luminances[0] + 0.05)
     }
 
-    private func luminance(_ red: Double, _ green: Double, _ blue: Double) -> Double {
-        func linear(_ value: Double) -> Double {
-            value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+    /// The solid colour that a translucent one gives over a solid one.
+    private func laid(_ color: Color, over background: Color) -> Color {
+        let front = color.resolve(in: EnvironmentValues())
+        let back = background.resolve(in: EnvironmentValues())
+        func mixed(_ value: Float, _ under: Float) -> Double {
+            Double(value * front.opacity + under * (1 - front.opacity))
         }
-        return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
+        return Color(
+            .sRGB, red: mixed(front.red, back.red), green: mixed(front.green, back.green),
+            blue: mixed(front.blue, back.blue)
+        )
+    }
+
+    private func luminance(_ color: Color) -> Double {
+        let color = color.resolve(in: EnvironmentValues())
+        return Double(0.2126 * color.linearRed + 0.7152 * color.linearGreen + 0.0722 * color.linearBlue)
     }
 }
