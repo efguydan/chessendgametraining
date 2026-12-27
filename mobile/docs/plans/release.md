@@ -15,10 +15,10 @@ Get the [iOS app](ios-app.md) to TestFlight, and later to the App Store, with on
 
 1. **Prototype.** Done.
 2. **Owner's setup,** the first part of the list below. Done, apart from the group for TestFlight, which needs a build.
-3. **Internal TestFlight,** as version 0.0.1: `beta`, then the app on a real iPhone. No review by Apple. Look at iCloud between two devices, and at a crash report with readable names.
+3. **Internal TestFlight,** from version 0.0.1 on, one version for each upload: `beta`, then the app on a real iPhone. No review by Apple. Look at iCloud between two devices, and at a crash report with readable names.
 4. **Store page:** website online, the screenshots, and the second part of the list.
 5. **App Store candidate:** when the app has everything version 1 should have, a pull request raises `MARKETING_VERSION` to 1.0.0. `beta` uploads it, and it is tested on TestFlight like any other build. Then `store_texts` and `store_pictures` give the page its version.
-6. **App Store:** a new lane submits that same build. It refuses one whose tag is not in `master`. If something has to be fixed first, the next build is 1.0.0 again, with a higher build number. The owner releases it by hand once Apple approves.
+6. **App Store:** a new lane submits that same build. It refuses one whose tag is not in `master`. If something has to be fixed first, the next one is 1.0.1. The owner releases it by hand once Apple approves.
 
 External testers are possible after stage 3. They need a review, a description, an email address for feedback and a contact.
 
@@ -62,7 +62,7 @@ The arguments open a screen, but play no moves. `-fen` gives a position from the
 
 Made by the owner on 27 December 2026. [ADR 0005](../adrs/0005-releases-with-fastlane-from-the-owners-mac.md) has those about the tools.
 
-- **Version:** 0.0.1 for TestFlight, 1.0.0 for the App Store. The build we submit is one that was tested, so 1.0.0 goes through TestFlight too.
+- **Version:** every upload has a version of its own, which is also its tag. TestFlight starts with 0.0.1, and the App Store with 1.0.0. The build we submit is one that was tested, so 1.0.0 goes through TestFlight too.
 - **Category:** Games (Board, Strategy), then Education, like most chess apps. Apple asks for a licence for games in China mainland and in Vietnam, so the app is not offered there.
 - **Subtitle:** "Play them out to the end".
 - **Licence:** our own text, because Apple's standard one contradicts the GPL.

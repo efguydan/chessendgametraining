@@ -32,14 +32,14 @@ After every change of Xcode, Kotlin or fastlane, run `dry_run`. After a change o
 
 ## Versions
 
-- `MARKETING_VERSION` in `Config.xcconfig` is the version players see. It is raised by hand, in a pull request.
-- The build number is the newest upload in App Store Connect plus one, across all versions: 0.0.1 (7) is followed by 1.0.0 (8). In the repository it stays 1, for development builds.
+- `MARKETING_VERSION` in `Config.xcconfig` is the version players see. It is raised by hand, in a pull request, before every upload. `beta` refuses a version that has its tag already.
+- The build number is the newest upload in App Store Connect plus one, across all versions: 0.0.1 (1) is followed by 0.0.2 (2). In the repository it stays 1, for development builds.
 - Uploads that fail in Apple's checks count too, so no number comes twice.
 - Once a version is in the App Store, every upload needs a higher one. `beta` refuses anything else.
 
 ## The tag
 
-Every upload gets a public tag on its commit. It is the version, such as `0.0.1`. Further uploads of the same version have the build number behind it, such as `0.0.1-2`. This is the source that the GPL asks for.
+Every upload is a release of its own, with a version of its own, and the version is its public tag, such as `0.0.1`. This is the source that the GPL asks for.
 
 - **Before the build,** the commit has to be on GitHub, in `develop` or `master`. The tag must not exist yet, and `git push --dry-run` has to work for it.
 - **Right before the upload,** the lane checks again that nothing in the checkout has changed since the start.

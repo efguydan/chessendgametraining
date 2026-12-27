@@ -169,19 +169,13 @@ class CheckoutTest < Minitest::Test
     assert_equal @checkout.commit, run_git("rev-parse", "refs/tags/#{TAG}", at: @github)
   end
 
-  def test_only_the_first_upload_of_a_version_has_the_version_alone
-    assert_equal "0.0.1", @checkout.tag_for("0.0.1", 1)
-    @checkout.push_tag("0.0.1")
-    assert_equal "0.0.1-2", @checkout.tag_for("0.0.1", 2)
-    assert_equal "0.0.2", @checkout.tag_for("0.0.2", 3)
-  end
-
-  def test_a_tag_that_exists_is_refused
+  def test_a_version_that_is_released_is_refused
     run_git("tag", "--no-sign", TAG)
     assert_match(/only on this Mac/, @checkout.tag_problems(TAG).join)
     run_git("push", "--quiet", "origin", TAG)
     run_git("tag", "--delete", TAG)
-    assert_match(/on GitHub/, @checkout.tag_problems(TAG).join)
+    assert_match(/released already.*on GitHub.*Raise MARKETING_VERSION/, @checkout.tag_problems(TAG).join)
+    assert_empty @checkout.tag_problems("0.0.2")
   end
 
   def test_trying_the_tag_leaves_none

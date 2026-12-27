@@ -4,7 +4,7 @@ One short entry per merged pull request, newest first.
 
 ## Shorter release tags (December 2026)
 
-- **Landed:** the tag of an upload is only its version, such as `0.0.1`. Further uploads of the same version have the build number behind it, such as `0.0.1-2`, because each one needs its own source.
+- **Landed:** the tag of an upload is only its version, such as `0.0.1`. Every upload is a release with a version of its own, so the next one is 0.0.2. `beta` refuses a version that has a tag.
 - **Deviations, follow-ups:** none.
 - **Verified:** the tests of the release checks. A small change, so without a review of its own.
 
