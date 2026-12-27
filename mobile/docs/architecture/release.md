@@ -1,0 +1,89 @@
+# Release
+
+How the iOS app gets to TestFlight and to its page in the App Store, with fastlane in `mobile/iosApp/fastlane`. [ADR 0005](../adrs/0005-releases-with-fastlane-from-the-owners-mac.md) has the reasons, and the [plan](../plans/release.md) what is still to do.
+
+## Commands
+
+```bash
+cd mobile/iosApp
+SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" bundle install   # once
+bundle exec fastlane check           # what is still missing. Does not talk to Apple
+bundle exec fastlane dry_run         # an unsigned release build. Does not talk to Apple
+bundle exec fastlane account         # do the key, the team and the app belong together? Only reads
+bundle exec fastlane beta            # build, sign, upload to TestFlight, tag
+bundle exec fastlane store_texts     # send the texts. Submits nothing
+bundle exec fastlane store_pictures  # send the screenshots. Submits nothing
+```
+
+`SDKROOT` is needed where the command line tools are newer than Xcode. The gems then do not compile without it. Ruby's version is in `.ruby-version`, and the one that comes with macOS is too old.
+
+Releases are built with Xcode 27, because from April 2027 Apple takes no builds from an older one. The lanes take the selected one if it is 27, and otherwise the newest 27 in `/Applications`. They never take a beta. If it is elsewhere, name it: `DEVELOPER_DIR=…/Xcode.app/Contents/Developer bundle exec fastlane dry_run`.
+
+Run `dry_run` before every upload, and after every change of Xcode, Kotlin or fastlane. Until [CI has Xcode 27](ci.md#xcode), nothing else builds the app with the iOS 27 SDK. After a change of fastlane, run `account` too.
+
+**Do not share the output of `beta`, or the files in `~/Library/Logs/gym`.** They have the team id and the ids of the key in them.
+
+## The right team, every time
+
+- The team and the key are in `~/.config/chess-endgames/release.conf`, outside the repository. Without that file no lane signs or uploads. `check` says what goes in.
+- With a key, Xcode does not use the accounts that are signed in on the Mac.
+- Before building, `beta` asks Apple whether this key's account has our app id, and whether the id belongs to the team in the settings. Another team's key fails here.
+- Xcode signs twice. The archive gets a development certificate from the Mac's keychain, and the export then gets the one for the App Store, which Apple keeps unless the keychain has one. Xcode takes only certificates of the team it is given, so it should use the work team's for neither.
+- The lane does not rely on that. After building, it reads the signature of what would be uploaded: the team, a certificate for the App Store, the app id, and iCloud. Only then does it upload.
+- No lane runs when a variable is set that would change what fastlane or Xcode does, such as one of another project. `XCODE_XCCONFIG_FILE` is among them, because it wins over the team we pass. The lanes that talk to Apple also stop when a private id is found in a file of the repository. Xcode writes the team into the project when somebody chooses it there.
+
+## Versions
+
+- `MARKETING_VERSION` in `Config.xcconfig` is the version players see. It is raised by hand, in a pull request, before every upload. `beta` refuses a version that has its tag already.
+- The build number is the newest upload in App Store Connect plus one, across all versions: 0.0.1 (1) is followed by 0.0.2 (2). In the repository it stays 1, for development builds.
+- Uploads that fail in Apple's checks count too, so no number comes twice.
+- Once a version is in the App Store, every upload needs a higher one. `beta` refuses anything else.
+
+## The tag
+
+Every upload is a release of its own, with a version of its own, and the version is its public tag, such as `0.0.1`. This is the source that the GPL asks for.
+
+- **Before the build,** the commit has to be on GitHub, in `develop` or `master`. The tag must not exist yet, and `git push --dry-run` has to work for it.
+- **Right before the upload,** the lane checks again that nothing in the checkout has changed since the start.
+- **After the upload,** the lane makes the tag on GitHub. `git fetch --tags` brings it to the Mac.
+
+When something fails at the end, the lane says what to do:
+
+- **The build is uploaded, but the tag is missing.** Do not run `beta` again. That would upload another build and leave this one without a tag. Run the command that the lane shows: `git push origin <commit>:refs/tags/0.0.1`.
+- **The upload failed.** Apple may have the build all the same. Wait a few minutes, and look under TestFlight in App Store Connect. If the build is there, tag it with that command. If it is not, run `beta` again.
+
+## The build
+
+- Every release starts without the build folders of the app and of the core. Swift modules from another Xcode version are not always built again, and with only a part of the core's folder removed, debug information was missing. It takes two to five minutes.
+- Kotlin is linked into the app, so there is one file with symbols for everything. Keep the archives in Xcode's Organizer, because crash reports need them.
+- An unsigned archive cannot be signed later. It has lost the entitlement, and the app would ship without iCloud sync.
+- `ITSAppUsesNonExemptEncryption` is false, because the app only uses the system's HTTPS. Apple then does not ask about encryption at every upload.
+
+## The store page
+
+| File in `fastlane/` | What it is |
+| --- | --- |
+| `metadata/en-GB/*.txt` | Name, subtitle, description, keywords and addresses, in UK English |
+| `metadata/*.txt` | Categories and copyright |
+| `metadata/review_information/notes.txt` | What App Review should know. The contact goes beside it, in `first_name.txt`, `last_name.txt`, `phone_number.txt` and `email_address.txt`, which git ignores |
+| `age_rating.json` | The answers about the content |
+| `licence_agreement.txt` | Our own licence text. fastlane cannot send it |
+| `screenshots/en-GB/` | The screenshots |
+
+Both store lanes first give the page the version from `Config.xcconfig`, which makes or renames it there. Then they show a preview, and ask before they send the rest. The preview leaves out the categories and the age rating. A version is never released by itself after its review. Every version after the first also needs `metadata/en-GB/release_notes.txt`.
+
+The screenshots come in three sets of six, as PNG or JPEG without an alpha channel, upright or sideways:
+
+| Set | Size upright, in pixels | Simulator |
+| --- | --- | --- |
+| `iphone-large` | 1320 x 2868 | iPhone 18 Pro Max |
+| `iphone-medium` | 1206 x 2622 | iPhone 18 Pro |
+| `ipad` | 2064 x 2752 | iPad Pro 13-inch (M5) |
+
+- Names are like `iphone-large-02-lessons.png`. fastlane tells the devices apart by the size of a picture, and shows them in the order of their names.
+- **From April 2027 a fourth set is required,** for the iPhone Duo. [Apple asks for it](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications) from every app built with the iOS 27.1 SDK or later, and ours is. The outer display has 1398 x 2034 pixels upright, and the inner one 2007 x 2853. fastlane takes these sizes, but `StorePictures` does not know them yet.
+- [Apple's page](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications) names the medium iPhone as the required one, but its table lets the large one stand in. With both we are right either way, and one layout fits both. Smaller devices get a scaled copy.
+
+## Tests
+
+`ruby fastlane/tests/checks_test.rb`, from `mobile/iosApp`, covers the settings, the variables, the search for Xcode, the tag, the signature, the store texts and the screenshots, and that nothing private is in git. Ids and pictures are made up, and a folder stands in for GitHub. It needs no gems and no Mac, and [CI](ci.md) runs it on Linux. Nothing checks whether the texts are true, so read them again when the app changes.

@@ -10,7 +10,7 @@ struct PracticeViewModelTests {
     /// King and queen against king, from the catalogue. White mates in 8.
     private static let queenEnding = PracticeStart.position(PositionId(category: 0, subcategory: 0, index: 0))
     /// White mates in 2, starting with Nf3.
-    private static let twoKnights = PracticeStart.position(PositionId(category: 3, subcategory: 2, index: 6))
+    private static let twoKnights = PracticeStart.position(PositionId(category: 3, subcategory: 2, index: 4))
 
     /// A view model that is being observed until `body` returns.
     private func practise(
@@ -53,6 +53,45 @@ struct PracticeViewModelTests {
             #expect(model.state.status.title == "Your move")
             #expect(model.state.losesMovesOnRestart)
             try await eventually("the reply is spoken") { feedback.announcements.contains("Black: king to e6") }
+        }
+    }
+
+    @Test(arguments: [true, false])
+    func aStartWithEnPassantShowsTheStepBeforeIt(isPuzzle: Bool) async throws {
+        let fen = "8/8/p6p/PpkP3P/2Pp4/8/2K5/8 w - b6 0 1"
+        let words = "Black has just played b7-b5", step = Move(from: Square("b7"), to: Square("b5"), promotion: nil)
+        engine.replies = ["c5b6"]
+        let start = isPuzzle ? PracticeStart.matePuzzle(fen: fen, mateIn: 9) : .custom(fen: fen, goal: .checkmate)
+        try await practise(start) { model, _ in
+            @MainActor func expectTheStart() {
+                #expect(model.state.board.lastMove == step)
+                #expect(model.state.status.title == words)
+                #expect(model.state.board.spoken.hasSuffix("pawn h6. Black has just played b7 to b5"))
+                #expect(model.state.currentMove == nil)
+                #expect(!model.state.canStepBack)
+            }
+            expectTheStart()
+            #expect(model.state.strip.isEmpty)
+
+            play("a5", "b6", in: model)
+            #expect(model.state.board.spokenStepBefore == nil)
+            try await eventually("the reply arrives") { model.state.strip.count == 2 }
+            #expect(model.state.strip.map(\.san) == ["axb6", "Kxb6"])
+            #expect(model.state.status.title == "Your move")
+            #expect(!model.state.board.spoken.contains("just played"))
+
+            model.send(.step(.back))
+            model.send(.step(.back))
+            expectTheStart()
+            #expect(model.state.strip.count == 2)
+
+            model.send(.restart)
+            #expect(model.state.board.lastMove == step)
+            engine.replies = ["a5b6"]
+            model.send(.hint)
+            try await eventually("the hint arrives") { model.state.board.hint != nil }
+            #expect(model.state.status.title == "Try axb6")
+            #expect(model.state.board.lastMove == step)
         }
     }
 

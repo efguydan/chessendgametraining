@@ -2,8 +2,9 @@ name: CI
 
 # Tests for everything under mobile/, on every pull request and every push to
 # develop and master. A job is skipped when a change touches nothing it reads: a
-# change to the website alone starts neither the core tests nor a Mac. Make "All
-# checks" the only required check: it always reports, also when a job was skipped.
+# change to the website or to the release tools alone starts neither the core
+# tests nor a Mac. Make "All checks" the only required check: it always reports,
+# also when a job was skipped.
 # rerun-without-machine.yml starts a run again when GitHub had no Mac for it. It
 # finds this workflow by its name, and the job "All checks" by its name too.
 # How to run the same checks locally: mobile/docs/architecture/ci.md
@@ -35,9 +36,9 @@ defaults:
     shell: bash
 
 env:
-  # The newest Xcode that Kotlin 2.4.21 is tested with. It has the iOS 26 SDK.
-  # Check Kotlin's compatibility guide before raising it.
-  DEVELOPER_DIR: /Applications/Xcode_26.4.app/Contents/Developer
+  # Releases are built with Xcode 27. GitHub's image for it makes tests hang, so
+  # this stays on 26 for now. When to move: mobile/docs/architecture/ci.md
+  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
 
 jobs:
   changes:
@@ -47,6 +48,7 @@ jobs:
     outputs:
       app: ${{ steps.diff.outputs.app }}
       website: ${{ steps.diff.outputs.website }}
+      release: ${{ steps.diff.outputs.release }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -73,14 +75,19 @@ jobs:
           changed() {
             if [[ -n "$base" ]] && git diff --quiet "$base" HEAD -- "$@"; then echo false; else echo true; fi
           }
+          # Everything the release tools job reads. It lies in the app's folder, but the app does not read it.
+          fastlane=(mobile/iosApp/{fastlane,Gemfile,Gemfile.lock,.bundle,.gitignore,.ruby-version})
+          release="$(changed "${fastlane[@]}" .github)"
           # Everything the core and macOS jobs read. Extend it when they read more.
-          app="$(changed mobile ':(exclude)mobile/docs' ':(exclude)mobile/website' 'code/src/static/*.json' LICENSE .github)"
+          app="$(changed mobile ':(exclude)mobile/docs' ':(exclude)mobile/website' "${fastlane[@]/#/:(exclude)}" \
+            'code/src/static/*.json' LICENSE .github)"
           # Everything the website job reads.
           about=mobile/iosApp/iosApp/Settings/About
           website="$(changed mobile/website "$about/PrivacyPolicy.swift" "$about/AppInfo.swift" .github)"
           echo "Core and macOS jobs needed: $app"
           echo "Website job needed: $website"
-          { echo "app=$app"; echo "website=$website"; } >> "$GITHUB_OUTPUT"
+          echo "Release tools job needed: $release"
+          { echo "app=$app"; echo "website=$website"; echo "release=$release"; } >> "$GITHUB_OUTPUT"
 
   website:
     name: Website
@@ -94,6 +101,26 @@ jobs:
           persist-credentials: false
       - name: Check the pages, and the privacy policy against the app's
         run: python3 mobile/website/test_site.py
+
+  release:
+    name: Release tools
+    needs: changes
+    if: needs.changes.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
+        with:
+          # The newest 3.4, and not .ruby-version: GitHub's Linux image does not have every patch
+          # release. The test needs no gems.
+          ruby-version: "3.4"
+          bundler: none
+      - name: Test the checks before a release, and check the store texts
+        working-directory: mobile/iosApp
+        run: ruby fastlane/tests/checks_test.rb
 
   core-jvm:
     name: Shared core (JVM)
@@ -119,6 +146,14 @@ jobs:
       - name: Run the shared tests
         working-directory: mobile
         run: ./gradlew --init-script ../.github/gradle/test-logging.init.gradle.kts :sharedLogic:jvmTest
+      - name: Check the corrections of the positions
+        # Also after a failed test, so that one failure does not hide the other.
+        if: ${{ !cancelled() }}
+        # With python-chess, the script also plays through the lines of the engine.
+        run: |
+          python3 -m venv "$RUNNER_TEMP/content"
+          "$RUNNER_TEMP/content/bin/pip" install --require-hashes --only-binary :all: -r mobile/content/requirements.txt
+          "$RUNNER_TEMP/content/bin/python" mobile/content/corrections/check.py --offline
       - name: Upload the test reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -175,14 +210,17 @@ jobs:
       # after another one failed, so that one failure does not hide the next.
       - name: Pick an iPhone simulator
         id: simulator
-        # One with the same iOS version as the SDK. The image has several.
+        # One with the newest iOS on the image, which can be older than the SDK. The
+        # iPhone Duo has runtimes of its own, whose names end differently.
         run: |
           xcodebuild -version
-          sdk="$(xcrun --sdk iphonesimulator --show-sdk-version)"
-          id="$(xcrun simctl list devices available --json | jq -er \
-            --arg runtime "com.apple.CoreSimulator.SimRuntime.iOS-${sdk//./-}" \
-            '[.devices[$runtime][]? | select(.name | startswith("iPhone"))][0].udid')"
-          echo "id=$id" >> "$GITHUB_OUTPUT"
+          simulator="$(xcrun simctl list devices available --json | jq -er '
+            [.devices | to_entries[]
+              | (.key | capture("SimRuntime\\.iOS-(?<major>[0-9]+)-(?<minor>[0-9]+)$")) as $ios
+              | {ios: [$ios.major, $ios.minor] | map(tonumber)} + (.value[] | select(.name | startswith("iPhone")))]
+            | max_by(.ios) // error("no iPhone simulator") | "\(.udid) \(.name), iOS \(.ios | join("."))"')"
+          echo "$simulator"
+          echo "id=${simulator%% *}" >> "$GITHUB_OUTPUT"
 
       # The quickest check comes first. Each has a time limit of its own: a step that
       # hangs counts as failed, so its reports are uploaded and the next check runs.
@@ -270,6 +308,7 @@ jobs:
     needs:
       - changes
       - website
+      - release
       - core-jvm
       - macos
     runs-on: ubuntu-latest
@@ -284,5 +323,5 @@ jobs:
           jq -e '
             .changes.outputs as $needed
             | all(to_entries[]; .value.result == "success" or (.value.result == "skipped"
-                and $needed[if .key == "website" then "website" else "app" end] == "false"))
+                and $needed[if .key | IN("website", "release") then .key else "app" end] == "false"))
           ' <<< "$NEEDS" > /dev/null || { echo "::error::A job failed, was cancelled or did not run."; exit 1; }

@@ -2,6 +2,70 @@
 
 One short entry per merged pull request, newest first.
 
+## A page for testing the beta (December 2026)
+
+- **Landed:** `/iosbeta` on the website leads through joining the beta in TestFlight in three steps, and says how to send feedback. A button on Home leads there. Printed buttons are dark on white now.
+- **Decisions:** one column like Support, and no email address on the site: feedback goes through TestFlight. The site's test fails while the page has no real invitation.
+- **Follow-ups:** the page is online before Apple has approved a build for testers from outside, by the owner's decision. Until then the invitation says that it takes no new testers. What happens to the page once the app is in the App Store.
+- **Review (Opus, xhigh):** the page was right. Fixed: screen readers did not get the numbers of the steps, App Store is a service mark and not a trademark, and the test took a link that was only in a comment.
+- **Verified:** in Chrome with Cloudflare's local server, all pages at 18 widths from 320 to 1920 px, dark and light, with the keyboard, large text, reduced motion and without JavaScript, and in Safari in an iPhone simulator. Not verified: a real screen reader, and the steps in TestFlight.
+
+## Built with Xcode 27 (December 2026)
+
+- **Landed:** releases are built with Xcode 27.3 and the iOS 27 SDK, which Apple requires from April 2027. Kotlin 2.5.0, SKIE 0.10.17 and Metro 1.6.1 came with it. The lanes find Xcode 27 by themselves. The version is 0.0.2.
+- **What looks different:** nothing on iPhones and iPads of today. On iOS 27.0 what scrolls under the bar now fades out softly as well. On a closed iPhone Duo the app fills the display, and iOS puts the buttons of the bar at the side. A long press on the privacy policy and the licences selects a word instead of the whole paragraph.
+- **Decisions:** CI stays on Xcode 26.6, because test jobs often hang on GitHub's first image with 27. [CI](architecture/ci.md) says when to move. `dry_run` before each upload compiles against the new SDK until then.
+- **Follow-ups:** the iPhone Duo needs a layout of its own for a lesson on its side, and for the names on Home when it is open. The fold itself was not seen. Screenshots of it are required from April 2027.
+- **Review (Opus, xhigh):** nothing wrong in the app. CI was to move to the faulty image, and the lanes could have picked a beta or an older 27. Both are fixed, and practice on the Duo keeps away from the edge.
+- **Verified:** every screen before and after on iOS 27.2, 26.5 and 18.6, dark and light: the same to the pixel, so the glass is as readable as measured before. App tests built with both versions of Xcode, shared tests, and an unsigned release build. Not verified: a real iPhone, and uploading a build made with Xcode 27.
+
+## Larger positions and en passant (December 2026)
+
+- **Landed:** the positions with more than seven pieces are corrected too, by a deep Stockfish search. 71 more are hidden, 6 more ask for the win that is there, and 2 have the en passant square that they need. The app has 3,456 positions. Where a position starts with en passant, the board marks the pawn's last move, and the line below it says "Black has just played b7-b5". This also reaches 15 mate puzzles.
+- **Decisions:** what Stockfish says is a judgement and not a proof, and the file and its check say so. A search like this was tried on 204 known wins first and never took one for a draw. 15 positions stay as they are, because the search could not settle them. Two that can be won are hidden, because the app's own hint can give the win away.
+- **Follow-ups:** check the hints of all larger positions with the app's own engine, and let Hint and Solve search deeper where they need it.
+- **Review (Opus, xhigh):** the list was right, and all 12 positions of a sample would be hidden or changed again. Fixed: the hint that gives a win away, five more unsettled positions that the documents did not name, and a check that took a shallow search for a deep one.
+- **Verified:** shared tests on the JVM and the iOS simulator, app tests on iOS 27.2 and 26.5, the content checks with the engine's lines played through, and hints in every changed position with the real engine. Not verified: VoiceOver by ear, and a real iPhone.
+
+## Privacy of beta testers (December 2026)
+
+- **Landed:** the privacy policy, in the app and on the website, says what TestFlight shares with the developer, how long it is kept, that it is passed on to nobody, and how to have it deleted. The opening no longer says that nothing is ever collected. Version 0.0.2 has to have this before testers from outside join.
+- **Decisions:** the contact is the address that TestFlight shows, so none is in the repository. [The release plan](plans/release.md) says how the promises are kept.
+- **Follow-ups:** the page for joining the beta waits for TestFlight's invitation link.
+- **Review (Opus, xhigh):** the first version did not say how long data is kept, who else gets it, or how to have it deleted, which Apple asks for. It also left out the identifier of the device, and the name and address of testers invited by email.
+- **Verified:** every statement against Apple's pages. The test that compares app and website, app tests on iOS 27.2, and the page in the app. Not verified: TestFlight itself.
+
+## Shorter release tags (December 2026)
+
+- **Landed:** the tag of an upload is only its version, such as `0.0.1`. Every upload is a release with a version of its own, so the next one is 0.0.2. `beta` refuses a version that has a tag.
+- **Deviations, follow-ups:** none.
+- **Verified:** the tests of the release checks. A small change, so without a review of its own.
+
+## Corrected positions (December 2026)
+
+- **Landed:** 44 positions of the catalogue are hidden, because best play does not reach their goal, and 3 that asked for a draw now ask for the win that is there. The app has 3,527 positions. Every list, count and random pick sees only these. Upstream's file stays as it is: the corrections are a file of our own, and a script in CI proves it with stored answers of the tablebase.
+- **Decisions:** all 2,904 positions with up to seven pieces were compared with the tablebase. The three with a new goal lose their composer, whose studies were draws, so 2,081 positions have one now.
+- **Follow-ups:** the 667 positions with more than seven pieces are too large for the tablebase and are being checked with Stockfish. Before a goal changes again after a release, a result has to be stored with its goal: a draw saved earlier would count as a win.
+- **Review (Opus, xhigh):** one mistake in the list, fixed: a lost position was to be saved by a missing en passant square, but the pawn's double step before it is impossible there. It is hidden now. The three composers were still named, and CI did not notice a wrong entry.
+- **Verified:** every entry with the live tablebase. Shared tests on the JVM and the iOS simulator, app tests on iOS 27.2 and 26.5, and both content checks. Not verified: a result that comes from another device for a hidden position.
+
+## Release setup (December 2026)
+
+- **Landed:** fastlane lanes that check, build, sign and upload the app to TestFlight, and that fill its page in the App Store. The texts for that page, the answers about its content and a licence text. A CI job on Linux for the checks. [Release](architecture/release.md) describes it, and [ADR 0005](adrs/0005-releases-with-fastlane-from-the-owners-mac.md) has the reasons.
+- **Decisions in flight:** contact details, the copyright line, the trader status and US English. See the open questions in [the plan](plans/release.md).
+- **Deviations:** none.
+- **Follow-ups:** the owner's setup in App Store Connect, then the first upload. The script for the screenshots, once the lessons have their drawings and premoves can be shown with a launch argument. The lane that submits to App Review.
+- **Review (Opus, xhigh):** no way was found to upload to another team. Fixed: a variable could override our build settings, and only some lanes looked for such variables. When the tag failed after an upload, nothing said that the upload had happened. A change during the build could be uploaded under a tag that does not have it. Git did not ignore the files with the contact for App Review.
+- **Verified:** unsigned release builds as 0.0.1 and as 1.0.0. The lanes without a network and with stand-ins for Apple: another team's key, another team, no app record, a version that is already out, a wrong build number and a wrong signature all stop them. The tag with a folder in the place of GitHub: when it exists, when nothing can be pushed, and when the upload or the push fails. The CI filter on made-up changes. Not verified: signing, uploading, what App Store Connect says to the texts, and the workflow on GitHub.
+
+## Drawings in lessons (December 2026)
+
+- **Landed:** while the player steps through the main line of a lesson, the board shows what the text talks about: dashed areas, brackets on single squares and thin arrows, in one colour for each theme. 137 steps in 23 lessons have them. In "The square of the pawn" an arrow leads the king into the square whenever it can step in. VoiceOver reads the drawings as part of the board. They never appear in practice.
+- **Decisions:** the drawings are data in `lessons.json`, step by step, and [the plan](plans/lessons.md) says what each kind stands for. Three lessons need none.
+- **Follow-ups:** the App Store screenshot of a lesson, from the finished app.
+- **Review (Opus, xhigh):** every drawing was true at its step. Fixed: no test noticed when the drawings were missing from the board. The content check accepted some arrows that led to a wrong square, and now wants the end of every arrow named in the words of its step. One step of the Vancura lesson got the arrow that an earlier, matching step has.
+- **Verified:** the content check, shared tests on the JVM and the iOS simulator, and app tests on iOS 27.2, before the last fixes also on 26.5 and 18.6. Every step against pictures of the app, forwards, backwards and in fast steps, on the SE and the 17 Pro. Not verified: VoiceOver by ear, a real iPhone, and turning a real iPad.
+
 ## Fade between light and dark on the website (December 2026)
 
 - **Landed:** a press on the switch fades the whole page in a quarter of a second, with the screenshots and the browser's bars. With reduced motion it changes at once, as before. The sections have 30 % more space between them. The answer about draws on Support no longer mentions a draw offer, which the app does not have.

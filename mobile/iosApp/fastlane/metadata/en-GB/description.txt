@@ -1,0 +1,27 @@
+The endgame is where won games slip away. Here you practise it as it happens at the board: you get a position, you make the moves, and the app answers each one until the game is over. Win it, or hold the draw.
+
+Your opponent is Stockfish, a strong chess engine that runs on your device. With seven pieces or fewer, and a connection, it also asks the Lichess endgame tablebase, which knows how every such position ends.
+
+LEARN THE CLASSICS
+26 short lessons cover the endgames that come up again and again: the opposition, triangulation, the Lucena and Philidor positions, the wrong bishop, mate with bishop and knight, and more. Each one explains the idea, plays it out on the board and gives you positions to practise.
+
+PRACTISE
+• Endgames sorted by piece
+• Mate puzzles, from mate in 1 to mate in 10
+• A hint when you are stuck, or the solution played for you
+• Step back and try another move
+• Premoves, for when you already know your answer
+• Three strengths for your opponent
+
+MAKE IT YOURS
+• Four colour themes, each in dark and light
+• Two sets of pieces
+• iPhone and iPad, upright and sideways
+
+FREE, WITH NOTHING TO SIGN UP FOR
+• No ads and nothing to buy
+• No account, and the developer collects no data about you
+• Works offline
+• Your results sync between your devices through iCloud
+
+Chess Endgames Training is free software under the GPL-3.0, and its source code is public. It is based on Chess Endgame Training by supertorpe and contributors, and is made independently of them.

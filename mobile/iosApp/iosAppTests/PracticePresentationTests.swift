@@ -140,6 +140,30 @@ struct PracticePresentationTests {
         #expect(status(try state(end: .fiftyMoves)).title == "Draw by fifty moves")
     }
 
+    @Test func theStartSaysWhatCanBeTakenEnPassant() throws {
+        func start(_ fen: String, currentIndex: Int32 = -1, hint: Move? = nil, isManual: Bool = false) throws
+            -> PracticeStatus {
+            status(PracticeUiState(
+                board: try Board(fen: fen), legalMoves: [], activity: .idle, hint: hint, outcome: nil, end: nil,
+                line: [], currentIndex: currentIndex, isAssisted: false, isManual: isManual,
+                isAskingToSolveTrivialPosition: false, canMove: true, canRequestReply: false, canStepBack: false,
+                canStepForward: false, premoves: [], possiblePremoves: [], canRequestHint: true
+            ))
+        }
+        let white = "4k3/8/8/2pP4/8/8/8/4K3 w - c6 0 1"
+        #expect(try start(white) == PracticeStatus(
+            title: "Black has just played c7-c5", spokenTitle: "Black has just played c7 to c5"
+        ))
+        #expect(try start("4k3/8/8/8/2pP4/8/8/4K3 b - d3 0 1").title == "White has just played d2-d4")
+        #expect(try start("8/8/8/2pP4/3K4/8/8/4k3 w - c6 0 1").title
+            == "You are in check. Black has just played c7-c5")
+
+        #expect(try start(white, currentIndex: 0).title == "Your move")
+        #expect(try start(white.replacingOccurrences(of: "c6", with: "-")).title == "Your move")
+        #expect(try start(white, hint: Move(from: Square("d5"), to: Square("c6"), promotion: nil)).title == "Try dxc6")
+        #expect(try start(white, isManual: true).title == "White to move")
+    }
+
     @Test func noticesKeepTheNumberToThemselves() {
         func words(_ notice: PracticeNotice, shows: Bool, goal: Goal = .checkmate) -> String? {
             PracticePresentation.words(for: notice, goal: goal, opponent: .black, showsMovesToMate: shows)

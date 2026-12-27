@@ -41,6 +41,10 @@ It names the composer of a position from the catalogue, if known, and then the r
 
 A phone held upright has no room for that without moving the board. `PracticeProgress` therefore has the name in up to three lengths, and `GoalLabel` shows the longest that fits on one line. The year goes first and then the initials, except that "V. and M. Platov" stays. If even the shortest is too long, the name loses its last letters. Text larger than the default size goes through the same lengths, but instead of cutting a name it then shows the whole line on two. VoiceOver always reads the whole name and the year.
 
+### The start of a position
+
+The status under the board says "Your move". When the store has a `stepBeforeStart`, it says for example "Black has just played b7-b5" instead, and the board marks the two squares as after any move. VoiceOver reads the same words in the status, and at the end of the board's label. A hint takes the place of the words, but the squares stay marked.
+
 ### The result of a game
 
 `PracticeArrangement` decides where the result goes. On a phone held upright, and in a narrow window on an iPad, it comes up in the system's sheet (`resultSheet`), which is as high as its content. Elsewhere it has a place of its own beside or below the board, and shows in `ResultPanel`. When the device turns, it changes from one to the other. Both draw `ResultContent`. The sheet has one line of text, which is `brief` or else `message`, and the panel has bars that compare the moves.
@@ -58,6 +62,8 @@ After the result, `wayOn` in the state says where the main button leads. The too
 ### Lessons
 
 `LessonViewModel` steps through the main line of a lesson, which the shared code has already played out. It keeps a `PieceSprites` for the board and gives `MoveStrip` the same items as practice does. Without `onRemove` the strip is only for stepping. The space under it always fits the longest note of the lesson.
+
+It also gives the board the marks of the shown step, as `lessonMarks` in `BoardContent`. Nothing else sets them, so no other board has any. `BoardSurface` draws them with the views in `LessonMarkViews`, in this order from below: the squares, the light veil of an area, the last move and a check, the dashed outline and the brackets, the coordinates, and the arrows. The pieces come on top. The shapes measure in squares and take their size from the board, and `BoardGeometry` turns them for Black. An outline is cut off at the edge of the board, and a bracket leaves its corner to a coordinate. VoiceOver reads the marks as the end of the board's label, and nothing announces them.
 
 A lesson's position is played by `PracticeViewModel`, as `PracticeStart.lesson`. That adds three things:
 
@@ -80,7 +86,7 @@ The app has one window. Two would share the engine, the screen lock and the last
 Screens use tokens and components from `DesignSystem`, never raw colours, fonts or curves.
 
 - **Tokens:** `Palette`, `TextStyle` (Figtree, growing with the player's text size), `Spacing`, `Radius`, `ControlSize` and `Motion`. [Animations](animations.md) explains the last one. Anything to tap is at least 44 points high.
-- **Themes:** Slate, Green, Plum and Terracotta, each with a dark and a light palette in `ThemePalettes.swift`. A theme colours the app and the board together. `RootView` puts the palette and the piece style in the environment. Tests check that text is readable in every theme.
+- **Themes:** Slate, Green, Plum and Terracotta, each with a dark and a light palette in `ThemePalettes.swift`. A theme colours the app and the board together. `RootView` puts the palette and the piece style in the environment. Tests check that text is readable in every theme, and that the marks of a lesson show on every square.
 - **Layouts** follow the space there is, not the device: `PracticeArrangement` and `HomeArrangement` choose one from the size. A lesson uses the sides of practice where the board is beside the text. Where it is above the text, it leaves room for the move strip and the note. The list of lessons has as many columns as fit.
 
 ### Liquid Glass
@@ -96,7 +102,7 @@ Since iOS 27 glass is lighter by itself, so controls take only a quarter of thei
 
 The sheet on a phone brings the system's glass, which takes no tint. `sheetOverGlass` lays the colour of the theme over it. Before iOS 26, and with Reduce Transparency, the sheet is solid.
 
-What scrolls under the navigation bar fades out softly. iOS 26 does that by itself, but iOS 27 ends it with a hard line. `RootView` therefore asks for the fade once, with `softScrollEdges` on the navigation stack, which covers every screen in it. It does so from iOS 27.2. On 27.0 the same request leaves the bar without a background, so the hard line stays there. It also stays on 27.1, which we could not test.
+What scrolls under the navigation bar fades out softly. iOS 26 does that by itself, but iOS 27 ends it with a hard line. `RootView` therefore asks for the fade once, with `softScrollEdges` on the navigation stack, which covers every screen in it. An app built with Xcode 26 asks for it only from iOS 27.2, because the request would leave its bar without a background on 27.0.
 
 Glass that comes and goes inside a `FloatingGroup` grows out of its neighbour, unless it `appearsInPlace`. That and `FloatingGroup` do nothing before iOS 26. Cards, rows and the board are always solid.
 

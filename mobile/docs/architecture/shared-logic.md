@@ -19,7 +19,7 @@ di/                   AppGraph, bindings, dispatchers; createIosAppGraph in iosM
 
 ## The catalogue
 
-`PositionCatalog` holds upstream's categories with their positions, and the mate puzzles. `parsePositionCatalog` reads them from upstream's two files, and the composers from our own `composers.json`. An `EndgamePosition` has a `composer` where that file names one. Fields that upstream adds are ignored, but our file is refused when it has anything unexpected, or names the composer of a position that is not in the catalogue. The positions of lessons and the mate puzzles never have a composer.
+`PositionCatalog` holds upstream's categories with their positions, and the mate puzzles. `parsePositionCatalog` reads them from upstream's two files, and adds what our own files say about them. An `EndgamePosition` has a `composer` where `composers.json` names one. `corrections.json` hides positions, changes the goal of some, and adds an en passant square to two. The square is refused when no pawn can have come past it. That happens before the catalogue exists, so nothing else in the app knows the wrong positions, and a subcategory with none left is not there. Both files name a position by the FEN it has upstream, so one with a new FEN keeps its composer. Fields that upstream adds are ignored, but our files are refused when they have anything unexpected, name a position that upstream does not have, or correct nothing. The positions of lessons and the mate puzzles never have a composer.
 
 ## Choosing a move
 
@@ -43,6 +43,7 @@ di/                   AppGraph, bindings, dispatchers; createIosAppGraph in iosM
 - **The question.** The store asks whether to finish an easy win. It comes with one `Asked` event, after the event of the move before it. Nothing can be played or stepped through until the player answers.
 - **State before events.** When an event arrives, the state already shows its result. Events wait until they are collected, and each goes to one collector.
 - **Activity.** The store is idle, replying, finding a hint or solving. Moving needs it to be idle.
+- **Before the start.** Some positions begin right after a pawn's double step, which the player can answer by taking en passant. The pieces alone do not show that, so `stepBeforeStart` has the step at the start of the line, and `lastMove` marks it on the board. It comes from the FEN, for every kind of challenge, and only when the capture is legal and a pawn can have made the step. It is no move of the game: `line` and the PGN do not have it, and nothing steps back before the start.
 - **Interrupting.** Going to another move and solving also work while the opponent thinks. Both stop the search. After going to another move, the opponent waits to be asked, except at the start of the game. After a solve that was stopped, the opponent replies without being asked.
 - **Pace.** A reply takes at least 450 ms to appear, so it can be followed by eye. Hints appear at once.
 - **Waiting for a reply.** After stepping back or a failed search it can be the opponent's turn with nothing coming. `canRequestReply` says so. The player can ask with `RequestReply`, or move for the opponent.
@@ -69,6 +70,8 @@ While the opponent is replying, `Premove` queues a move for the player. `premove
 ## Lessons
 
 `LessonCatalog` holds the groups, their lessons and the positions of each. Its parser refuses a file with anything unexpected, such as an unknown group, a repeated id, a FEN that cannot be played, or a move that is not legal or not written exactly as `Board.san` writes it. A lesson's main line is already played out: each step has the `PlayedMove`, with the board after it, and a note.
+
+A step, and the start of the line, can have `LessonMarks`: what to draw on the board to explain it. They are an area given by two opposite corners, single squares, and arrows, each a way from square to square. `spoken` says the same in words, unless the note does. How the marks look is up to each platform. The file gives them for a range of steps, and the parser hands them out to each one. It refuses squares that do not exist, arrows that lead nowhere, marks with nothing in them or with all three kinds, and steps that are missing or have marks already. Whether the marks are true is a matter for [the content check](../../content/README.md).
 
 A lesson's position is an `EndgamePosition` with a title and a hint. It is played like one from the catalogue, with the same `PracticeStore`, and ends by the same rules. The hint is only text for the app to show.
 

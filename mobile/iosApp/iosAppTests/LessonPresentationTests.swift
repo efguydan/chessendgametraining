@@ -24,6 +24,21 @@ struct LessonPresentationTests {
         #expect(notes.map(\.isAboutTheMove).prefix(5) == [false, false, true, false, true])
     }
 
+    @Test func theBoardSaysWhatIsDrawnOnIt() {
+        let lesson = lessons["square-of-the-pawn"]
+        var board = BoardContent(still: lesson.start)
+        let position = "Chess board. White: king f6. Black: king h1, pawn a5."
+        #expect(LessonPresentation.spoken(board) == position)
+        board.lessonMarks = lesson.startMarks
+        #expect(LessonPresentation.spoken(board)
+            == position + " The square of the pawn: a5 to e1. The king can step in, from f6 to e5.")
+        // The note on this step says it already.
+        board = BoardContent(still: lessons["philidor"].line[0].played.board)
+        board.lessonMarks = lessons["philidor"].line[0].marks
+        #expect(board.lessonMarks?.area != nil)
+        #expect(LessonPresentation.spoken(board).hasSuffix("Black: king e8, rook b6."))
+    }
+
     @Test func onlyTheTypicalMistakeStandsOut() {
         for lesson in lessons.lessons {
             let mistake = LessonPresentation.mistake(of: lesson)
@@ -93,5 +108,10 @@ struct LessonPresentationTests {
         #expect(!rook[0].board.isFlipped)
         // Black defends in the Philidor position.
         #expect(rook[1].board.isFlipped)
+    }
+
+    @Test func smallBoardsHaveNoMarks() {
+        let groups = LessonPresentation.groups(of: lessons, progress: progress)
+        #expect(groups.flatMap(\.lessons).allSatisfy { $0.board.lessonMarks == nil })
     }
 }

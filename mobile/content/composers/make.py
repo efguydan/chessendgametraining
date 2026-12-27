@@ -9,6 +9,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CATALOGUE = os.path.join(HERE, "..", "..", "..", "code", "src", "static", "endgamedatabase.json")
+CORRECTIONS = os.path.join(HERE, "..", "corrections.json")
 RESULT = os.path.join(HERE, "..", "composers.json")
 
 # What people have corrected, by FEN: a name with a year or None, or None to say nothing. It wins over the collection.
@@ -318,6 +319,13 @@ def main():
     with open(CATALOGUE, encoding="utf-8") as file:
         categories = json.load(file)["categories"]
     catalogue = [game for c in categories for s in c["subcategories"] for game in s["games"]]
+    # A study has to ask for what the app asks for, which may not be upstream's goal.
+    with open(CORRECTIONS, encoding="utf-8") as file:
+        corrections = json.load(file)["corrections"]
+    for position in catalogue:
+        goal = corrections.get(position["fen"], {}).get("goal")
+        if goal:
+            position["target"] = {"win": "checkmate", "draw": "draw"}[goal]
 
     result, left_out = composers(collection, catalogue)
     unknown = BY_HAND.keys() - {position["fen"] for position in catalogue}

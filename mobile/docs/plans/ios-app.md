@@ -4,7 +4,7 @@
 
 Release Chess Endgames Training on the App Store: a native app for practising endgames against best play, with its own look and progress that syncs between the player's Apple devices.
 
-Version 1 covers all 3,571 endgame positions, the mate-in-1-to-10 puzzles and 26 [lessons](lessons.md) on classic endgames, on iPhone and iPad, iOS 17 or later, in English. The app is free.
+Version 1 covers 3,456 of upstream's 3,571 endgame positions, the mate-in-1-to-10 puzzles and 26 [lessons](lessons.md) on classic endgames, on iPhone and iPad, iOS 17 or later, in English. The app is free.
 
 ## Current state
 
@@ -27,7 +27,7 @@ Version 1 covers all 3,571 endgame positions, the mate-in-1-to-10 puzzles and 26
 4. Practice screen: board, moves, hints, solving, variations, results.
 5. Browsing: home, categories, position grid, mate puzzles, settings.
 6. iCloud sync, credits, accessibility, iPad layout.
-7. Release: device testing, privacy details, screenshots, App Review.
+7. [Release](release.md): device testing, privacy details, screenshots, App Review.
 
 Each stage ends in something that can be run and reviewed.
 
@@ -59,13 +59,26 @@ Each stage ends in something that can be run and reviewed.
 - "Report a problem" opens the repository's GitHub issues page.
 - Upstream's owner allows the app. We asked about the App Store and the name in [a public issue](https://github.com/supertorpe/chessendgametraining/issues/102). They answered that they have no problem with that, as long as the About page links to their project. The link is right under "Based on Chess Endgame Training".
 - Many of the endgame positions come from the collection of M. Croitor. According to upstream's owner in the same issue, D. Kofránek collected positions there and sorted them for training. The published collection has 2,263 of the 3,571. The other 1,308 are not in it, whole groups among them, such as the basic mates, and we do not know where they come from.
-- Composers are credited, decided on 27 December 2026. Where we know who composed a position of the catalogue, the line under its goal says so, with the year. The credits name all of them as a group, with M. Croitor and D. Kofránek. A missing name is better than a wrong one, so 1,487 positions say nothing. See [composers.json](../../content/README.md#composers).
+- Composers are credited, decided on 27 December 2026. Where we know who composed a position of the catalogue, the line under its goal says so, with the year. The credits name all of them as a group, with M. Croitor and D. Kofránek. A missing name is better than a wrong one, so 1,478 positions say nothing. See [composers.json](../../content/README.md#composers).
+- Positions that cannot be solved are hidden, decided on 27 December 2026. The tablebase found 44, for example draws that the opponent wins against any defence. Three draws that can be won are wins now. Larger positions are beyond the tablebase, and Stockfish judged them, also decided on 27 December 2026: 69 more are hidden, 6 draws are wins, and 2 got the en passant square that their study needs. Two more are hidden because the app can give a bad hint there. 15 that it did not settle stay. Upstream's file stays as it is. See [corrections.json](../../content/README.md#corrections).
 - No tips for now. They were built and removed again before the first release. If they come back, they need in-app purchase, because Apple does not generally accept external donation links from individual developers.
+
+## After 0.0.2
+
+- Check the hints of all larger positions with the app's own engine, at every strength. It has to be done with a new engine and with one that has searched other positions before, because that changes what it finds. In two positions its hints could give the win away or go back and forth without an end, so these are hidden. See [what the app can miss](../../content/README.md#more-than-seven-pieces).
 
 ## Checks on a real iPhone
 
 - Done on 26 December 2026: dragging is smooth, swipe back feels normal, and Settings sees iCloud.
 - To do: listen to the sounds and feel the vibrations, sync between two devices, play a game with VoiceOver.
+
+## iPhone Duo
+
+Built with Xcode 27, the app fills the outer display, and the system puts the buttons of the bar at the side. In December 2026 we looked at it closed, in the simulator, and in a resized window as large as the inner display. We have not seen it open or half folded, because only Device Hub can open a simulator with iOS 27.2. Xcode 27.3 also has `XCUIHinge` for UI tests, which that simulator does not support. Home, the lists, practice and the result work closed and upright, and at the size of the inner display. It gets a design of its own in 0.0.3. Known so far:
+
+- **Closed and on its side:** the board of a lesson is very small, and the main button covers its note. In practice, the button that clears a premove has no room for its words.
+- **The inner display on its side:** the names of two categories on Home are cut off.
+- Half folded, the fold may go through the board or the controls.
 
 ## Open questions
 
@@ -73,4 +86,4 @@ Each stage ends in something that can be run and reviewed.
 - GPL-3.0 and the App Store's terms conflict on paper. Upstream has no objection, but Stockfish's authors cannot realistically all be asked. Lichess's GPL app also ships Stockfish on the App Store. Submit a custom GPL licence text instead of Apple's standard one.
 - Read Lichess's terms of service for use of the tablebase by other apps. We could not load the page automatically.
 - EU trader status in App Store Connect. Apple asks for it also when an app is free.
-- Whether the name is available in App Store Connect. The limit is 30 characters, and the name uses 23. It is one letter away from upstream's, so have a suffix or alternative ready in case App Review objects.
+- The name is ours in App Store Connect since 27 December 2026. It is one letter away from upstream's, so have a suffix or alternative ready in case App Review objects. The limit is 30 characters, and the name uses 23.

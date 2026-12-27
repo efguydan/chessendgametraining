@@ -32,7 +32,7 @@ struct BoardAccessibility: View {
         }
         .allowsHitTesting(false)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Chess board. \(content.position.spokenPosition)")
+        .accessibilityLabel(content.spoken)
         .accessibilityRotor("Pieces") {
             ForEach(content.position.pieces, id: \.square.index) { placed in
                 AccessibilityRotorEntry(label(for: placed.square), placed.square.index, in: squares)

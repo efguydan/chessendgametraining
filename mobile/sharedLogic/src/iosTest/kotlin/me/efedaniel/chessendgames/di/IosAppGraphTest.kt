@@ -15,6 +15,7 @@ import me.efedaniel.chessendgames.presentation.state.PracticeActivity
 import me.efedaniel.chessendgames.presentation.state.PracticeUiAction
 import me.efedaniel.chessendgames.testutil.FakePlatformEngine
 import me.efedaniel.chessendgames.testutil.composersFile
+import me.efedaniel.chessendgames.testutil.correctionsFile
 import me.efedaniel.chessendgames.testutil.lessonsFile
 import me.efedaniel.chessendgames.testutil.positionsFile
 import okio.FileSystem
@@ -34,8 +35,8 @@ class IosAppGraphTest {
     private val engine = FakePlatformEngine()
 
     private fun graph(directory: Path): AppGraph = createIosAppGraph(
-        engine, positionsFile("endgamedatabase.json"), positionsFile("checkmate.json"), composersFile(), lessonsFile(),
-        "TestApp/1.0", "$directory",
+        engine, positionsFile("endgamedatabase.json"), positionsFile("checkmate.json"), composersFile(),
+        correctionsFile(), lessonsFile(), "TestApp/1.0", "$directory",
     )
 
     private fun emptyDirectory(): Path = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / NSUUID().UUIDString
@@ -113,8 +114,10 @@ class IosAppGraphTest {
         }
         val directory = emptyDirectory()
         val noComposers = """{"version":1,"composers":{}}"""
+        val noCorrections = """{"version":1,"corrections":{}}"""
         val graph = createGraph(
-            engine, """{"categories":[]}""", "[]", noComposers, lessonsFile(), "TestApp/1.0", { directory }, cloud,
+            engine, """{"categories":[]}""", "[]", noComposers, noCorrections, lessonsFile(), "TestApp/1.0",
+            { directory }, cloud,
         )
         waitUntil { reads.value > 0 }
         assertSame(cloud, graph.cloudStore)

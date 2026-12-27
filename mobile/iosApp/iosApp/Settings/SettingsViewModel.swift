@@ -91,7 +91,7 @@ final class SettingsViewModel {
             playsHaptics: services.feedbackSettings.playsHaptics,
             syncsProgress: settings.syncsProgress,
             isCloudAvailable: isCloudAvailable,
-            solvedCount: Int(progress.solvedCount)
+            solvedCount: Int(progress.solvedCount(in: graph.positionCatalog, and: graph.lessonCatalog))
         )
     }
 }

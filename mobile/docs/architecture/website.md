@@ -1,12 +1,12 @@
 # Website
 
-The app's public website, in `mobile/website`: four pages of plain HTML and CSS at `chessendgames.efedaniel.me`. The [plan](../plans/website.md) says what it is for, and [ADR 0004](../adrs/0004-website-on-cloudflare-workers.md) why it is built this way.
+The app's public website, in `mobile/website`: a few pages of plain HTML and CSS at `chessendgames.efedaniel.me`. The [plan](../plans/website.md) says what it is for, and [ADR 0004](../adrs/0004-website-on-cloudflare-workers.md) why it is built this way.
 
 ## Files
 
 | File | What it holds |
 | --- | --- |
-| `public/index.html`, `privacy.html`, `support.html`, `404.html` | The pages. Cloudflare serves them without `.html`, so link to `/support` |
+| `public/index.html`, `iosbeta.html`, `privacy.html`, `support.html`, `404.html` | The pages. Cloudflare serves them without `.html`, so link to `/support` |
 | `public/styles.css` | All styles. The sizes for tablets and phones are at the end |
 | `public/site.js` | The switch between light and dark |
 | `public/_headers` | What Cloudflare adds to every answer. It is not served itself |
@@ -14,11 +14,19 @@ The app's public website, in `mobile/website`: four pages of plain HTML and CSS 
 | `wrangler.jsonc` | The settings for Cloudflare that belong to the site |
 | `test_site.py` | The test |
 
-- **Header and footer** are repeated in every page. Change them in all four.
+- **Header and footer** are repeated in every page. Change them in all.
 - **Addresses** start with `/`, because the 404 page is shown at any depth.
 - **Pictures** have their real size in `width` and `height`, so nothing moves while they load. Screenshots come in a dark and a light version, and the browser loads only the one it shows. A press on the switch loads the other one too. In view, the dark one is laid over the light one for the fade. The rest just change file.
 - **Figtree** is the Latin part of the variable font, version 2.002, as Google Fonts serves it. The version is in the file name. A new version gets a new name, in `styles.css`, in `_headers` and in the `<head>` of every page.
 - **`link-preview.png`** is what other sites show next to a link to ours. It is a picture of the icon, the name and the board, 1200 by 630 pixels.
+
+## The iOS beta
+
+`/iosbeta` tells testers how to join on TestFlight, and Home has a button to it. Testers join with the public link of a group in App Store Connect. The [release plan](../plans/release.md#testers-from-outside) says how to get one.
+
+- **The link is in `iosbeta.html` only.** Until it is there, the page has a placeholder and the [test](#test) fails. Do not merge while it does: GitHub does not stop a merge when a check is red.
+- **What Apple shares about testers** is in the privacy policy, under TestFlight. The page links to that heading.
+- **The line about trademarks** is there because Apple's [guidelines](https://www.apple.com/legal/intellectual-property/guidelinesfor3rdparties.html) ask for one. They allow no logo of Apple.
 
 ## Theme
 
@@ -48,12 +56,13 @@ python3 mobile/website/test_site.py
 It needs nothing but Python 3, and [CI](ci.md) runs it. It fails when:
 
 - the privacy page and `PrivacyPolicy.swift` differ in a text, a heading or a link. "This website" at the end of the page is not in the app.
-- a link leads to a page or a file that does not exist.
+- a link leads to a page, a file or a heading that does not exist.
+- the beta page has no invitation to TestFlight, or still has the placeholder.
 - a page loads something from another host, or has a script or a style in it, or the Content-Security-Policy no longer forbids that.
 - the two sets of dark colours differ, or a value in them does not fade.
 - the header or the footer differs between pages, apart from the mark on the current page.
 
-Nothing checks the other texts. When the app changes, look at the home page and the questions on Support too.
+Nothing checks the other texts. When the app changes, look at the home page, the beta page and the questions on Support too.
 
 ## Preview
 

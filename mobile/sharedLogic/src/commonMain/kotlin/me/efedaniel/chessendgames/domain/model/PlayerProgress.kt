@@ -32,8 +32,16 @@ public class PlayerProgress internal constructor(
     @ObjCName("attempt")
     public operator fun get(@ObjCName("at") fen: String): Attempt? = attempts[fen]
 
-    /** Every position solved, in the catalogue and in lessons. One that is in both counts once. */
-    public val solvedCount: Int get() = attempts.values.count { it is Attempt.Solved }
+    /**
+     * Every position solved, in the catalogue and in lessons. One that is in both counts once. A result stays when its
+     * position is gone, for example because it is hidden now, but it does not count.
+     */
+    @ObjCName("solvedCount")
+    public fun solvedCount(@ObjCName("in") catalog: PositionCatalog, @ObjCName("and") lessons: LessonCatalog): Int {
+        val endgames = catalog.categories.flatMap { it.subcategories }.flatMap { it.games } +
+            lessons.lessons.flatMap { it.positions }.map { it.endgame }
+        return endgames.distinctBy { it.fen }.count(::isSolved)
+    }
 
     @ObjCName("solvedCount")
     public fun solvedCount(@ObjCName("in") subcategory: EndgameSubcategory): Int = subcategory.games.count(::isSolved)

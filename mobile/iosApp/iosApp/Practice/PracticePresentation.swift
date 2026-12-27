@@ -149,7 +149,12 @@ enum PracticePresentation {
         if state.isManual {
             return PracticeStatus(title: "\(mover.name) to move", detail: "You are moving both sides")
         }
-        var status = PracticeStatus(title: state.board.isCheck ? "You are in check. Your move" : "Your move")
+        let check = state.board.isCheck ? "You are in check. " : ""
+        var status = PracticeStatus(title: check + "Your move")
+        if let step = state.stepBeforeStart {
+            status.title = check + words(forStepBeforeStart: step, by: mover.opposite)
+            status.spokenTitle = check + spokenWords(forStepBeforeStart: step, by: mover.opposite)
+        }
         let refused = notices.compactMap { $0 as? PracticeNotice.PremoveNotPossible }.last
         let news = notices.last { !($0 is PracticeNotice.PremoveNotPossible) }
         let opponent = player.opposite
@@ -167,6 +172,15 @@ enum PracticePresentation {
             } ?? offline
         }
         return status
+    }
+
+    /// Tells the player that they can take en passant, which the pieces alone do not show.
+    static func words(forStepBeforeStart step: Move, by side: Side) -> String {
+        "\(side.name) has just played \(step.from.name)-\(step.to.name)"
+    }
+
+    static func spokenWords(forStepBeforeStart step: Move, by side: Side) -> String {
+        "\(side.name) has just played \(step.from.name) to \(step.to.name)"
     }
 
     static func words(for move: Move, on board: Board) -> String {

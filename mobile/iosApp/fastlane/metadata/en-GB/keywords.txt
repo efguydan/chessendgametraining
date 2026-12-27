@@ -1,0 +1,1 @@
+checkmate,mate,puzzles,rook,pawn,king,queen,bishop,knight,opposition,lucena,philidor,learn,practice
