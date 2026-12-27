@@ -10,6 +10,8 @@ struct MoveStrip: View {
     let canStepForward: Bool
     let onAction: (PracticeAction) -> Void
 
+    /// How wide the line is once everything new is in its place.
+    @State private var width: CGFloat = 0
     @Environment(\.palette) private var palette
 
     var body: some View {
@@ -58,11 +60,18 @@ struct MoveStrip: View {
                     .padding(.horizontal, Spacing.small)
                     .frame(minWidth: proxy.size.width, minHeight: proxy.size.height)
                     .id(Self.content)
+                    .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
                 }
                 .scrollIndicators(.hidden)
                 .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
                 // Keeps the end in view while the strip gets longer.
                 .defaultScrollAnchor(showsEnd ? .trailing : nil)
+                // Since iOS 27 the anchor ignores a line that grows by less than half a point, and so misses the last
+                // steps of every animation.
+                .background {
+                    AnimationSteps(of: width) { old, new in if new > old, showsEnd { show(in: scroll) } }
+                        .animation(Motion.change, value: width)
+                }
                 .mask { edgeFade }
                 .onChange(of: shown, initial: true) { old, new in
                     // An animated scroll goes to where the end was before the strip got longer, and leaves the newest
@@ -122,6 +131,19 @@ struct MoveStrip: View {
         .accessibilityLabel(title)
         .accessibilityShowsLargeContentViewer { Label(title, systemImage: systemImage) }
     }
+}
+
+/// Reports every step of an animated value, from the old one to the new one.
+private struct AnimationSteps: View, Animatable {
+    var animatableData: CGFloat
+    let onStep: (CGFloat, CGFloat) -> Void
+
+    init(of value: CGFloat, onStep: @escaping (CGFloat, CGFloat) -> Void) {
+        animatableData = value
+        self.onStep = onStep
+    }
+
+    var body: some View { Color.clear.onChange(of: animatableData, onStep) }
 }
 
 /// A move that waits for the opponent's reply. A tap removes it and what follows.
