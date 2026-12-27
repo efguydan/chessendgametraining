@@ -2,6 +2,14 @@
 
 One short entry per merged pull request, newest first.
 
+## Website (December 2026)
+
+- **Landed:** the public website (`mobile/website`): what the app does, the privacy policy, support and a 404 page, in plain HTML and CSS for Cloudflare Workers. A test for it, and a CI job that runs the test. [ADR 0004](adrs/0004-website-on-cloudflare-workers.md) has the reasons for the hosting, and [Website](architecture/website.md) the settings for Cloudflare.
+- **Decisions in flight:** none. The site says nothing that depends on the open questions in [the plan for the app](plans/ios-app.md).
+- **Deviations:** the core tests on Linux now depend on what changed as well. They used to run every time. Without that, a change to the website alone would start them.
+- **Follow-ups:** connect the repository in the Cloudflare dashboard, then check the real address. Replace "Coming soon to the App Store" when the app is out. An email address for support, once there is one.
+- **Verified:** every page against its mockup at 320, 390, 768, 1024, 1440 and 1920 px, dark and light: no pixel differs, with the same question open on Support. In Chrome, with Cloudflare's own local server: no request to another host, no errors, no sideways scrolling, the keyboard, the switch, a remembered choice, reduced motion, 200 % zoom, without JavaScript, and the names and headings that a screen reader gets. In WebKit, a shorter look at every page and the switch. Every check of the test, by breaking a copy of the site in 29 ways. The CI filters on made-up changes. Not verified: anything on Cloudflare itself, a real phone, a real screen reader, and the workflow on GitHub.
+
 ## Tips removed (December 2026)
 
 - **Landed:** the tips, their StoreKit products and their part of the privacy policy are gone, before anything was released or created in App Store Connect. The app sells nothing.
