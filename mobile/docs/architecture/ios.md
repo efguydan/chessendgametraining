@@ -59,9 +59,9 @@ Only controls that float above content are glass: the move strip, the tool butto
 
 Since iOS 27 glass is lighter by itself, so controls take only a quarter of their tint there. They then look much like on iOS 26, and secondary text keeps a contrast of 4.5 to 1. Tests check a simple model of that glass, not the real one, so measure screenshots again when a tint, a secondary ink or the system's glass changes.
 
-What scrolls under the navigation bar fades out softly. `RootView` asks for that once, with `softScrollEdges` on the navigation stack, which covers every screen in it. By itself iOS 27 ends it with a hard line.
+What scrolls under the navigation bar fades out softly. iOS 26 does that by itself, but iOS 27 ends it with a hard line. `RootView` therefore asks for the fade once, with `softScrollEdges` on the navigation stack, which covers every screen in it. It does so from iOS 27.2. On 27.0 the same request leaves the bar without a background, so the hard line stays there. It also stays on 27.1, which we could not test.
 
-Glass that comes and goes inside a `FloatingGroup` grows out of its neighbour, unless it `appearsInPlace`. That, `FloatingGroup` and `softScrollEdges` do nothing before iOS 26. Cards, rows and the board are always solid.
+Glass that comes and goes inside a `FloatingGroup` grows out of its neighbour, unless it `appearsInPlace`. That and `FloatingGroup` do nothing before iOS 26. Cards, rows and the board are always solid.
 
 ## On the device
 
