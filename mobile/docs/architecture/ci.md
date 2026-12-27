@@ -40,7 +40,7 @@ GitHub runs that second workflow from the default branch only, so it works, and 
 ```bash
 python3 mobile/website/test_site.py
 (cd mobile/iosApp && ruby fastlane/tests/checks_test.rb)
-python3 mobile/content/corrections/check.py --offline
+python3 mobile/content/corrections/check.py --offline   # CI has python-chess from mobile/content/requirements.txt
 
 cd mobile
 ./gradlew :sharedLogic:jvmTest

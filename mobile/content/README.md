@@ -35,7 +35,7 @@ Run `check/check.py` after every change. It needs Python 3 and [python-chess](ht
 
 ```bash
 cd mobile/content/check
-python3 -m venv .venv && .venv/bin/pip install chess
+python3 -m venv .venv && .venv/bin/pip install -r ../requirements.txt
 .venv/bin/python check.py --offline
 ```
 
@@ -106,7 +106,7 @@ Names are written as English readers know them, and two of one name as "V. and M
 
 A line has a short `reason`, and one of these:
 
-- `"hide": true` leaves the position out, because its goal cannot be reached against best play.
+- `"hide": true` leaves the position out, because its goal cannot be reached against best play. Only one is hidden [for another reason](#more-than-seven-pieces).
 - `"goal"` replaces the goal, with `win` or `draw`.
 - `"fen"` adds the square for en passant, where a study needs it and upstream's FEN leaves it out. Nothing else may change. From this square the app knows the step before, and shows it at the start.
 
@@ -136,7 +136,7 @@ The tablebase does not cover the other 667 positions. **What we corrected there 
 
 - 48 wins cannot be won. In 33 best play is a draw, in 5 the opponent wins, and in 10 the fifty-move rule makes it a draw.
 - 21 draws cannot be held.
-- 8 draws can be won, so they are wins now.
+- 8 draws can be won. 7 of them are wins now, and 1 is hidden, because the app gives a bad hint there.
 - 2 wins need en passant: `8/8/p6p/PpkP3P/2Pp4/8/2K5/8 w - - 0 1` on b6, and `6nk/2p4p/3B1P1P/5KpP/8/8/8/8 w - - 0 1` on g6.
 
 **The search.** In December 2026 Stockfish 19, with its standard network and not the small one of the app, searched each position for 12 million nodes. What was not clear then, or did not fit the goal, it searched again with endgame tables of up to five pieces, for up to 150 million nodes. What was still open or in doubt got up to 750 million. We followed the line it expects down to seven pieces, and asked the Lichess tablebase about the position there.
@@ -146,7 +146,16 @@ The tablebase does not cover the other 667 positions. **What we corrected there 
 
 **How far to trust a level score.** We gave the same search 204 studies with seven pieces that the tablebase says are won. It called none of them level. The lowest score was 1.5 pawns for the side that wins.
 
-**What stays.** The search did not settle ten positions, so they are as upstream has them. Eight wins are probably draws:
+**Hidden for another reason.** `8/2p3p1/5pp1/P1kP3P/8/5K2/P7/8 w - - 0 1` asks for a draw, and White wins with h6, gxh6 and then a4. But the app's own engine suggests a6, whatever the strength of the opponent. That only draws: the standard engine has it level at a depth of 104. A player who takes the hint loses the win. Once the app finds h6, the position can come back as a win.
+
+**What the app itself can miss.** Its engine is weaker than this search, and what it sees also depends on what it has searched before. In the nine larger positions with a new goal or an en passant square, we tried the hint at every strength and Solve at Quick and Strong, without a connection. Seven are fine. In two, the app can miss the win:
+
+- `7N/7p/p3P3/8/1P5k/8/6K1/3b4 w - - 0 1`: at Quick the hint is Nf7, and that only draws. Strong and Deepest find b5.
+- `8/7r/R5p1/6p1/5pPk/5P1p/5P1K/8 w - - 0 1` is a mate in 5. An engine that has just started finds it at Strong and Deepest. After other positions, its hints can go back and forth without an end at any strength, Solve can end in a draw, and once the hint was Rxg6, which only draws.
+
+**What stays.** The search did not settle 15 positions, so they are as upstream has them. The other 573 fit their goal. A draw that looked level at once was not searched to a depth of 80.
+
+Eight wins are probably draws. Their score is level, but the line that Stockfish expects does not come down to seven pieces:
 
 - `7k/2p1p3/4p3/1P2P3/4P2p/7P/1K6/8 w - - 0 1`
 - `8/3pB1p1/6Pk/5P1P/1p6/2b5/P2pK3/8 w - - 0 1`
@@ -159,12 +168,20 @@ The tablebase does not cover the other 667 positions. **What we corrected there 
 
 Two draws may be lost:
 
-- `2k5/1p6/p7/P1PP1K2/3b4/2p5/8/4B3 w - - 0 1`
-- `7k/3p4/5p1q/5P2/Q7/3P4/p1K5/8 w - - 0 1`
+- `2k5/1p6/p7/P1PP1K2/3b4/2p5/8/4B3 w - - 0 1`, at -2.77 pawns
+- `7k/3p4/5p1q/5P2/Q7/3P4/p1K5/8 w - - 0 1`, at -3.76
+
+Five are probably right, but their score is neither level nor five pawns:
+
+- `8/8/pBk2p2/P3b3/4K3/8/1P2B3/1n6 w - - 0 1`, a win at +4.50
+- `8/8/5B1p/3r1p2/5k2/P7/5P2/3B3K w - - 0 1`, a win at +4.49
+- `8/1N6/P7/4p3/b5k1/5p2/2P2K1b/5B2 w - - 0 1`, a win at +3.64
+- `2N5/1p6/4b3/1k4n1/8/8/1P1B4/5K2 b - - 0 1`, a draw at +1.38
+- `2R5/7k/8/P7/p7/1p6/6KP/1r6 w - - 0 1`, a draw at -1.75
 
 ### Checking them
 
-Run the script after every change, and after merging changes to upstream's file. It needs only Python 3, and CI runs it too:
+Run the script after every change, and after merging changes to upstream's file. It needs only Python 3:
 
 ```bash
 python3 corrections/check.py --offline
@@ -173,6 +190,6 @@ python3 corrections/check.py --offline
 - **Up to seven pieces** it proves each correction with the answers of the tablebase in `corrections/tablebase-answers.jsonl`: that the goal was wrong, that the new one is right, and that `mateIn` and the reason fit.
 - **With more pieces** it can only compare a correction with what Stockfish found, in `corrections/engine-answers.jsonl`. That file has the score from the player's side, as `cp` in hundredths of a pawn or as moves to `mate`, the depth, how sure it is, and the line that Stockfish expects. Where the line comes down to seven pieces, the tablebase has to agree about the position at its `end`. That is a good sign, and no proof. The search itself is not in this repository.
 
-At the end it says how many corrections are proven, and how many are not. With [python-chess](https://python-chess.readthedocs.io) installed, it also plays through Stockfish's lines.
+At the end it says how many corrections are proven, and how many are not. With [python-chess](https://python-chess.readthedocs.io), it also plays through Stockfish's lines. CI runs it that way. That a hint of the app is bad was tried by hand, and no check covers it.
 
 Without `--offline` the script asks Lichess again, about one position a second, and writes the answers of the tablebase. With `--all` it goes on to every other position of up to seven pieces, to find what is missing here. That takes about an hour. It also names the two positions with castling, which it cannot check.
