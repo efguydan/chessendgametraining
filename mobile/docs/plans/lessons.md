@@ -27,7 +27,7 @@ There are 26 lessons with 103 positions, in four groups: pawn endings, rook endi
 
 ## Testing
 
-- Content: `check.py` compares every goal, every main line and the claims in the text with the tablebase, offline. It is run by hand after a change. See [its README](../../content/README.md).
+- Content: `check.py` compares goals, main lines, hints and many statements in the text with the tablebase, offline. It is run by hand after a change. The rest of the text is read by hand. See [its README](../../content/README.md).
 - Shared logic: the bundled file loads, main lines are legal, progress counts, every branch of what comes next, and files with mistakes are refused.
 - App: view models and wording, as for the other screens.
 

@@ -184,7 +184,7 @@
         "For a pawn on its second, third or fourth rank they lie two ranks in front of it: the square on its own file and one on either side. A pawn on e4 has d6, e6 and f6. A rook's pawn is an exception.",
         "So plan a king walk, not a pawn run. Head for the key square that the other king is slowest to cover, even if the route looks long."
       ],
-      "mistake": "The typical mistake is to push the pawn first. Every push moves the key squares one rank further away.",
+      "mistake": "The typical mistake is to push the pawn first. From the second or third rank, that moves the key squares further away.",
       "positions": [
         {
           "fen": "8/4k3/8/8/8/2P5/2K5/8 w - - 0 1",
@@ -331,7 +331,7 @@
           "goal": "win",
           "mateIn": 22,
           "title": "Three squares apart",
-          "hint": "Look for the file where an odd number of squares separates the kings."
+          "hint": "Step onto the file of Black's king so that three squares separate the kings."
         },
         {
           "fen": "6k1/8/8/8/8/8/3P4/7K w - - 0 1",
@@ -344,7 +344,7 @@
           "fen": "5k2/8/8/8/8/2P1K3/8/8 b - - 0 1",
           "goal": "draw",
           "title": "The defender's turn",
-          "hint": "Do not rush forward. Which square lets you answer every king move?"
+          "hint": "Step onto the file of White's king. An odd number of squares must separate you."
         },
         {
           "fen": "2k5/8/1p6/1P6/3K4/8/8/8 b - - 0 1",
@@ -428,7 +428,7 @@
         {
           "fen": "3k4/8/2p5/2P5/4K3/8/8/8 b - - 0 1",
           "goal": "draw",
-          "title": "Same position, Black to move",
+          "title": "The first position, Black to move",
           "hint": "White wants to go round you. Which square stops both routes?"
         }
       ],
@@ -518,7 +518,7 @@
           "fen": "8/1p6/8/8/P1P5/8/8/4k2K b - - 0 1",
           "goal": "draw",
           "title": "Stop it in time",
-          "hint": "White wants to push past your pawn. Do something about it now."
+          "hint": "White wants to push past your pawn. Be ready to take, but do not offer yours."
         }
       ],
       "line": [
@@ -725,20 +725,20 @@
           "goal": "win",
           "mateIn": 17,
           "title": "Arrive second",
-          "hint": "You want to stand on f5, but only after Black's king has come."
+          "hint": "Attack the pawn on e5, but step to f5 only after Black's king has come."
         },
         {
           "fen": "8/8/2K5/8/1p6/1P6/3k4/8 w - - 0 1",
           "goal": "win",
           "mateIn": 20,
           "title": "The right approach",
-          "hint": "Go near the pawns, but leave yourself a last step."
+          "hint": "Black's king will come to c3. You must then step to a4, so get ready."
         },
         {
           "fen": "8/8/8/8/2k1p3/4P1K1/8/8 w - - 0 1",
           "goal": "draw",
           "title": "Nobody goes first",
-          "hint": "Protecting the e-pawn at once loses. Stay close without touching it."
+          "hint": "Protecting the e-pawn at once loses. Go to f4 only after Black's king has come."
         },
         {
           "fen": "8/8/8/4p3/4P3/3K1k2/8/8 w - - 0 1",
@@ -804,7 +804,7 @@
           "goal": "win",
           "mateIn": 22,
           "title": "Win the opposition too",
-          "hint": "Lose a move first. Then remember how to go round a king."
+          "hint": "Lose a move first. Step to b3 only when Black's king is on b5. Then go round it."
         }
       ],
       "line": [
@@ -1035,7 +1035,7 @@
       "paragraphs": [
         "Sometimes your rook has to stay at home next to the king. Whether this holds depends on the pawn.",
         "Against a knight's or a rook's pawn it does, because so close to the edge the attacker has no room for a second threat. Keep the rook on the back rank, move it from square to square, and do nothing else.",
-        "Against the other four pawns the same defence loses. There the attacking king steps to one side, the rook swings over to the other, and the threats are too much. So look at the pawn before you decide to be passive."
+        "Against the other four pawns the same defence loses. There the attacking king steps up beside the pawn, the rook can swing from one wing to the other, and the threats are too much. So look at the pawn before you decide to be passive."
       ],
       "mistake": "The typical mistake is to leave the back rank when mate is in the air.",
       "positions": [
@@ -1056,14 +1056,14 @@
           "goal": "win",
           "mateIn": 24,
           "title": "Beat it with a bishop's pawn",
-          "hint": "Leave room for your rook on the other side of the pawn."
+          "hint": "Step up beside your pawn, not in front. It must be able to block a side check."
         },
         {
           "fen": "1r3k2/R7/4K3/4P3/8/8/8/8 w - - 0 1",
           "goal": "win",
           "mateIn": 20,
           "title": "Beat it with a centre pawn",
-          "hint": "Threaten mate from the side where your rook has most room."
+          "hint": "Face Black's king. Then your rook can threaten mate on both wings."
         }
       ],
       "line": [
@@ -1113,7 +1113,7 @@
       "idea": "Cut the king off, win a move with a check, or shoulder the other king away.",
       "paragraphs": [
         "When a lone rook has to stop a pawn, every move counts. Three ideas decide most of these endings.",
-        "First, if the pawn has not gone far, put your rook on the rank in front of the enemy king. The pawn must walk on alone, and it falls. Second, look for a check that drives the king to the wrong side of its pawn, because that costs you no time. Third, bring your own king up on the side where the enemy king is not.",
+        "First, if the pawn has not gone far, put your rook on the rank in front of the enemy king. If the pawn then runs, it runs alone and falls. Second, look for a check that drives the king to the wrong side of its pawn, because that costs you no time. Third, bring your own king up on the side where the enemy king is not.",
         "The defender's best weapon is the shoulder: keep the king between the pawn and the attacking king."
       ],
       "mistake": "The typical mistake is to give checks that only help the enemy king forward.",
@@ -1143,7 +1143,7 @@
           "fen": "4R3/8/8/1K6/4p3/4k3/8/8 b - - 0 1",
           "goal": "draw",
           "title": "Defend with the shoulder",
-          "hint": "Let your king make room for the pawn and stand in White's way."
+          "hint": "Let the pawn past. Step straight to the side that White's king is coming from."
         },
         {
           "fen": "8/8/1KP5/3r4/8/8/8/k7 w - - 0 1",
@@ -1156,7 +1156,7 @@
       "line": [
         {
           "move": "Rh5",
-          "note": "The only winning move. Black's king cannot cross the fifth rank."
+          "note": "The only winning move. If the pawn runs now, Black's king cannot follow it."
         },
         {
           "move": "Kc6",
@@ -1214,7 +1214,7 @@
         {
           "fen": "4k3/R7/3K4/4P3/8/8/8/2r5 b - - 0 1",
           "goal": "draw",
-          "title": "Behind the pawn",
+          "title": "The king can stay",
           "hint": "Your king may stay for now. Where is your rook most useful against the pawn?"
         },
         {
@@ -1301,7 +1301,7 @@
           "fen": "2r5/8/4k3/8/1KP5/8/8/3R4 b - - 0 1",
           "goal": "draw",
           "title": "The frontal defence",
-          "hint": "Your king is cut off, but the pawn is not far advanced yet."
+          "hint": "Your king is cut off, but the pawn is not far advanced yet. Check from in front."
         }
       ],
       "line": [
@@ -1351,7 +1351,7 @@
       "idea": "Attack the rook's pawn from the side and keep your king by the far corner.",
       "paragraphs": [
         "Josef Vančura, a Czech endgame composer, found this defence against a rook's pawn. The attacking rook stands stuck in front of its own pawn. Put your rook on the sixth rank, where it attacks the pawn from the side, and keep your king on g7 or h7.",
-        "If the attacking king comes to protect the pawn, check it from the side and return to the pawn. If the pawn steps to a7, go behind it straight away. Do not leave with your king: on f7, say, White plays Rh8, and taking the pawn runs into a skewer on the seventh rank."
+        "If the attacking king comes to protect the pawn, check it from the side and return to the pawn. If the pawn steps to a7, go behind it straight away. Do not leave with your king: if it stands on f7, White plays Rh8, and taking the pawn runs into a skewer on the seventh rank."
       ],
       "mistake": "The typical mistake is to bring the king over to help.",
       "positions": [
@@ -1364,14 +1364,14 @@
         {
           "fen": "R7/7k/P7/8/5K2/8/8/r7 b - - 0 1",
           "goal": "draw",
-          "title": "Turn to the side",
-          "hint": "Behind the pawn your rook is passive. Find a better line."
+          "title": "Keep the king away first",
+          "hint": "Your rook will soon turn to the side. First, stop White's king from coming closer."
         },
         {
           "fen": "R7/6k1/8/P2K4/8/8/8/r7 b - - 0 1",
           "goal": "draw",
           "title": "Ready in time",
-          "hint": "White's king is on its way. Where will your side checks come from?"
+          "hint": "White's king is on its way. Your rook wants to stand on f6. How does it get there?"
         },
         {
           "fen": "R7/P5k1/5r2/8/8/8/1K6/8 b - - 0 1",
@@ -1462,7 +1462,7 @@
           "goal": "win",
           "mateIn": 8,
           "title": "The king is near",
-          "hint": "You may let the pawn queen, if your king is close enough to mate."
+          "hint": "You may let the pawn queen, if your king can get to b3 and help with mate."
         },
         {
           "fen": "Q7/8/4K3/8/8/8/p7/k7 w - - 0 1",
@@ -1547,7 +1547,7 @@
           "goal": "win",
           "mateIn": 17,
           "title": "Break the barrier",
-          "hint": "The rook keeps your king away. Make it choose another square."
+          "hint": "The rook keeps your king away. Attack it, but keep your queen off the d-file."
         },
         {
           "fen": "8/8/3k4/3r4/8/4K3/8/Q7 w - - 0 1",
@@ -1611,7 +1611,7 @@
       "otherNames": [
         "Wrong rook's pawn"
       ],
-      "idea": "A bishop and a rook's pawn only draw if the bishop cannot control the corner.",
+      "idea": "If the bishop cannot control the queening corner, a king there saves the draw.",
       "paragraphs": [
         "A bishop and a pawn should win easily, but there is one big exception. If the pawn is a rook's pawn and the bishop does not control the corner where it queens, the defender draws by getting the king to that corner. Nothing can drive it out, and the attacker can only choose between stalemate and giving up the pawn.",
         "So check the colours: the a8 corner is light and the h8 corner is dark.",
@@ -1708,20 +1708,20 @@
           "fen": "7K/2N5/8/8/8/p7/k7/8 w - - 0 1",
           "goal": "draw",
           "title": "A quick rescue",
-          "hint": "Black's king blocks the pawn for a moment. Use that moment."
+          "hint": "Black's king blocks its own pawn for a moment. Attack the pawn now."
         },
         {
           "fen": "8/5K2/8/8/4N3/8/p7/k7 w - - 0 1",
           "goal": "draw",
           "title": "The king in the corner",
-          "hint": "Black's king is in the way of its own pawn. Keep it uncomfortable."
+          "hint": "Black's king blocks its own pawn. Attack the pawn before the king gets out."
         },
         {
           "fen": "8/8/4K3/8/8/pk6/8/N7 b - - 0 1",
           "goal": "win",
           "mateIn": 13,
           "title": "Trap the knight",
-          "hint": "Now you have the pawn. The knight in the corner has few squares."
+          "hint": "Now you have the pawn. The knight in the corner has two squares. Take both away."
         }
       ],
       "line": [
@@ -1867,14 +1867,14 @@
           "goal": "win",
           "mateIn": 17,
           "title": "Before the fortress stands",
-          "hint": "Black needs one move. Which pawn move spoils everything?"
+          "hint": "Black needs one more move. Which pawn push leaves no time for it?"
         },
         {
           "fen": "8/2k5/8/P3KP2/8/3B4/3b4/8 w - - 0 1",
           "goal": "win",
           "mateIn": 20,
           "title": "Pawns far apart",
-          "hint": "One king cannot be in two places. Make Black choose."
+          "hint": "Your a-pawn is attacked. Save it, and Black's king must be in two places."
         }
       ],
       "line": [
@@ -1947,7 +1947,7 @@
           "goal": "win",
           "mateIn": 25,
           "title": "The full manoeuvre",
-          "hint": "Black guards a7 this time. Lose a move so that the king must go."
+          "hint": "Black guards a7 this time. Wait with your bishop until Black's has to leave h2."
         }
       ],
       "line": [
@@ -2007,8 +2007,8 @@
       "idea": "Drive the king along the edge to a corner of the bishop's colour.",
       "paragraphs": [
         "You can only force mate in a corner that your bishop controls. A good defender runs to the other corner, so you have to drive the king along the edge to the right one.",
-        "Your king and bishop take squares away, and the knight does the rest. Watch its path in the first position: f7, e5, d7, c5, b7. It draws the letter W.",
-        "At one moment the king seems to escape. Do not panic: a quiet move by the knight or the bishop closes the net again.",
+        "Your king and bishop take squares away, and the knight does the rest. If Black's king stays on the edge, the knight goes f7, e5, d7, c5, b7 and draws the letter W.",
+        "If the king leaves the edge, do not panic: a quiet move by the knight or the bishop closes the net again.",
         "From any normal position the mate takes at most thirty-three moves, so there is time within the fifty-move rule."
       ],
       "mistake": "The typical mistake is to give checks instead of taking squares away.",
@@ -2070,7 +2070,7 @@
         },
         {
           "move": "Kf7",
-          "note": "Black's king is held on the edge and driven to a8."
+          "note": "Black's king is held near the edge and driven to a8."
         }
       ]
     }

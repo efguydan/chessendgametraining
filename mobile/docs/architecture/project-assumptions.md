@@ -29,8 +29,9 @@ What the code takes for granted today. Update this list in the same change that 
 ## Lessons
 
 - `mobile/content/lessons.json` has 26 lessons with 103 positions. Every position is legal and not already over, and every main line is legal. *Checked by `LessonCatalogTest`.*
-- The goals, the main lines and the text agree with the tablebase. *Checked by `mobile/content/check`, which is run by hand.*
-- A position that is also in the main catalogue has the same FEN and the same goal there, so sharing its result is right. *Checked by `LessonCatalogTest`.*
+- The goals, the moves to mate, the player's moves in the main lines and the moves the hints point to agree with the tablebase. So do the statements in the text that have a check. *Checked by `mobile/content/check`, which is run by hand.*
+- The rest of the text is right: explanations, advice, history, titles, and what a hint is taken to mean. *Only read by hand. `check.py --manual` lists it.*
+- A position that is also in the main catalogue has the same FEN and the same goal there, so sharing its result is right. No lesson has a position twice. *Checked by `LessonCatalogTest`.*
 - The id of a lesson never changes.
 - The text on the typical mistake starts with "The typical mistake" or "The typical mistakes", which the iOS app sets in bold. *Checked by `LessonPresentationTests`.*
 
