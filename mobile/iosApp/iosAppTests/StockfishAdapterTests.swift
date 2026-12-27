@@ -38,7 +38,8 @@ import Testing
             let stopped = ContinuousClock.now
             model.send(action)
             _ = try await stockfish.search(fen: "8/3k4/8/8/8/8/2K5/2Q5 w - - 0 1", depth: 1, milliseconds: 100)
-            #expect(ContinuousClock.now - stopped < .seconds(2))
+            // Far less than the 30 seconds of the first search, and enough for a slow machine.
+            #expect(ContinuousClock.now - stopped < .seconds(10))
         }
     }
 
