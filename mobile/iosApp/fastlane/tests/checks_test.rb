@@ -4,7 +4,7 @@ require "fileutils"
 require "minitest/autorun"
 require "tmpdir"
 require "zlib"
-%w[owner_settings foreign_variables checkout built_app store_texts store_pictures].each { |file| require_relative "../checks/#{file}" }
+%w[owner_settings foreign_variables release_xcode checkout built_app store_texts store_pictures].each { |file| require_relative "../checks/#{file}" }
 
 module Folders
   def setup
@@ -115,6 +115,35 @@ class ForeignVariablesTest < Minitest::Test
   private
 
   def problems(*names) = ForeignVariables.problems(%w[LATEST_VERSION DELIVER_FORCE], names.to_h { |name| [name, "a secret"] })
+end
+
+# With scripts in the place of Xcode.
+class ReleaseXcodeTest < Minitest::Test
+  include Folders
+
+  def test_the_selected_one_wins_if_it_fits
+    assert_equal xcode("27.0"), ReleaseXcode.find(27, [xcode("27.0"), xcode("27.3")])
+  end
+
+  def test_another_one_is_found_if_the_selected_one_does_not_fit
+    assert_equal xcode("27.3"), ReleaseXcode.find(27, [xcode("26.6"), xcode("27.3")])
+  end
+
+  def test_a_folder_without_xcode_is_passed_over
+    tools = File.dirname(write("tools/usr/bin/xcodebuild", "#!/bin/sh\necho 'error: requires Xcode'\nexit 1\n", mode: 0o755), 3)
+    assert_equal xcode("27.3"), ReleaseXcode.find(27, [File.join(@folder, "none"), tools, xcode("27.3")])
+  end
+
+  def test_no_fitting_xcode_is_noticed
+    assert_nil ReleaseXcode.find(27, [xcode("26.6"), xcode("127.0")])
+  end
+
+  private
+
+  def xcode(version)
+    write("#{version}/usr/bin/xcodebuild", "#!/bin/sh\necho 'Xcode #{version}'\necho 'Build version 1A1'\n", mode: 0o755)
+    File.join(@folder, version)
+  end
 end
 
 # With a folder in the place of GitHub.

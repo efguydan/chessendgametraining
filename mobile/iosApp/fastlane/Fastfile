@@ -11,7 +11,7 @@ require "open3"
 require "shellwords"
 
 FOLDER = File.expand_path(__dir__)
-%w[owner_settings foreign_variables checkout built_app store_texts store_pictures].each { |file| require File.join(FOLDER, "checks", file) }
+%w[owner_settings foreign_variables release_xcode checkout built_app store_texts store_pictures].each { |file| require File.join(FOLDER, "checks", file) }
 
 APP_FOLDER = File.dirname(FOLDER)
 REPOSITORY = File.expand_path("../..", APP_FOLDER)
@@ -21,14 +21,20 @@ BUNDLE_ID = CredentialsManager::AppfileConfig.try_fetch_value(:app_identifier)
 # The version players see. It is raised by hand, in this one place. App Store Connect gives the build number.
 VERSION = File.read(File.join(APP_FOLDER, "Configuration", "Config.xcconfig"))[/^MARKETING_VERSION = (\d+(\.\d+){1,2})$/, 1] or
   UI.user_error!("Config.xcconfig has no MARKETING_VERSION such as 1.2.3.")
-# Kotlin is not tested with 27 yet, and the iOS 27.1 SDK brings more screenshots. mobile/docs/plans/release.md has more.
-XCODE = 26
+# Apple takes no builds from an older one from April 2027 on. The lanes find it, whichever Xcode is selected on the Mac.
+XCODE = 27
 # What we use of fastlane.
 ACTIONS = %i[app_store_connect_api_key latest_testflight_build_number build_app upload_to_testflight upload_to_app_store precheck].freeze
 
 default_platform(:ios)
 
 platform :ios do
+  before_all do
+    # fastlane, xcodebuild and the script that builds the core all follow this variable.
+    xcode = ReleaseXcode.find(XCODE)
+    ENV["DEVELOPER_DIR"] = xcode if xcode
+  end
+
   desc "Says what is still missing for a release. Does not talk to Apple"
   lane :check do
     later = texts.problems + pictures.problems
@@ -164,10 +170,11 @@ def variable_problems
 end
 
 def xcode_problems
-  xcode = Open3.capture2e("xcodebuild", "-version").first[/^Xcode (\d+)/, 1]
-  return [] if xcode.to_i == XCODE
+  xcode = ReleaseXcode.find(XCODE)
+  return ["This needs Xcode #{XCODE}, and there is none in /Applications. If it is elsewhere, name it: DEVELOPER_DIR=…/Xcode.app/Contents/Developer"] unless xcode
 
-  ["This needs Xcode #{XCODE}, and #{xcode ? "Xcode #{xcode}" : 'no Xcode'} is selected. Choose it with xcode-select or DEVELOPER_DIR."]
+  UI.message("Building with Xcode #{ReleaseXcode.version(xcode)} in #{xcode}")
+  []
 end
 
 # Signs in with the key, and stops unless the key, the team and the app belong together.
