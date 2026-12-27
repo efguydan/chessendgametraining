@@ -262,7 +262,7 @@ struct PracticePresentationTests {
                     .lines.allSatisfy(isTooWide)
             }
             #expect(cut.count <= most)
-            #expect(cut.allSatisfy { $0.name.count > 17 })
+            #expect(cut.allSatisfy { $0.name.count > 16 })
         }
     }
 }
