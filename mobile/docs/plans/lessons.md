@@ -29,9 +29,9 @@ The marks on the board came after stage 2: in the content file, its checker, the
 
 ## Testing
 
-- Content: `check.py` compares goals, main lines, hints and many statements in the text with the tablebase, offline. It also works out every mark from the position. It is run by hand after a change. The rest of the text is read by hand. See [its README](../../content/README.md).
+- Content: `check.py` compares goals, main lines, hints and many statements in the text with the tablebase, offline. It also compares the marks with the position: what an area or a square shows, whether a piece can go where an arrow leads, and the squares, lines and pieces in their words. It is run by hand after a change. The rest of the text is read by hand, and so are the rest of those words and the choice of the arrows. See [its README](../../content/README.md).
 - Shared logic: the bundled file loads, main lines are legal, progress counts, every branch of what comes next, and files with mistakes are refused.
-- App: view models and wording, as for the other screens. For the marks also their geometry from both sides of the board, and their contrast in every theme.
+- App: view models and wording, as for the other screens. For the marks also their geometry from both sides of the board, their contrast in every theme, and a picture of the board with all three.
 
 ## Tradeoffs
 
@@ -53,7 +53,7 @@ The marks on the board came after stage 2: in the content file, its checker, the
 - **"Next lesson" replaces the lesson,** so going back leads to the list. When all lessons are finished, the last result says so and leads to the list.
 - **Marks explain a step, they do not decorate it.** There are three: a dashed outline around an area, brackets in the corners of a square, and a thin arrow that may bend. A step has at most two kinds, and three lessons have none, because nothing there needs one.
 - **Marks belong to the board at the top of a lesson.** Practice never shows any, because there the player has to find the idea alone. Neither do the small boards in the list and the result, which have no room for them.
-- **Every mark is true.** An outline is what the rook really holds, and in "The square of the pawn" the arrow shows exactly when the king can step in. The checker works this out again from the position.
+- **Every mark is true.** An outline is what the rook really holds, and in "The square of the pawn" the arrow shows exactly when the king can step in. The checker works areas and squares out again from the position. For an arrow it checks that a piece can go there and that the text names where it ends. That it is the one worth showing was decided by hand.
 - **Marks have one colour in each theme,** the same in dark and light. It is none of the colours for the last move, a check, a hint or a premove.
 - **Lessons are identified by a string id,** so they can be renamed and moved. Positions are identified by their lesson and their place in it.
 - **The file is our own,** so the reader refuses anything it does not expect. For upstream's files it ignores unknown fields.

@@ -1465,7 +1465,7 @@
         },
         {
           "move": "Rf6",
-          "note": "Back to the attack on the a-pawn."
+          "note": "Back to attacking the pawn on a6."
         },
         {
           "move": "Kb5",
@@ -1495,7 +1495,8 @@
       "marks": [
         {"from": 0, "to": 0, "arrows": ["f6 a6"], "spoken": "The black rook attacks the pawn on a6."},
         {"from": 3, "to": 3, "arrows": ["f6 a6"]},
-        {"from": 4, "to": 4, "arrows": ["f6 a6"], "spoken": "The black rook attacks the pawn on a6."}
+        {"from": 4, "to": 4, "arrows": ["f6 a6"], "spoken": "The black rook attacks the pawn on a6."},
+        {"from": 8, "to": 8, "arrows": ["f6 a6"], "spoken": "The black rook attacks the pawn on a6."}
       ]
     },
     {

@@ -655,6 +655,7 @@ def general_cached(name):
 # ------------------------------------------------------------------ the marks on the board of the main line
 WHITE, BLACK, KINDS = chess.WHITE, chess.BLACK, chess.PIECE_NAMES
 RANKS = "first second third fourth fifth sixth seventh eighth".split()
+SQUARE = r"\b[a-h][1-8]\b"
 
 
 def names(squares):
@@ -763,7 +764,7 @@ def can_go(b, route, played, text):
 def wrong_words(b, text, area, ends, squares, arrows):
     """Compares what the words name with what is marked. Returns a complaint or None."""
     square = chess.parse_square
-    said, ways = [square(s) for s in re.findall(r"\b[a-h][1-8]\b", text)], {s for r in arrows for s in r}
+    said, ways = [square(s) for s in re.findall(SQUARE, text)], {s for r in arrows for s in r}
     if not set(said) <= area | squares | ways:
         return "names a square that is not marked"
     if not squares <= set(said) or area and set(said) - ways not in (set(), area, set(ends)):
@@ -786,6 +787,24 @@ def wrong_words(b, text, area, ends, squares, arrows):
             return f"but nothing {verb} {s}"
 
 
+def malformed(m):
+    """What the app would refuse to read. Returns a complaint or None."""
+    kinds = [m[k] for k in ("area", "squares", "arrows") if k in m]
+    area, squares, *arrows = [x.split(" ") for x in (m.get("area", "a1 a1"), m.get("squares", "a1"), *m.get("arrows", []))]
+    if not {"from", "to"} <= set(m) <= {"from", "to", "area", "squares", "arrows", "spoken"}:
+        return "missing or unknown fields"
+    if not 1 <= len(kinds) <= 2 or [] in kinds:
+        return "nothing, or three kinds of marks at once"
+    if any(s not in chess.SQUARE_NAMES for x in (area, squares, *arrows) for s in x):
+        return "a square that does not exist"
+    if len(area) != 2 or any(len(r) < 2 for r in arrows):
+        return "an area has two corners, and an arrow at least two squares"
+    if len(set(squares)) != len(squares) or len(set(m.get("arrows", []))) != len(arrows):
+        return "something twice"
+    if not m.get("spoken", "-").strip():
+        return "blank words"
+
+
 def marks():
     count = 0
     for l in DATA["lessons"]:
@@ -796,18 +815,21 @@ def marks():
             played.add((m.from_square, m.to_square))
             line.append(b.copy())
         for m in l["marks"]:
-            if not max(shown, default=-1) < m["from"] <= m["to"] < len(line):
-                bad(l["id"], f"marks from {m['from']} to {m['to']}: no such steps, or they have marks already")
-            shown.update({i: m for i in range(m["from"], min(m["to"] + 1, len(line)))})
+            wrong = malformed(m) or (None if max(shown, default=-1) < m["from"] <= m["to"] < len(line) else "no such steps, or they have marks already")
+            if wrong:
+                bad(l["id"], f"{wrong}: {json.dumps(m)}")
+            else:
+                shown.update({i: m for i in range(m["from"], m["to"] + 1)})
         if l["id"] == "square-of-the-pawn" and len(shown) != len(line):
             bad(l["id"], "the square of the pawn is not marked at every step")
         for i, m in shown.items():
             b, w, text = line[i], f"{l['id']} marks at step {i}", m.get("spoken", "")
+            note = l["line"][i - 1]["note"] if i else l["idea"]
             ends, squares, *arrows = [[chess.parse_square(s) for s in x.split()] for x in [m.get("area", ""), m.get("squares", ""), *m.get("arrows", [])]]
             area, squares = rectangle(*ends) if ends else set(), set(squares)
             count += 1
-            if not 1 <= bool(area) + bool(squares) + bool(arrows) <= 2:
-                bad(w, "nothing, or three kinds of marks at once")
+            if not text and not note:
+                bad(w, "neither the note nor `spoken` says what the marks show")
             for got in filter(None, (area, squares)):
                 right = MARKED[l["id"]](b, line) if l["id"] in MARKED else set()
                 if got != right:
@@ -815,6 +837,8 @@ def marks():
             for r in arrows:
                 if not can_go(b, r, played, explanation(l)):
                     bad(w, f"no piece can go {names(r)}")
+                if chess.square_name(r[-1]) not in re.findall(SQUARE, f"{note} {text}"):
+                    bad(w, f"neither the note nor `spoken` names the end of {names(r)}")
             if l["id"] == "square-of-the-pawn":    # the arrow and its sentence show exactly when the king can step in
                 k = b.king(WHITE)
                 steps = [[k, x.to_square] for x in b.legal_moves if x.from_square == k and x.to_square in area and k not in area]
