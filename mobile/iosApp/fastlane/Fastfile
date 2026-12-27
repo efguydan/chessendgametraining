@@ -108,7 +108,7 @@ platform :ios do
     UI.success("#{name} is uploaded and tagged #{tag}. Apple writes an email when it is ready, or when something is wrong.")
   end
 
-  desc "Sends the texts, the category and the age rating to App Store Connect, after showing them. Submits nothing"
+  desc "Gives the store page our version, then shows the texts, the categories and the age rating, and asks before it sends them. Submits nothing"
   lane :store_texts do
     settings = owner_settings
     stop_for(texts.problems)
@@ -121,7 +121,7 @@ platform :ios do
     )
   end
 
-  desc "Sends the screenshots to App Store Connect, in place of those that are there. Submits nothing"
+  desc "Gives the store page our version, then shows the screenshots, and asks before it puts them in place of the old ones. Submits nothing"
   lane :store_pictures do
     settings = owner_settings
     stop_for(pictures.problems)
@@ -129,10 +129,11 @@ platform :ios do
   end
 end
 
+# deliver makes or renames the version first, and asks after that.
 def fill_store_page(settings, **options)
   account = connect(settings)
   upload_to_app_store(api_key: account[:key], app_identifier: BUNDLE_ID, app_version: VERSION, platform: "ios",
-                      skip_binary_upload: true, submit_for_review: false, **options)
+                      skip_binary_upload: true, submit_for_review: false, automatic_release: false, **options)
 end
 
 # Lists what is wrong and stops. Does nothing when the list is empty.

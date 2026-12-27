@@ -1,6 +1,6 @@
 There is no account and nothing to buy. Every part of the app is open from the first start.
 
-To try it: choose a category or a lesson on the first screen, then play the position on the board. The app answers every move.
+To try it: choose a category, or open Lessons, on the first screen. Then play a position on the board. The app answers every move.
 
 The app works offline. It uses the network for two things: the Lichess tablebase (tablebase.lichess.org), which gives the best move when seven or fewer pieces are left, and iCloud key-value storage, which syncs the player's own results. Both can be turned off in Settings.
 
