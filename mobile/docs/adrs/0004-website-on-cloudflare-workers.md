@@ -6,7 +6,7 @@ Accepted (2026-12-27)
 
 ## Context
 
-The App Store asks for a privacy policy and a support address, so the app needs a small public website before its release. It has four pages that rarely change. The domain's DNS is already at Cloudflare. The app contacts as few others as it can and has no trackers, and the website should be the same. The [website plan](../plans/website.md) has the pages and the design.
+The App Store asks for a privacy policy and a support address, so the app needs a small public website before its release. It has only a few pages, and they rarely change. The domain's DNS is already at Cloudflare. The app contacts as few others as it can and has no trackers, and the website should be the same. The [website plan](../plans/website.md) has the pages and the design.
 
 ## Decision
 
@@ -31,4 +31,4 @@ The App Store asks for a privacy policy and a support address, so the app needs 
 
 - **GitHub Pages.** No other service needed, but it cannot send our own headers, so the strict rules for browsers would be lost. From a branch it publishes the root of the repository or `docs/`, and upstream's build deletes that folder, so it would need a workflow of its own.
 - **Cloudflare Pages.** Nearly the same, and it reads the same `_headers` file. Cloudflare itself [recommends Workers](https://developers.cloudflare.com/pages/) for new sites.
-- **A site generator**, such as Astro or Eleventy. It would write the header and the footer once, but adds dependencies and a build to maintain for four pages.
+- **A site generator**, such as Astro or Eleventy. It would write the header and the footer once, but adds dependencies and a build to maintain for a few pages.
