@@ -72,7 +72,7 @@ Each stage ends in something that can be run and reviewed.
 
 Built with Xcode 27, the app fills the outer display, and the system puts the buttons of the bar at the side. In December 2026 we looked at it closed, in the simulator, and in a resized window as large as the inner display. We have not seen it open or half folded, because only Device Hub can open a simulator with iOS 27.2. Xcode 27.3 also has `XCUIHinge` for UI tests, which that simulator does not support. Home, the lists, practice and the result work closed and upright, and at the size of the inner display. It gets a design of its own in 0.0.3. Known so far:
 
-- **Closed and on its side:** the board of a lesson is very small, and the main button covers its note.
+- **Closed and on its side:** the board of a lesson is very small, and the main button covers its note. In practice, the button that clears a premove has no room for its words.
 - **The inner display on its side:** the names of two categories on Home are cut off.
 - Half folded, the fold may go through the board or the controls.
 
