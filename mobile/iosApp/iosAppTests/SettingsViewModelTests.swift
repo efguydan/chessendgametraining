@@ -93,7 +93,10 @@ struct SettingsViewModelTests {
         #expect(model.state.resetWarning.contains("the results in iCloud come back"))
     }
 
-    @Test func solvedPositionsAreCounted() {
+    @Test func solvedPositionsAreCounted() throws {
+        let solved = try AppServices.forTesting(engine: ScriptedEngine(), solving: ["lucena": [0, 3]])
+        #expect(SettingsViewModel(services: solved).state.solvedCount == 2)
+
         var state = SettingsViewModel(services: services).state
         #expect(state.progressDetail == "No positions solved yet")
         state.solvedCount = 1
