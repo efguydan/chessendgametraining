@@ -109,4 +109,56 @@ struct LessonMarkTests {
         #expect(isClose(arrow("d5 c4 d4 d5"), [(3.5, 3.5), (2.5, 4.5), (3.5, 4.5), (3.5, 3.5)]))
         #expect(isClose(arrow("d5 c4 d4 d5", endsAtPiece: true), [(3.5, 3.5), (2.5, 4.5), (3.5, 4.5), (3.5, 3.9)]))
     }
+
+    // MARK: The drawn board
+
+    /// The red, green, blue and alpha of every pixel, row by row from the top. A square has 50 pixels to a side.
+    private func pixels(of content: BoardContent) throws -> [UInt8] {
+        let picture = BoardPicture(content: content, palette: .slateDark, pieceStyle: .soft)
+        let image = try #require(picture.pngData(side: 400, scale: 1).flatMap(UIImage.init)?.cgImage)
+        let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+        let context = try #require(CGContext(
+            data: nil, width: 400, height: 400, bitsPerComponent: 8, bytesPerRow: 400 * 4, space: space,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        context.draw(image, in: CGRect(x: 0, y: 0, width: 400, height: 400))
+        let bytes = try #require(context.data)
+        return Array(UnsafeRawBufferPointer(start: bytes, count: 400 * 400 * 4))
+    }
+
+    @Test(arguments: [false, true]) func theBoardDrawsEveryMarkWhereItBelongs(isFlipped: Bool) throws {
+        var content = BoardContent(still: try Board(fen: "7k/8/8/4K3/8/8/8/8 w - - 0 1"), isFlipped: isFlipped)
+        let plain = try pixels(of: content)
+        content.lessonMarks = LessonMarks(
+            area: LessonArea(corner: Square("a1"), opposite: Square("c3")), squares: [Square("g2")],
+            arrows: [[Square("b7"), Square("f7")]], spoken: nil
+        )
+        let marked = try pixels(of: content)
+        let ink = Palette.slateDark.board.lessonMark.resolve(in: EnvironmentValues())
+        let inkBytes = [ink.red, ink.green, ink.blue].map { Int(($0 * 255).rounded()) }
+
+        /// The squares that have such a pixel. `inset` leaves out the edges, where the outline of a neighbour shows.
+        func squares(inset: Int, where isWanted: (_ pixel: Int) -> Bool) -> Set<String> {
+            let geometry = BoardGeometry(side: 400, isFlipped: isFlipped)
+            return Set(Square.all.filter { square in
+                let left = geometry.column(of: square) * 50
+                let top = geometry.row(of: square) * 50
+                return (top + inset..<top + 50 - inset).contains { y in
+                    (left + inset..<left + 50 - inset).contains { x in isWanted((y * 400 + x) * 4) }
+                }
+            }.map(\.name))
+        }
+        func changes(_ pixel: Int) -> Bool { marked[pixel..<pixel + 3] != plain[pixel..<pixel + 3] }
+        func getsInk(_ pixel: Int) -> Bool {
+            changes(pixel) && (0..<3).allSatisfy { abs(Int(marked[pixel + $0]) - inkBytes[$0]) <= 8 }
+        }
+
+        let area: Set = ["a1", "a2", "a3", "b1", "b2", "b3", "c1", "c2", "c3"]
+        let others: Set = ["g2", "b7", "c7", "d7", "e7", "f7"]
+        // The veil, the brackets and the arrow, and nothing on any other square.
+        #expect(squares(inset: 3, where: changes) == area.union(others))
+        #expect(squares(inset: 3, where: getsInk) == others)
+        // The outline goes around the area and not through it.
+        #expect(squares(inset: 0, where: getsInk).intersection(area) == area.subtracting(["b2"]))
+    }
 }
