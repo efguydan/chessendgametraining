@@ -63,9 +63,10 @@ extension AppServices {
     }
 }
 
-/// Waits for something that arrives through the shared code's own tasks.
+/// Waits for something that arrives through the shared code's own tasks. It ends as soon as that is there, so the limit
+/// only matters when a test fails. It is generous, because GitHub's machines can be very slow.
 func eventually(
-    _ what: Comment, within limit: Duration = .seconds(5), sourceLocation: SourceLocation = #_sourceLocation,
+    _ what: Comment, within limit: Duration = .seconds(60), sourceLocation: SourceLocation = #_sourceLocation,
     _ condition: () -> Bool
 ) async throws {
     let deadline = ContinuousClock.now + limit
