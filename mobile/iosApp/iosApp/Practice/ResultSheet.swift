@@ -13,7 +13,10 @@ struct ResultSheet: View {
     var body: some View {
         ViewThatFits(in: .vertical) {
             content
-            ScrollView { content }.scrollBounceBehavior(.basedOnSize)
+            ScrollView { content }
+                .scrollBounceBehavior(.basedOnSize)
+                // SwiftUI extends a scroll view into any safe area it touches, where its content would leave the sheet.
+                .clipShape(.rect(cornerRadius: Radius.sheet))
         }
         .floatingSurface(.sheet, in: .rect(cornerRadius: Radius.sheet))
         .accessibilityElement(children: .contain)
