@@ -197,6 +197,9 @@ enum PracticeAction {
     case nextPosition
     case randomPosition
 
+    /// Leaves the board as it is.
+    case closeResult
+    /// Goes back to the start, to step through the game.
     case reviewMoves
     case tryAgain
     /// Goes to another position of the lesson.

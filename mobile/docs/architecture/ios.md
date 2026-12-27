@@ -41,7 +41,7 @@ Premoves have no view model of their own. While the store is replying, the board
 
 The sheet does not dim the board, so the screen behind it stays in use. The system does not expect that everywhere, so the app takes care of a few things:
 
-- **Closing.** Swiping the sheet down is the same as "Review moves". When something else takes the result away, the sheet goes without that.
+- **Closing.** Swiping the sheet down leaves the final position on the board, and the main button offers what the result offered. "Review moves" goes back to the start. When something else takes the result away, the sheet goes without either.
 - **Waiting.** The system forgets a sheet that comes while something else is presented, such as the question before a restart. The result waits until that is gone.
 - **Leaving.** The sheet belongs to the window and not to the screen. It goes when the player leaves the screen, and does not come up while they are swiping back.
 - **Sharing.** `ShareLink` cannot present anything while the sheet is up. The menu then shares through `UIApplication.share`, which presents from the sheet.

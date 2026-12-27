@@ -26,6 +26,8 @@ final class PracticeViewModel {
     @ObservationIgnored private var notices: (all: [PracticeNotice], position: Board)?
     @ObservationIgnored private var isOffline = false
     @ObservationIgnored private var showsResult = false
+    /// The player closed the result, and still looks at the position where the game ended.
+    @ObservationIgnored private var hasClosedResult = false
     /// How games ended in this attempt, by the last move. The shared code forgets it once the player steps away.
     @ObservationIgnored private var endings: [Int32: PracticeOutcome] = [:]
     /// When the player read the lesson's sentence about the position in this attempt.
@@ -166,6 +168,10 @@ final class PracticeViewModel {
         case .nextPosition: open(neighbour(before: false))
         case .randomPosition: open(services.graph.positionCatalog.randomPosition().map(PracticeStart.position))
 
+        case .closeResult:
+            showsResult = false
+            hasClosedResult = true
+            refresh()
         case .reviewMoves:
             showsResult = false
             step(PracticeUiAction.GoToStart.shared)
@@ -390,7 +396,10 @@ final class PracticeViewModel {
 
         if shared.board != sprites.position { sprites.update(to: shared.board) }
         if notices?.position != shared.board { notices = nil }
-        if shared.outcome == nil { showsResult = false }
+        if shared.outcome == nil {
+            showsResult = false
+            hasClosedResult = false
+        }
         if !shared.line.isEmpty { hasPlayed = true }
         // What the player had begun goes on after the opponent's reply, if it still can.
         if let begun = selected, !shared.moves.contains(where: { $0.from == begun }) { selected = nil }
@@ -446,9 +455,10 @@ final class PracticeViewModel {
         } : nil
         if let outcome = shared.outcome, let move = next.currentMove { endings[move] = outcome }
         // Not in the moment before the result shows.
-        next.wayOn = shared.end == nil || shared.outcome != nil ? nil : next.currentMove.flatMap { endings[$0] }.map {
+        let leadsOn = shared.end != nil && (shared.outcome == nil || hasClosedResult)
+        next.wayOn = leadsOn ? next.currentMove.flatMap { endings[$0] }.map {
             result(of: $0, sideToMove: shared.board.sideToMove, best: best).wayOn(hasNext: next.hasNext)
-        }
+        } : nil
 
         let hintArrived = next.board.hint != nil && next.board.hint != state.board.hint
         if next != state { state = next }

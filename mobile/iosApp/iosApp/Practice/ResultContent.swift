@@ -45,7 +45,7 @@ struct ResultContent: View {
         .padding(.horizontal, 18)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
-        .accessibilityAction(.escape) { onAction(.reviewMoves) }
+        .accessibilityAction(.escape) { onAction(.closeResult) }
     }
 
     private func bars(_ comparison: PracticeResult.Comparison) -> some View {

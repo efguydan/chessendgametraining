@@ -154,6 +154,13 @@ struct PracticeViewModelTests {
             #expect(model.state.strip.count == 3)
             #expect(model.state.wayOn == nil, "not before the result")
             try await eventually("the result shows") { model.state.result != nil }
+            #expect(model.state.wayOn == nil, "the result has it")
+
+            // The final position stays.
+            model.send(.closeResult)
+            #expect(model.state.result == nil)
+            #expect(model.state.currentMove == model.state.strip.last?.id)
+            #expect(model.state.wayOn == .nextPosition)
 
             // Back at the start.
             model.send(.reviewMoves)

@@ -70,7 +70,7 @@ struct PracticeContentView: View {
             }
             .resultSheet(
                 usesSheet ? state.result : nil, isUp: $isSheetUp, hasNext: state.hasNext,
-                bottomInset: proxy.safeAreaInsets.bottom, onAction: leaveResult, onClose: { onAction(.reviewMoves) }
+                bottomInset: proxy.safeAreaInsets.bottom, onAction: leaveResult, onClose: { onAction(.closeResult) }
             )
         }
         .task(id: leftResultAt) {
