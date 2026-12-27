@@ -11,7 +11,7 @@ require "open3"
 require "shellwords"
 
 FOLDER = File.expand_path(__dir__)
-%w[owner_settings foreign_variables built_app store_texts store_pictures].each { |file| require File.join(FOLDER, "checks", file) }
+%w[owner_settings foreign_variables checkout built_app store_texts store_pictures].each { |file| require File.join(FOLDER, "checks", file) }
 
 APP_FOLDER = File.dirname(FOLDER)
 REPOSITORY = File.expand_path("../..", APP_FOLDER)
@@ -23,7 +23,6 @@ VERSION = File.read(File.join(APP_FOLDER, "Configuration", "Config.xcconfig"))[/
   UI.user_error!("Config.xcconfig has no MARKETING_VERSION such as 1.2.3.")
 # Kotlin is not tested with 27 yet, and the iOS 27.1 SDK brings more screenshots. mobile/docs/plans/release.md has more.
 XCODE = 26
-BRANCHES = %w[develop master].freeze
 # What we use of fastlane.
 ACTIONS = %i[app_store_connect_api_key latest_testflight_build_number build_app upload_to_testflight upload_to_app_store precheck].freeze
 
@@ -35,7 +34,7 @@ platform :ios do
     later = texts.problems + pictures.problems
     UI.important("For the App Store, but not for TestFlight:\n#{list(later)}") if later.any?
     settings = OwnerSettings.new(repository: REPOSITORY)
-    stop_for(settings.problems + variable_problems + xcode_problems + checkout_problems)
+    stop_for(settings.problems + variable_problems + xcode_problems + checkout.problems)
     UI.success("Everything for TestFlight that can be checked without Apple is ready. Next: bundle exec fastlane account")
   end
 
@@ -60,11 +59,14 @@ platform :ios do
   desc "Builds, signs and uploads the app to TestFlight for the internal testers, then tags the commit"
   lane :beta do
     settings = owner_settings
-    stop_for(xcode_problems + checkout_problems)
-    stop_for(unpublished_problems)
-    commit = git("rev-parse", "HEAD")
+    source = checkout
+    stop_for(xcode_problems + source.problems)
+    stop_for(source.unpublished_problems)
     account = connect(settings)
     build = account[:next_build]
+    # The GPL asks for the source of every version we give out. This tag is it.
+    tag = "ios-#{VERSION}-#{build}"
+    stop_for(source.tag_problems(tag))
 
     # The archive goes to Xcode's Organizer, because crash reports need its symbols later.
     ipa = archive_app(
@@ -83,14 +85,27 @@ platform :ios do
                app.signature_problems(team_id: settings.team_id, bundle_id: BUNDLE_ID))
     end
 
-    # Returns as soon as Apple has the file, so that the tag is there even if Apple's processing takes long.
-    upload_to_testflight(api_key: account[:key], app_identifier: BUNDLE_ID, app_platform: "ios", ipa: ipa,
-                         skip_waiting_for_build_processing: true)
-    # The GPL asks for the source of every version we give out. This tag is it.
-    tag = "ios-#{VERSION}-#{build}"
-    git("tag", tag, commit)
-    git("push", "origin", tag)
-    UI.success("#{VERSION} (#{build}) is uploaded and tagged #{tag}. Apple writes an email when it is ready, or when something is wrong.")
+    stop_for(source.problems_since_the_start)
+    name = "#{VERSION} (#{build})"
+    begin
+      # Returns as soon as Apple has the file, so that the tag is there even if Apple's processing takes long.
+      upload_to_testflight(api_key: account[:key], app_identifier: BUNDLE_ID, app_platform: "ios", ipa: ipa,
+                           skip_waiting_for_build_processing: true)
+    rescue StandardError, Interrupt => e
+      UI.user_error!(<<~TEXT)
+        The upload of #{name} did not finish: #{e.message.empty? ? e.class : e.message}
+        Apple may have the build all the same. Wait a few minutes, and look under TestFlight in App Store Connect.
+          • If #{name} is there, do not run beta again. Only its tag is missing. Run: #{source.tag_command(tag)}
+          • If it is not, run beta again.
+      TEXT
+    end
+    if (error = source.push_tag(tag))
+      UI.user_error!(<<~TEXT)
+        #{name} is uploaded. Do not run beta again. Only its tag is missing, because git said: #{error}
+        Run: #{source.tag_command(tag)}
+      TEXT
+    end
+    UI.success("#{name} is uploaded and tagged #{tag}. Apple writes an email when it is ready, or when something is wrong.")
   end
 
   desc "Sends the texts, the category and the age rating to App Store Connect, after showing them. Submits nothing"
@@ -139,13 +154,9 @@ def texts = StoreTexts.new(File.join(FOLDER, "metadata"))
 
 def pictures = StorePictures.new(PICTURES)
 
-def symbols(archive) = File.join(archive, "dSYMs", "Endgames.app.dSYM")
+def checkout = Checkout.new(REPOSITORY, app: File.join(APP_FOLDER, "iosApp"))
 
-def git(*arguments)
-  output, status = Open3.capture2e("git", "-C", REPOSITORY, *arguments)
-  UI.user_error!("git #{arguments.first} failed: #{output.strip}") unless status.success?
-  output.strip
-end
+def symbols(archive) = File.join(archive, "dSYMs", "Endgames.app.dSYM")
 
 def variable_problems
   ForeignVariables.problems(ACTIONS.flat_map { |name| Actions.action_class_ref(name).available_options }.flat_map(&:env_names))
@@ -156,23 +167,6 @@ def xcode_problems
   return [] if xcode.to_i == XCODE
 
   ["This needs Xcode #{XCODE}, and #{xcode ? "Xcode #{xcode}" : 'no Xcode'} is selected. Choose it with xcode-select or DEVELOPER_DIR."]
-end
-
-def checkout_problems
-  found = []
-  branch = git("branch", "--show-current")
-  found << "Releases come from #{BRANCHES.join(' or ')}, and this is #{branch.empty? ? 'no branch' : branch}." unless BRANCHES.include?(branch)
-  found << "There are changes that are not committed. A release is exactly what is in a commit." unless git("status", "--porcelain").empty?
-  # Xcode puts every file in this folder into the app, also one that git ignores.
-  strays = git("ls-files", "--others", "--", File.join(APP_FOLDER, "iosApp")).lines(chomp: true).reject { |file| file.end_with?(".DS_Store") }
-  found + strays.map { |file| "#{file} is not in git but would be in the app." }
-end
-
-# The source has to be public before anybody gets the app.
-def unpublished_problems
-  branch = git("branch", "--show-current")
-  git("fetch", "--quiet", "origin", branch)
-  git("rev-parse", "HEAD") == git("rev-parse", "FETCH_HEAD") ? [] : ["This is not the same commit as #{branch} on GitHub. Pull or push first."]
 end
 
 # Signs in with the key, and stops unless the key, the team and the app belong together.

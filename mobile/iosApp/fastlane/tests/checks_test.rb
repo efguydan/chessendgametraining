@@ -4,7 +4,7 @@ require "fileutils"
 require "minitest/autorun"
 require "tmpdir"
 require "zlib"
-%w[owner_settings foreign_variables built_app store_texts store_pictures].each { |file| require_relative "../checks/#{file}" }
+%w[owner_settings foreign_variables checkout built_app store_texts store_pictures].each { |file| require_relative "../checks/#{file}" }
 
 module Folders
   def setup
@@ -115,6 +115,106 @@ class ForeignVariablesTest < Minitest::Test
   private
 
   def problems(*names) = ForeignVariables.problems(%w[LATEST_VERSION DELIVER_FORCE], names.to_h { |name| [name, "a secret"] })
+end
+
+# With a folder in the place of GitHub.
+class CheckoutTest < Minitest::Test
+  include Folders
+
+  TAG = "ios-0.0.1-3"
+
+  def setup
+    super
+    @github = File.join(@folder, "github")
+    @repository = File.join(@folder, "repository")
+    run_git("init", "--quiet", "--bare", @github, at: @folder)
+    run_git("init", "--quiet", "--initial-branch=develop", @repository, at: @folder)
+    run_git("remote", "add", "origin", @github)
+    write("repository/.gitignore", "*.log")
+    commit
+    run_git("push", "--quiet", "origin", "develop")
+    @checkout = checkout
+  end
+
+  def test_a_published_commit_is_fine
+    assert_empty @checkout.problems + @checkout.unpublished_problems + @checkout.tag_problems(TAG) + @checkout.problems_since_the_start
+  end
+
+  def test_another_branch_is_refused
+    run_git("switch", "--quiet", "--create", "idea")
+    assert_match(/this is idea/, @checkout.problems.join)
+  end
+
+  def test_what_is_not_committed_is_found
+    write("repository/app/debug.log", "")
+    assert_equal ["app/debug.log is not in git but would be in the app."], @checkout.problems
+    write("repository/new.txt", "")
+    assert_equal 2, @checkout.problems.size
+  end
+
+  def test_a_commit_that_is_not_public_is_found
+    commit
+    assert_match(/not the same commit/, checkout.unpublished_problems.join)
+  end
+
+  def test_a_change_during_the_build_is_found
+    write("repository/new.txt", "")
+    assert_match(/not committed/, @checkout.problems_since_the_start.join)
+    commit
+    assert_match(/Another commit/, @checkout.problems_since_the_start.join)
+  end
+
+  def test_the_tag_is_pushed
+    assert_nil @checkout.push_tag(TAG)
+    assert_equal @checkout.commit, run_git("rev-parse", "refs/tags/#{TAG}", at: @github)
+  end
+
+  def test_a_tag_that_exists_is_refused
+    run_git("tag", "--no-sign", TAG)
+    assert_match(/only on this Mac/, @checkout.tag_problems(TAG).join)
+    run_git("push", "--quiet", "origin", TAG)
+    run_git("tag", "--delete", TAG)
+    assert_match(/on GitHub/, @checkout.tag_problems(TAG).join)
+  end
+
+  def test_trying_the_tag_leaves_none
+    @checkout.tag_problems(TAG)
+    assert_empty run_git("tag") + run_git("tag", at: @github)
+  end
+
+  def test_github_out_of_reach_is_found_before_the_upload
+    FileUtils.rm_rf(@github)
+    assert_match(/could not get develop/, @checkout.unpublished_problems.join)
+    assert_match(/could not ask/, @checkout.tag_problems(TAG).join)
+  end
+
+  def test_a_remote_that_takes_no_push_is_found_before_the_upload
+    run_git("remote", "set-url", "--push", "origin", File.join(@folder, "nowhere"))
+    assert_match(/could not be pushed/, @checkout.tag_problems(TAG).join)
+  end
+
+  def test_after_a_failed_push_the_command_works
+    hook = write("github/hooks/pre-receive", "#!/bin/sh\nexit 1\n", mode: 0o755)
+    assert_match(/pre-receive/, @checkout.push_tag(TAG))
+    FileUtils.rm(hook)
+    system(@checkout.tag_command(TAG), chdir: @repository, err: File::NULL)
+    assert_equal @checkout.commit, run_git("rev-parse", "refs/tags/#{TAG}", at: @github)
+  end
+
+  private
+
+  def checkout = Checkout.new(@repository, app: File.join(@repository, "app"))
+
+  def commit
+    run_git("add", "--all")
+    run_git("commit", "--quiet", "--allow-empty", "--no-gpg-sign", "--message", "A commit")
+  end
+
+  def run_git(*arguments, at: @repository)
+    output, status = Open3.capture2e("git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "-C", at, *arguments)
+    assert status.success?, output
+    output.strip
+  end
 end
 
 class SignatureTest < Minitest::Test
