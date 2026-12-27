@@ -149,7 +149,11 @@ jobs:
       - name: Check the corrections of the positions
         # Also after a failed test, so that one failure does not hide the other.
         if: ${{ !cancelled() }}
-        run: python3 mobile/content/corrections/check.py --offline
+        # With python-chess, the script also plays through the lines of the engine.
+        run: |
+          python3 -m venv "$RUNNER_TEMP/content"
+          "$RUNNER_TEMP/content/bin/pip" install --require-hashes --only-binary :all: -r mobile/content/requirements.txt
+          "$RUNNER_TEMP/content/bin/python" mobile/content/corrections/check.py --offline
       - name: Upload the test reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
