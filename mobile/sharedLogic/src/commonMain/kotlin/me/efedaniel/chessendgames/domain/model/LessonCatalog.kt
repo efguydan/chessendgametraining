@@ -66,6 +66,7 @@ public class LessonCatalog internal constructor(public val groups: List<LessonGr
     @ObjCName("lesson")
     public operator fun get(@ObjCName("id") id: String): Lesson? = lessonsById[id]
 
+    /** The id must come from this catalogue. */
     @ObjCName("position")
     public operator fun get(@ObjCName("at") id: LessonPositionId): LessonPosition =
         lessonsById.getValue(id.lesson).positions[id.index]
@@ -84,7 +85,7 @@ public class LessonCatalog internal constructor(public val groups: List<LessonGr
         lessons.startingAfter(lessons.indexOf(lesson)).firstOrNull { !progress.isFinished(it) }
 
     /**
-     * What comes after reaching the goal of a position, with or without help.
+     * What comes after reaching the goal of a position, with or without help. Its id must come from this catalogue.
      *
      * @param progress The progress now, with the result if it counted.
      * @param wasFinished Whether the lesson was already finished when this attempt began. The player then goes

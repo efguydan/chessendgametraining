@@ -82,13 +82,29 @@ struct PracticeViewModelTests {
             play("h7", "h8", in: model)
             model.send(.board(.promote(.queen)))
             #expect(model.state.strip.map(\.san) == ["h8=Q"])
-            #expect(model.state.isAskingToFinish)
+            #expect(model.state.question == .easyWin)
             #expect(!model.state.canStepBack)
+            try await eventually("the question is spoken") { !feedback.announcements.isEmpty }
 
             model.send(.answerFinish(accepted: false, remember: true))
-            #expect(!model.state.isAskingToFinish)
+            #expect(model.state.question == nil)
             #expect(services.graph.settingsRepository.settings.value.practice.trivialPositions == .playOn)
-            try await eventually("the opponent replies") { model.state.strip.count == 2 }
+            try await eventually("the reply is spoken") { feedback.announcements.last == "Black: king to b3" }
+            #expect(feedback.announcements.dropLast() == ["Finish this win for you?"], "only once")
+        }
+    }
+
+    @Test func aQuestionIsSpokenAfterTheReply() async throws {
+        try await practise(.custom(fen: "7k/8/5K2/8/8/8/6p1/6Q1 w - - 0 1", goal: .checkmate)) { model, services in
+            let repository = services.graph.settingsRepository
+            repository.setPractice(repository.settings.value.practice.with(trivialPositions: .playOn))
+            play("g1", "g2", in: model)
+            try await eventually("the opponent thinks") { engine.searches.count == 1 }
+            repository.setPractice(repository.settings.value.practice.with(trivialPositions: .ask))
+            engine.searches[0].completion.found(move: "h8h7")
+            try await eventually("both are spoken") { feedback.announcements.count == 2 }
+            #expect(feedback.announcements == ["Black: king to h7", "Finish this win for you?"])
+            #expect(model.state.question == .easyWin)
         }
     }
 

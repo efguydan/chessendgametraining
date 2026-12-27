@@ -8,7 +8,7 @@ LESSONS = os.path.join(ROOT, "..", "lessons.json")
 CACHE = os.path.join(ROOT, "tablebase-cache.jsonl")
 OFFLINE = "--offline" in sys.argv
 VERBOSE = "-v" in sys.argv
-problems, notes, manual = [], [], []
+problems, notes = [], []
 
 
 def bad(where, msg):
@@ -517,8 +517,13 @@ def custom(name):
     elif name == "ocb_gap":
         return each(["8/3k4/8/1P2KP2/8/3B4/3b4/8 w", "8/2k5/8/P3KP2/8/3B4/3b4/8 w"], "win") or each(["8/3k4/1b6/3P1P2/4K3/3B4/8/8 b", "8/3kb3/8/3P1P2/4K3/3B4/8/8 w"], "draw")
     elif name in ("centurini_long", "centurini_short"):
+        # in the last four shapes the shorter diagonal has exactly four squares
         shapes = (("d7", "e6", "d5", ("a3", "b4", "f8", "h4", "g5"), ("c3", "h2", "a7", "f4")),
-                  ("e7", "d6", "e5", ("a5", "b6", "g4", "h3"), ("e2", "b3", "h5", "a8"))) if name.endswith("long") else \
+                  ("e7", "d6", "e5", ("a5", "b6", "g4", "h3"), ("e2", "b3", "h5", "a8")),
+                  ("d7", "c6", "d5", ("e5", "g3", "h2", "b6", "d8"), ("e3", "f2")),
+                  ("e8", "d7", "e6", ("g5", "h4", "f6", "b6", "c7"), ("c3", "e1")),
+                  ("c8", "d7", "c6", ("g5", "h4", "f6", "b6", "a5"), ("e3", "f2")),
+                  ("c6", "b5", "c4", ("e3", "f2", "c5", "d8", "c7"), ("g3", "f4"))) if name.endswith("long") else \
                  (("c8", "b7", "c6", ("h2", "g3", "e5", "d6"), ("h4", "c3", "a3", "c1", "f2")),)
         tally = {}
         for wk, p, bk, bbs, wbs in shapes:
@@ -537,7 +542,7 @@ def custom(name):
                     tally[r] = tally.get(r, 0) + 1
         notes.append(f"{name}: defender to move, {tally}")
         if name.endswith("long"):
-            return None if set(tally) == {"draw"} and tally["draw"] >= 15 else str(tally)
+            return None if set(tally) == {"draw"} and tally["draw"] >= 60 else str(tally)
         return None if tally.get("loss", 0) >= 2 * tally.get("draw", 0) and tally.get("loss", 0) >= 8 else str(tally)
     elif name == "centurini_last":
         b = after("2K5/1P6/2k5/8/7B/8/7b/8 w", "Bf2 Bf4 Ba7 Be5 Bb8 Bd4 Bh2")
@@ -565,6 +570,9 @@ def custom(name):
 
 
 # ------------------------------------------------------------------ run a claim
+UNPROVEN = ("fact", "advice")                      # say where a sentence comes from or that it was read, and prove nothing
+
+
 def claim(where, c):
     kind = c[0]
     if kind == "general":
@@ -631,9 +639,7 @@ def claim(where, c):
         o.turn = not b.turn
         if not (result(b) == "win" and result(o) == "loss" and dtm(o) < dtm(b)):
             bad(where, "the other side to move is not better for the attacker")
-    elif kind in ("fact", "advice"):
-        manual.append(f"{where} [{kind}]{' ' + c[1] if len(c) > 1 else ''}")
-    else:
+    elif kind not in UNPROVEN:
         bad(where, "unknown claim " + kind)
 
 
@@ -651,7 +657,7 @@ DATA = json.load(open(LESSONS, encoding="utf-8"))
 CLAIMS = json.load(open(os.path.join(ROOT, "claims.json"), encoding="utf-8"))
 LONGEST = json.load(open(os.path.join(ROOT, "longest.json")))
 LESSON = {l["id"]: l for l in DATA["lessons"]}
-RESULT_WORDS = re.compile(r"\b(only|win|wins|winning|won|lose|loses|lost|losing|draw|draws|drawing|stalemate\w*|mate|mates|always|never|holds?|falls?|queens?|threat\w*|must|cannot|catch\w*|escape|caught)\b", re.I)
+SENTENCES = re.compile(r"(?<=[.?!])\s+(?=[A-Z0-9])")
 
 
 def explanation(l):
@@ -663,11 +669,13 @@ def moves_to_mate(plies):
 
 
 def texts(l):
+    yield "idea", l["idea"]
     yield "explanation", explanation(l)
-    for i, p in enumerate(l["positions"]):
-        yield f"hint {i + 1}", p["hint"]
     for i, k in enumerate(l["line"]):
         yield f"note {i + 1}", k["note"]
+    for i, p in enumerate(l["positions"]):
+        yield f"title {i + 1}", p["title"]
+        yield f"hint {i + 1}", p["hint"]
 
 
 def structure():
@@ -813,26 +821,53 @@ def main_lines():
 
 
 def claims():
-    quoted = {}
     for c in CLAIMS["claims"]:
         l = LESSON[c["lesson"]]
-        hit = [n for n, t in list(texts(l)) + [("idea", l["idea"])] if c["quote"] in t]
-        if not hit:
+        if not any(c["quote"] in t for _, t in texts(l)):
             bad(c["lesson"], f"quote not in the text: {c['quote'][:70]}")
-        quoted.setdefault(c["lesson"], []).append(c["quote"])
         for x in c["checks"]:
             claim(f"{c['lesson']}: \"{c['quote'][:60]}\"", x)
-    for l in DATA["lessons"]:                      # every sentence that promises a result needs a claim
+
+
+def hints(rows):
+    """Someone has decided which moves each hint can be taken to mean. All of them must keep the result."""
+    said = {(h["lesson"], h["position"]): h for h in CLAIMS["hints"]}
+    for v, p, r, keep, n, q in rows:
+        lid, num = v.split(" #")
+        h = said.pop((lid, int(num)), None)
+        if not h or h["hint"] != p["hint"]:
+            bad(v, "the hint is new or has changed: read it again and list the moves it can be taken to mean")
+            continue
+        wrong = [m for m in h["moves"].split() if m not in keep]
+        if wrong or not h["moves"]:
+            bad(v, f"the hint points to {wrong or 'no move'}, but the result is kept by {keep}")
+    for k in said:
+        bad(str(k), "hint without a position")
+
+
+def by_hand():
+    """Everything that no check covers, sentence by sentence. Of a sentence that is covered in part, also what is left."""
+    out = []
+    for l in DATA["lessons"]:
+        mine = [c for c in CLAIMS["claims"] if c["lesson"] == l["id"]]
+        meant = {f"hint {h['position']}": h["moves"] for h in CLAIMS["hints"] if h["lesson"] == l["id"]}
         for name, t in texts(l):
-            if name.startswith("hint"):
-                continue
-            for s in re.split(r"(?<=[.?!])\s+(?=[A-Z0-9])", t):
-                if RESULT_WORDS.search(s) and not any(s.strip() in q or q in s or overlap(q, s) for q in quoted.get(l["id"], [])):
-                    manual.append(f"{l['id']} {name} [not tied to a check] {s}")
-
-
-def overlap(q, s):
-    return any(part.strip() in s for part in re.split(r"(?<=[.?!])\s+(?=[A-Z0-9])", q) if len(part) > 15)
+            proven = [False] * len(t)
+            for c in mine:
+                if any(x[0] not in UNPROVEN for x in c["checks"]):
+                    for m in re.finditer(re.escape(c["quote"]), t):
+                        proven[m.start():m.end()] = [True] * len(c["quote"])
+            at = 0
+            for s in SENTENCES.split(t):
+                at = t.index(s, at)
+                left = " ".join("".join(" " if p else x for x, p in zip(s, proven[at:])).split())
+                at += len(s)
+                if not re.search(r"\w", left):
+                    continue
+                because = [x[1] for c in mine if s in c["quote"] or c["quote"] in s for x in c["checks"] if x[0] == "fact"]
+                out.append(f"{l['id']} {name}: {s}" + (f" [not covered: {left}]" if left != s else "")
+                           + (f" [taken to mean {meant[name]}]" if name in meant else "") + "".join(f" [source: {b}]" for b in because))
+    return out
 
 
 if __name__ == "__main__":
@@ -842,11 +877,13 @@ if __name__ == "__main__":
     need(rows)
     main_lines()
     claims()
+    hints(rows)
+    manual = by_hand()
     if VERBOSE:
         for v, p, r, keep, n, q in rows:
             print(f"{v:34} {p['fen'].split()[1]} {p['goal']:4} {f'{len(keep):2}/{n:<2}' if q else 'search'} {'mate in ' + str(p['mateIn']) if 'mateIn' in p else '':11} {' '.join(keep[:4])}")
     if "--manual" in sys.argv:
-        print("\nRead by hand:")
+        print("\nNo check covers these. Read them by hand:")
         for m in manual:
             print("  " + m)
     print()
@@ -854,7 +891,7 @@ if __name__ == "__main__":
         print("  " + n)
     long = sorted((p["mateIn"], v) for v, p, *_ in rows if "mateIn" in p)[::-1][:4]
     print("  longest wins to mate: " + ", ".join(f"{v} {n} moves" for n, v in long))
-    print(f"\n{len(DATA['lessons'])} lessons, {len(rows)} positions, {len(CLAIMS['claims'])} claims, {len(manual)} sentences for reading by hand (--manual)")
+    print(f"\n{len(DATA['lessons'])} lessons, {len(rows)} positions, {len(CLAIMS['claims'])} claims, {len(CLAIMS['hints'])} hints, {len(manual)} sentences that no check covers (--manual)")
     print(f"{len(used)} tablebase positions used, {asked} asked now, {time.time() - t0:.1f} s")
     if problems:
         print(f"\n{len(problems)} PROBLEMS")

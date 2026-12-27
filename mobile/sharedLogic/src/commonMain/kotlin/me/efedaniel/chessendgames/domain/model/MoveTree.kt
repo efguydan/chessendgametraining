@@ -8,6 +8,9 @@ internal class MoveTree(val start: Board) {
 
         /** The continuation visited last, so stepping forward retraces the same line. */
         internal var lastVisited: Int? = null
+
+        /** The game ended here by agreement. */
+        internal var isDrawAgreed = false
     }
 
     /** `null` at the starting position. */
@@ -21,7 +24,8 @@ internal class MoveTree(val start: Board) {
 
     val isEmpty: Boolean get() = nodes.isEmpty()
     val board: Board get() = nodes[current]?.played?.board ?: start
-    val game: Game get() = Game(start, pathTo(current).map { it.played })
+    val game: Game
+        get() = Game(start, pathTo(current).map { it.played }, isDrawAgreed = nodes[current]?.isDrawAgreed == true)
 
     /** The current line from the first move, continuing past the cursor to its end. */
     val line: List<Node>
@@ -36,10 +40,14 @@ internal class MoveTree(val start: Board) {
     val canStepBack: Boolean get() = current != null
     val canStepForward: Boolean get() = continuationOf(current) != null
 
-    /** Plays a move from the cursor, reusing the existing branch when it was tried before. */
+    /**
+     * Plays a move from the cursor, reusing the existing branch when it was tried before. A draw that was agreed there
+     * no longer stands, because the game goes on.
+     */
     fun play(move: Move): PlayedMove? {
         val existing = childrenOf(current).firstNotNullOfOrNull { id -> nodes[id]?.takeIf { it.played.move == move } }
         if (existing != null) {
+            existing.isDrawAgreed = false
             goTo(existing.id)
             return existing.played
         }
@@ -50,6 +58,11 @@ internal class MoveTree(val start: Board) {
         nodes[node.id] = node
         goTo(node.id)
         return played
+    }
+
+    /** Ends the game in the current position, which must not be the starting one. */
+    fun agreeToDraw() {
+        nodes[current]?.isDrawAgreed = true
     }
 
     fun goTo(id: Int?) {

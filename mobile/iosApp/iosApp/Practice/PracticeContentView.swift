@@ -42,7 +42,7 @@ struct PracticeContentView: View {
                     )
                     .modifier(HiddenByResult(isHidden: givesWay))
                     StatusView(
-                        status: state.status, isAsking: state.isAskingToFinish,
+                        status: state.status, canRememberAnswer: state.question == .easyWin,
                         alignment: arrangement == .tall ? .leading : .center, remembersAnswer: $remembersAnswer
                     ) { onAction(.requestReply) }
                     .modifier(HiddenByResult(isHidden: givesWay))

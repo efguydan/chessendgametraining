@@ -3,8 +3,8 @@
 import Testing
 
 struct PracticePresentationTests {
-    private let win = Challenge(fen: "", goal: .checkmate, mateIn: 8, moveLimit: nil)
-    private let draw = Challenge(fen: "", goal: .draw, mateIn: nil, moveLimit: nil)
+    private let win = Challenge(fen: "", goal: .checkmate, mateIn: 8, moveLimit: nil, offersDraw: false)
+    private let draw = Challenge(fen: "", goal: .draw, mateIn: nil, moveLimit: nil, offersDraw: true)
     private let puzzle = Challenge(puzzle: "", mateIn: 3)
 
     /// White is always the player.
@@ -42,6 +42,13 @@ struct PracticePresentationTests {
             == "Fifty moves went by without a capture or a pawn move. You had help, so this one does not count")
     }
 
+    @Test func anAgreedDrawIsADrawLikeAnyOther() {
+        let agreed = result(.agreement, draw, achieved: true, halfMoves: 30)
+        #expect(agreed == PracticeResult(title: "Draw", message: "Both sides agreed to a draw", isSuccess: true))
+        #expect(result(.agreement, draw, achieved: true, assisted: true).message
+            == "Both sides agreed to a draw. You had help, so this one does not count")
+    }
+
     @Test func missedGoalsSayWhatHappened() {
         let mated = result(.checkmate, win, achieved: false, sideToMove: .white)
         #expect(mated.title == "You were checkmated")
@@ -65,6 +72,46 @@ struct PracticePresentationTests {
                 #expect(result.isSuccess == achieved)
             }
         }
+    }
+
+    /// White has just replied, and Black is the player.
+    private func state(
+        isEasyWin: Bool = false, offer: DrawOffer? = nil, end: GameEnd? = nil
+    ) throws -> PracticeUiState {
+        PracticeUiState(
+            board: try Board(fen: "8/3k4/1K6/P7/8/8/8/8 b - - 0 1"), legalMoves: [], activity: .idle, hint: nil,
+            outcome: nil, end: end, line: [], currentIndex: -1, isAssisted: false, isManual: false,
+            isAskingToSolveTrivialPosition: isEasyWin, drawOffer: offer, canMove: false, canRequestReply: false,
+            canStepBack: true, canStepForward: false, premoves: [], possiblePremoves: [], canRequestHint: false
+        )
+    }
+
+    private func status(_ state: PracticeUiState) -> PracticeStatus {
+        PracticePresentation.status(
+            state, goal: .draw, player: .black, notices: [], isOffline: false, showsMovesToMate: false
+        )
+    }
+
+    @Test func theOpponentOffersTheDrawByName() throws {
+        for canAccept in [false, true] {
+            let offered = try state(offer: DrawOffer(moves: 15, canAccept: canAccept))
+            #expect(PracticePresentation.question(in: offered) == .draw(canAccept: canAccept))
+            #expect(status(offered).title == "White offers a draw")
+            #expect(status(offered).detail == "You have held it for 15 moves, and it is still a draw")
+            #expect(status(offered).announcement
+                == "White offers a draw. You have held it for 15 moves, and it is still a draw")
+        }
+
+        let easyWin = try state(isEasyWin: true)
+        #expect(PracticePresentation.question(in: easyWin) == .easyWin)
+        #expect(status(easyWin).title == "Finish this win for you?")
+        #expect(status(easyWin).announcement == "Finish this win for you?")
+
+        let agreed = try state(end: .agreement)
+        #expect(PracticePresentation.question(in: agreed) == nil)
+        #expect(status(agreed)
+            == PracticeStatus(title: "Draw by agreement", detail: "Step back to try something else"))
+        #expect(PracticePresentation.asking(agreed, player: .black) == nil)
     }
 
     @Test func noticesKeepTheNumberToThemselves() {

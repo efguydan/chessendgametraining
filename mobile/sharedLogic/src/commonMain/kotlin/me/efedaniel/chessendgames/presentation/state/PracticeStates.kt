@@ -43,6 +43,14 @@ public data class LineMove(
     val alternatives: List<TriedMove>,
 )
 
+/** The opponent offers a draw, and waits for an answer. */
+public data class DrawOffer(
+    /** How many moves the player has made in the current line. */
+    val moves: Int,
+    /** Not right after the offer has come, so that a late tap on a button in the same place does not end the game. */
+    val canAccept: Boolean,
+)
+
 public data class PracticeUiState(
     val board: Board,
     /** Moves the player can make now, for the side to move. Empty while they have to wait. */
@@ -62,6 +70,8 @@ public data class PracticeUiState(
     val isManual: Boolean,
     /** The app should ask whether to finish a trivially won position automatically. */
     val isAskingToSolveTrivialPosition: Boolean,
+    /** Set while the player has to accept or decline. Never at the same time as the question above. */
+    val drawOffer: DrawOffer?,
     val canMove: Boolean,
     /**
      * It is the opponent's turn and nothing is coming, as after stepping back or a failed search. The player can ask
@@ -81,6 +91,9 @@ public data class PracticeUiState(
     /** Not right after the last premove has gone, so that a late tap on a button to clear it asks for no hint. */
     val canRequestHint: Boolean,
 ) {
+    /** One of the two questions is open, and nothing can be played or stepped through until it is answered. */
+    val isAsking: Boolean get() = isAskingToSolveTrivialPosition || drawOffer != null
+
     val lastMove: Move? get() = line.getOrNull(currentIndex)?.played?.move
 
     /** [hint] in chess notation, such as `Kg4`. */
@@ -106,6 +119,12 @@ public sealed class PracticeUiAction {
     public data object Stop : PracticeUiAction()
     public data class SetManual(val isManual: Boolean) : PracticeUiAction()
     public data class AnswerTrivialSolve(val isAccepted: Boolean) : PracticeUiAction()
+
+    /**
+     * Accepting ends the game, once [DrawOffer.canAccept] allows it. After declining, the offer comes again when the
+     * player has made 15 more moves.
+     */
+    public data class AnswerDrawOffer(val isAccepted: Boolean) : PracticeUiAction()
     public data object Restart : PracticeUiAction()
 
     // Going to another move interrupts the opponent when they are thinking.
@@ -138,6 +157,9 @@ public sealed class PracticeUiAction {
 /** Something that happened once. The state already shows it when the event arrives. */
 public sealed class PracticeUiEvent {
     public data class Moved(val played: PlayedMove, val isPremove: Boolean = false) : PracticeUiEvent()
+
+    /** The player has been asked one of the two questions, as [PracticeUiState.isAsking] says. */
+    public data object Asked : PracticeUiEvent()
     public data class Noticed(val notice: PracticeNotice) : PracticeUiEvent()
     public data class Finished(val outcome: PracticeOutcome) : PracticeUiEvent()
 }

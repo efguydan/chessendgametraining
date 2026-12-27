@@ -6,6 +6,9 @@ public enum class GameEnd {
     INSUFFICIENT_MATERIAL,
     THREEFOLD_REPETITION,
     FIFTY_MOVES,
+
+    /** The player accepted the opponent's offer of a draw. */
+    AGREEMENT,
 }
 
 public data class PlayedMove(
@@ -19,7 +22,12 @@ public data class PlayedMove(
 )
 
 /** A line of play from a starting position. Keeps the history needed for repetition and PGN. */
-internal data class Game(val start: Board, val history: List<PlayedMove> = emptyList()) {
+internal data class Game(
+    val start: Board,
+    val history: List<PlayedMove> = emptyList(),
+    /** Both sides agreed to a draw in the last position. */
+    val isDrawAgreed: Boolean = false,
+) {
 
     constructor(fen: String) : this(Board(fen))
 
@@ -30,7 +38,8 @@ internal data class Game(val start: Board, val history: List<PlayedMove> = empty
         val current = board
         val next = current.playing(move) ?: return null
         val san = current.san(move) ?: return null
-        return copy(history = history + PlayedMove(move, san, current.sideToMove, current.isCapture(move), next))
+        val played = PlayedMove(move, san, current.sideToMove, current.isCapture(move), next)
+        return copy(history = history + played, isDrawAgreed = false)
     }
 
     val isThreefoldRepetition: Boolean
@@ -52,6 +61,7 @@ internal data class Game(val start: Board, val history: List<PlayedMove> = empty
             board.hasInsufficientMaterial -> GameEnd.INSUFFICIENT_MATERIAL
             countsRepetition && isThreefoldRepetition -> GameEnd.THREEFOLD_REPETITION
             board.halfmoveClock >= 100 -> GameEnd.FIFTY_MOVES
+            isDrawAgreed -> GameEnd.AGREEMENT
             else -> null
         }
     }

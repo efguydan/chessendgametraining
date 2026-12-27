@@ -111,11 +111,13 @@ class PracticeStoreTest {
         val harness = harness(ALMOST_TRIVIAL, 1 to "h8h7", 3 to "h7h8")
         harness.play("g1g2")
         assertTrue(harness.state.isAskingToSolveTrivialPosition)
+        assertEquals(PracticeUiEvent.Asked, harness.events.last())
         assertFalse(harness.state.canMove)
         assertTrue(harness.state.legalMoves.isEmpty())
         harness.act(PracticeUiAction.AnswerTrivialSolve(isAccepted = false))
         harness.play("g2g1")
         assertFalse(harness.state.isAskingToSolveTrivialPosition)
+        assertEquals(1, harness.events.count { it == PracticeUiEvent.Asked })
         assertEquals(4, harness.state.line.size)
     }
 

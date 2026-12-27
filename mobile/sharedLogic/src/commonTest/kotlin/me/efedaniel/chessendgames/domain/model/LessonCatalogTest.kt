@@ -52,13 +52,23 @@ class LessonCatalogTest {
         assertEquals("8/1PK1k3/8/8/3R4/8/8/r7 b - - 3 2", line[2].played.board.fen)
     }
 
-    /** Solving such a position in one place solves it in the other, so both must ask for the same. */
+    private val EndgamePosition.key get() = Board(fen).positionKey
+
+    /** Results are kept by FEN. Solving such a position in one place must solve it in the other, for the same goal. */
     @Test
-    fun positionsThatAreAlsoInTheMainCatalogueHaveTheSameGoal() {
-        val catalogue = bundledCatalog.categories.flatMap { it.subcategories }.flatMap { it.games }.associateBy { it.fen }
-        val shared = bundledLessons.lessons.flatMap { it.positions }.map { it.endgame }.filter { it.fen in catalogue }
+    fun positionsThatAreAlsoInTheMainCatalogueAreTheSameThere() {
+        val catalogue = bundledCatalog.categories.flatMap { it.subcategories }.flatMap { it.games }.groupBy { it.key }
+        val shared = bundledLessons.lessons.flatMap { it.positions }.map { it.endgame }.filter { it.key in catalogue }
         assertTrue(shared.isNotEmpty())
-        assertEquals(shared.map { catalogue[it.fen] }, shared)
+        for (position in shared) assertEquals(setOf(position), catalogue[position.key]?.toSet())
+    }
+
+    @Test
+    fun noLessonHasAPositionTwice() {
+        for (lesson in bundledLessons.lessons) {
+            val keys = lesson.positions.map { it.endgame.key }
+            assertEquals(keys.distinct(), keys, lesson.id)
+        }
     }
 
     // endregion

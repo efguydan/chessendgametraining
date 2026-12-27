@@ -212,7 +212,7 @@
   },
   {
    "lesson": "key-squares",
-   "quote": "Every push moves the key squares one rank further away",
+   "quote": "that moves the key squares further away",
    "checks": [
     [
      "move",
@@ -879,6 +879,51 @@
    ]
   },
   {
+   "lesson": "trebuchet",
+   "quote": "step to f5 only after Black's king has come",
+   "checks": [
+    [
+     "move",
+     "8/8/8/4p1K1/4P3/2k5/8/8 w",
+     "Kf5",
+     "loss"
+    ],
+    [
+     "keep",
+     "8/8/5K2/4p3/3kP3/8/8/8 w",
+     "Kf5"
+    ]
+   ]
+  },
+  {
+   "lesson": "trebuchet",
+   "quote": "Black's king will come to c3. You must then step to a4",
+   "checks": [
+    [
+     "move",
+     "8/8/2K5/8/1p6/1P6/3k4/8 w",
+     "Kc5",
+     "loss"
+    ],
+    [
+     "keep",
+     "8/8/8/1K6/1p6/1Pk5/8/8 w",
+     "Ka4"
+    ]
+   ]
+  },
+  {
+   "lesson": "trebuchet",
+   "quote": "Go to f4 only after Black's king has come.",
+   "checks": [
+    [
+     "keep",
+     "8/8/8/8/4p1K1/3kP3/8/8 w",
+     "Kf4"
+    ]
+   ]
+  },
+  {
    "lesson": "triangulation",
    "quote": "Sometimes you would win at once if only it were the other side's turn.",
    "checks": [
@@ -965,6 +1010,23 @@
     [
      "custom",
      "triang_a6"
+    ]
+   ]
+  },
+  {
+   "lesson": "triangulation",
+   "quote": "Step to b3 only when Black's king is on b5.",
+   "checks": [
+    [
+     "move",
+     "8/8/k1p5/2P5/1PK5/8/8/8 w",
+     "Kb3",
+     "draw"
+    ],
+    [
+     "keep",
+     "8/8/2p5/1kP5/1P6/2K5/8/8 w",
+     "Kb3"
     ]
    ]
   },
@@ -1182,7 +1244,7 @@
   },
   {
    "lesson": "back-rank-defence",
-   "quote": "There the attacking king steps to one side, the rook swings over to the other, and the threats are too much.",
+   "quote": "There the attacking king steps up beside the pawn, the rook can swing from one wing to the other, and the threats are too much.",
    "checks": [
     [
      "line",
@@ -1244,18 +1306,47 @@
   },
   {
    "lesson": "back-rank-defence",
-   "quote": "Threaten mate from the side where your rook has most room.",
+   "quote": "Face Black's king. Then your rook can threaten mate on both wings.",
    "checks": [
     [
      "keep",
      "1r3k2/R7/4K3/4P3/8/8/8/8 w",
      "Kf6"
+    ],
+    [
+     "line",
+     "1r3k2/R7/4K3/4P3/8/8/8/8 w",
+     "Kf6 Rb1 Ra8+ Rb8 Rxb8#",
+     "mate"
+    ],
+    [
+     "line",
+     "1r3k2/R7/4K3/4P3/8/8/8/8 w",
+     "Kf6 Rc8 Rh7 Rc1 Rh8+",
+     "mate"
+    ]
+   ]
+  },
+  {
+   "lesson": "back-rank-defence",
+   "quote": "It must be able to block a side check.",
+   "checks": [
+    [
+     "move",
+     "3r1k2/R7/8/5PK1/8/8/8/8 w",
+     "Kf6",
+     "draw"
+    ],
+    [
+     "keep",
+     "5k2/R7/3r2K1/5P2/8/8/8/8 w",
+     "f6"
     ]
    ]
   },
   {
    "lesson": "rook-against-pawn",
-   "quote": "put your rook on the rank in front of the enemy king. The pawn must walk on alone, and it falls.",
+   "quote": "put your rook on the rank in front of the enemy king. If the pawn then runs, it runs alone and falls.",
    "checks": [
     [
      "keep",
@@ -1305,7 +1396,7 @@
   },
   {
    "lesson": "rook-against-pawn",
-   "quote": "The only winning move. Black's king cannot cross the fifth rank.",
+   "quote": "The only winning move. If the pawn runs now, Black's king cannot follow it.",
    "checks": [
     [
      "keep",
@@ -1604,7 +1695,7 @@
   },
   {
    "lesson": "vancura",
-   "quote": "on f7, say, White plays Rh8, and taking the pawn runs into a skewer on the seventh rank",
+   "quote": "if it stands on f7, White plays Rh8, and taking the pawn runs into a skewer on the seventh rank",
    "checks": [
     [
      "keep",
@@ -1654,6 +1745,23 @@
      "is",
      "R7/1K3rk1/P7/8/8/8/8/8 w",
      "draw"
+    ]
+   ]
+  },
+  {
+   "lesson": "vancura",
+   "quote": "Your rook wants to stand on f6.",
+   "checks": [
+    [
+     "move",
+     "R7/6k1/8/P2K4/8/8/8/r7 b",
+     "Rh1",
+     "loss"
+    ],
+    [
+     "keep",
+     "R7/6k1/P7/3K4/8/8/8/5r2 b",
+     "Rf5+ Rf6"
     ]
    ]
   },
@@ -1734,7 +1842,7 @@
   },
   {
    "lesson": "queen-against-pawn",
-   "quote": "You may let the pawn queen, if your king is close enough to mate.",
+   "quote": "You may let the pawn queen, if your king can get to b3 and help with mate.",
    "checks": [
     [
      "keep",
@@ -1849,6 +1957,30 @@
     [
      "is",
      "1k6/1r6/2K5/Q7/8/8/8/8 b",
+     "loss"
+    ]
+   ]
+  },
+  {
+   "lesson": "queen-against-rook",
+   "quote": "keep your queen off the d-file",
+   "checks": [
+    [
+     "move",
+     "8/2k5/1r6/3K4/Q7/8/8/8 w",
+     "Qd4",
+     "draw"
+    ],
+    [
+     "move",
+     "8/2k5/1r6/3K4/Q7/8/8/8 w",
+     "Qd1",
+     "loss"
+    ],
+    [
+     "move",
+     "8/2k5/1r6/3K4/Q7/8/8/8 w",
+     "Qd7+",
      "loss"
     ]
    ]
@@ -2034,6 +2166,18 @@
     [
      "is",
      "6K1/8/8/8/8/pk1N4/8/8 b",
+     "draw"
+    ]
+   ]
+  },
+  {
+   "lesson": "knight-against-rook-pawn",
+   "quote": "The knight in the corner has two squares. Take both away.",
+   "checks": [
+    [
+     "move",
+     "8/8/4K3/8/8/pk6/8/N7 b",
+     "Ka2",
      "draw"
     ]
    ]
@@ -2254,6 +2398,18 @@
    ]
   },
   {
+   "lesson": "opposite-bishops-fortress",
+   "quote": "Your a-pawn is attacked.",
+   "checks": [
+    [
+     "move",
+     "8/2k5/8/P3KP2/8/3B4/3b4/8 w",
+     "f6",
+     "draw"
+    ]
+   ]
+  },
+  {
    "lesson": "centurini",
    "quote": "Luigi Centurini worked out when this is a draw.",
    "checks": [
@@ -2353,7 +2509,7 @@
   },
   {
    "lesson": "bishop-and-knight-mate",
-   "quote": "Watch its path in the first position: f7, e5, d7, c5, b7.",
+   "quote": "If Black's king stays on the edge, the knight goes f7, e5, d7, c5, b7 and draws the letter W.",
    "checks": [
     [
      "line",
@@ -2408,7 +2564,7 @@
   },
   {
    "lesson": "bishop-and-knight-mate",
-   "quote": "Black's king is held on the edge and driven to a8.",
+   "quote": "Black's king is held near the edge and driven to a8.",
    "checks": [
     [
      "advice"
@@ -2542,6 +2698,626 @@
    "position": 4,
    "line": "Bh4 Kb6 Bf2+ Ka6",
    "why": "going to and fro repeats the position; a waiting move with a purpose is needed"
+  }
+ ],
+ "hints": [
+  {
+   "lesson": "square-of-the-pawn",
+   "position": 1,
+   "hint": "Draw the square from the pawn down to a1. Where is its nearest edge?",
+   "moves": "Ke5"
+  },
+  {
+   "lesson": "square-of-the-pawn",
+   "position": 2,
+   "hint": "The pawn has not moved yet. You must be in time even if it jumps.",
+   "moves": "Kf6"
+  },
+  {
+   "lesson": "square-of-the-pawn",
+   "position": 3,
+   "hint": "The black king is one step outside the square. Do not let it in.",
+   "moves": "a4"
+  },
+  {
+   "lesson": "square-of-the-pawn",
+   "position": 4,
+   "hint": "Black's king can catch the a-pawn. Put something in its way first.",
+   "moves": "c6"
+  },
+  {
+   "lesson": "opposition",
+   "position": 1,
+   "hint": "Leave one square between the kings, with Black to move.",
+   "moves": "Ke4"
+  },
+  {
+   "lesson": "opposition",
+   "position": 2,
+   "hint": "White wants to come forward. Meet the king head on.",
+   "moves": "Ke6"
+  },
+  {
+   "lesson": "opposition",
+   "position": 3,
+   "hint": "Think ahead: where will you stand when White's king comes up?",
+   "moves": "Ke8"
+  },
+  {
+   "lesson": "opposition",
+   "position": 4,
+   "hint": "The kings already face each other, but it is your turn. Hand the turn over.",
+   "moves": "e4"
+  },
+  {
+   "lesson": "key-squares",
+   "position": 1,
+   "hint": "The key squares are b5, c5 and d5. Which is hardest for Black to cover?",
+   "moves": "Kb3"
+  },
+  {
+   "lesson": "key-squares",
+   "position": 2,
+   "hint": "The key squares are c6, d6 and e6. Black comes from the left.",
+   "moves": "Ke4"
+  },
+  {
+   "lesson": "key-squares",
+   "position": 3,
+   "hint": "The key squares are a5, b5 and c5. The edge of the board can be useful.",
+   "moves": "Ka3"
+  },
+  {
+   "lesson": "key-squares",
+   "position": 4,
+   "hint": "Find the three key squares of the e-pawn, then hurry towards them.",
+   "moves": "Kc6"
+  },
+  {
+   "lesson": "rook-pawn-draw",
+   "position": 1,
+   "hint": "Forget the pawn. Which squares must you reach?",
+   "moves": "Kc8"
+  },
+  {
+   "lesson": "rook-pawn-draw",
+   "position": 2,
+   "hint": "White's king is on the edge, in front of its own pawn. Keep it there.",
+   "moves": "Kc3"
+  },
+  {
+   "lesson": "rook-pawn-draw",
+   "position": 3,
+   "hint": "One square controls the whole corner. Take it before Black does.",
+   "moves": "Kb7"
+  },
+  {
+   "lesson": "rook-pawn-draw",
+   "position": 4,
+   "hint": "You will not reach the corner this time. Look for another target.",
+   "moves": "Kc5"
+  },
+  {
+   "lesson": "distant-opposition",
+   "position": 1,
+   "hint": "Step onto the file of Black's king so that three squares separate the kings.",
+   "moves": "Ke3"
+  },
+  {
+   "lesson": "distant-opposition",
+   "position": 2,
+   "hint": "The kings are as far apart as they can be. The rule is still the same.",
+   "moves": "Kg2"
+  },
+  {
+   "lesson": "distant-opposition",
+   "position": 3,
+   "hint": "Step onto the file of White's king. An odd number of squares must separate you.",
+   "moves": "Ke7"
+  },
+  {
+   "lesson": "distant-opposition",
+   "position": 4,
+   "hint": "White wants to get round to your b-pawn. Face the king from a distance.",
+   "moves": "Kd8"
+  },
+  {
+   "lesson": "outflanking",
+   "position": 1,
+   "hint": "The weak pawn is on c6, but the way in is on the other side.",
+   "moves": "Kf5"
+  },
+  {
+   "lesson": "outflanking",
+   "position": 2,
+   "hint": "Black's king stands on the far side of its pawn. Which way round is open?",
+   "moves": "Ke5"
+  },
+  {
+   "lesson": "outflanking",
+   "position": 3,
+   "hint": "The target is f6, but the straight road leads nowhere. Go round.",
+   "moves": "Kd4"
+  },
+  {
+   "lesson": "outflanking",
+   "position": 4,
+   "hint": "White wants to go round you. Which square stops both routes?",
+   "moves": "Ke8"
+  },
+  {
+   "lesson": "breakthrough",
+   "position": 1,
+   "hint": "One pawn attacks two others at once. Start there.",
+   "moves": "b6"
+  },
+  {
+   "lesson": "breakthrough",
+   "position": 2,
+   "hint": "Same idea. Look closely at which pawn Black takes with.",
+   "moves": "g6"
+  },
+  {
+   "lesson": "breakthrough",
+   "position": 3,
+   "hint": "Black's king is close to one of your pawns. Give up that one.",
+   "moves": "c6"
+  },
+  {
+   "lesson": "breakthrough",
+   "position": 4,
+   "hint": "White wants to push past your pawn. Be ready to take, but do not offer yours.",
+   "moves": "b6"
+  },
+  {
+   "lesson": "shouldering",
+   "position": 1,
+   "hint": "Black wants to reach the corner on a8. Stand in the way as you go.",
+   "moves": "Kd5"
+  },
+  {
+   "lesson": "shouldering",
+   "position": 2,
+   "hint": "You need the same number of moves by several routes. Pick the annoying one.",
+   "moves": "Ke6"
+  },
+  {
+   "lesson": "shouldering",
+   "position": 3,
+   "hint": "White's king wants to help its pawn. Keep it on the wrong side.",
+   "moves": "Kd3"
+  },
+  {
+   "lesson": "reti-manoeuvre",
+   "position": 1,
+   "hint": "Chasing the h-pawn alone fails. Which step also helps the c-pawn?",
+   "moves": "Kg7"
+  },
+  {
+   "lesson": "reti-manoeuvre",
+   "position": 2,
+   "hint": "Both pawns are far away. One diagonal leads towards both of them.",
+   "moves": "Kb3"
+  },
+  {
+   "lesson": "reti-manoeuvre",
+   "position": 3,
+   "hint": "Black's king is close to your pawn, but taking it costs time.",
+   "moves": "Kb4"
+  },
+  {
+   "lesson": "trebuchet",
+   "position": 1,
+   "hint": "Attack the pawn on e5, but step to f5 only after Black's king has come.",
+   "moves": "Kf6"
+  },
+  {
+   "lesson": "trebuchet",
+   "position": 2,
+   "hint": "Black's king will come to c3. You must then step to a4, so get ready.",
+   "moves": "Kb5"
+  },
+  {
+   "lesson": "trebuchet",
+   "position": 3,
+   "hint": "Protecting the e-pawn at once loses. Go to f4 only after Black's king has come.",
+   "moves": "Kg4"
+  },
+  {
+   "lesson": "trebuchet",
+   "position": 4,
+   "hint": "You must leave the pawn. Where will you stand when Black has taken it?",
+   "moves": "Kd2"
+  },
+  {
+   "lesson": "triangulation",
+   "position": 1,
+   "hint": "If Black had to move here, you would get in. How can you pass?",
+   "moves": "Kc4 Kd4"
+  },
+  {
+   "lesson": "triangulation",
+   "position": 2,
+   "hint": "Black's king must watch two squares. Yours has space to turn round.",
+   "moves": "Kc4 Kd4 Ke4 Ke5"
+  },
+  {
+   "lesson": "triangulation",
+   "position": 3,
+   "hint": "Lose a move first. Step to b3 only when Black's king is on b5. Then go round it.",
+   "moves": "Kc3 Kd3 Kd4"
+  },
+  {
+   "lesson": "lucena",
+   "position": 1,
+   "hint": "Your king will need shelter. Prepare it before you come out.",
+   "moves": "Rd3 Rd4 Rd5"
+  },
+  {
+   "lesson": "lucena",
+   "position": 2,
+   "hint": "The same plan works on another file.",
+   "moves": "Re4"
+  },
+  {
+   "lesson": "lucena",
+   "position": 3,
+   "hint": "You are in check. Where does the king belong in this ending?",
+   "moves": "Kb7"
+  },
+  {
+   "lesson": "lucena",
+   "position": 4,
+   "hint": "There is only one way out of the corner. Open it with your rook.",
+   "moves": "Rc8"
+  },
+  {
+   "lesson": "lucena",
+   "position": 5,
+   "hint": "White's king is stuck in the corner. Bring yours to keep it there.",
+   "moves": "Kc6"
+  },
+  {
+   "lesson": "philidor",
+   "position": 1,
+   "hint": "White's king wants to reach the sixth rank. Put up a barrier.",
+   "moves": "Rb6"
+  },
+  {
+   "lesson": "philidor",
+   "position": 2,
+   "hint": "The barrier has done its job. What does your rook do now?",
+   "moves": "Rb1 Rb2 Rb3 Rb4"
+  },
+  {
+   "lesson": "philidor",
+   "position": 3,
+   "hint": "Count the third rank from your own side of the board.",
+   "moves": "Ra3"
+  },
+  {
+   "lesson": "philidor",
+   "position": 4,
+   "hint": "Black's rook is one move away from the barrier. Do not allow it.",
+   "moves": "Kf6 Kg6 Kh6 Ra6"
+  },
+  {
+   "lesson": "back-rank-defence",
+   "position": 1,
+   "hint": "White is about to check on the back rank. Where does your rook belong?",
+   "moves": "Rf8"
+  },
+  {
+   "lesson": "back-rank-defence",
+   "position": 2,
+   "hint": "The same defence, even closer to the edge.",
+   "moves": "Rf8"
+  },
+  {
+   "lesson": "back-rank-defence",
+   "position": 3,
+   "hint": "Step up beside your pawn, not in front. It must be able to block a side check.",
+   "moves": "Kg6"
+  },
+  {
+   "lesson": "back-rank-defence",
+   "position": 4,
+   "hint": "Face Black's king. Then your rook can threaten mate on both wings.",
+   "moves": "Kf6"
+  },
+  {
+   "lesson": "rook-against-pawn",
+   "position": 1,
+   "hint": "Your king is far away. Can the rook separate king and pawn?",
+   "moves": "Rh5"
+  },
+  {
+   "lesson": "rook-against-pawn",
+   "position": 2,
+   "hint": "You are one move short. A forcing move can win it back.",
+   "moves": "Rf1+"
+  },
+  {
+   "lesson": "rook-against-pawn",
+   "position": 3,
+   "hint": "Bring your king closer, on the side Black's king is not guarding.",
+   "moves": "Kb5"
+  },
+  {
+   "lesson": "rook-against-pawn",
+   "position": 4,
+   "hint": "Let the pawn past. Step straight to the side that White's king is coming from.",
+   "moves": "Kd3"
+  },
+  {
+   "lesson": "rook-against-pawn",
+   "position": 5,
+   "hint": "Here the pawn wins. Dodge the checks, and beware of stalemate at the end.",
+   "moves": "c7"
+  },
+  {
+   "lesson": "short-side-defence",
+   "position": 1,
+   "hint": "White threatens mate, so the king must move. Which side is short?",
+   "moves": "Kg8"
+  },
+  {
+   "lesson": "short-side-defence",
+   "position": 2,
+   "hint": "Your king may stay for now. Where is your rook most useful against the pawn?",
+   "moves": "Re1"
+  },
+  {
+   "lesson": "short-side-defence",
+   "position": 3,
+   "hint": "The checks must come from the side. How far away should the rook be?",
+   "moves": "Ra2"
+  },
+  {
+   "lesson": "short-side-defence",
+   "position": 4,
+   "hint": "Black's king went the wrong way. Drive it off, then shelter your king.",
+   "moves": "Ra8+"
+  },
+  {
+   "lesson": "cutting-off-the-king",
+   "position": 1,
+   "hint": "Black's king is one step from getting in front of the pawn.",
+   "moves": "Rc1"
+  },
+  {
+   "lesson": "cutting-off-the-king",
+   "position": 2,
+   "hint": "The fence works from any distance. Use the file next to Black's king.",
+   "moves": "Rb1"
+  },
+  {
+   "lesson": "cutting-off-the-king",
+   "position": 3,
+   "hint": "Now it is your turn. Get across before the fence goes up.",
+   "moves": "Kc7"
+  },
+  {
+   "lesson": "cutting-off-the-king",
+   "position": 4,
+   "hint": "Your king is cut off, but the pawn is not far advanced yet. Check from in front.",
+   "moves": "Rb8+"
+  },
+  {
+   "lesson": "vancura",
+   "position": 1,
+   "hint": "White's king protects the pawn and wants to free the rook.",
+   "moves": "Rf5+"
+  },
+  {
+   "lesson": "vancura",
+   "position": 2,
+   "hint": "Your rook will soon turn to the side. First, stop White's king from coming closer.",
+   "moves": "Ra5"
+  },
+  {
+   "lesson": "vancura",
+   "position": 3,
+   "hint": "White's king is on its way. Your rook wants to stand on f6. How does it get there?",
+   "moves": "Rf1"
+  },
+  {
+   "lesson": "vancura",
+   "position": 4,
+   "hint": "A pawn on a7 is attacked from a different direction.",
+   "moves": "Ra6"
+  },
+  {
+   "lesson": "vancura",
+   "position": 5,
+   "hint": "Black's king has left the safe corner. Use the seventh rank.",
+   "moves": "Rh8"
+  },
+  {
+   "lesson": "queen-against-pawn",
+   "position": 1,
+   "hint": "Force Black's king to step in front of its pawn.",
+   "moves": "Qd3 Qd4+ Qf4+ Qf5+ Qh4+"
+  },
+  {
+   "lesson": "queen-against-pawn",
+   "position": 2,
+   "hint": "You do not have to protect the pawn. Think of stalemate.",
+   "moves": "Ka1"
+  },
+  {
+   "lesson": "queen-against-pawn",
+   "position": 3,
+   "hint": "White's king is far away. Get close to the queening corner.",
+   "moves": "Kb2"
+  },
+  {
+   "lesson": "queen-against-pawn",
+   "position": 4,
+   "hint": "You may let the pawn queen, if your king can get to b3 and help with mate.",
+   "moves": "Kc4"
+  },
+  {
+   "lesson": "queen-against-pawn",
+   "position": 5,
+   "hint": "Checks lead nowhere. Use the time while Black's king blocks the pawn.",
+   "moves": "Kd5"
+  },
+  {
+   "lesson": "queen-against-rook",
+   "position": 1,
+   "hint": "With Black to move you would win the rook. How can you pass?",
+   "moves": "Qd8+ Qe5+"
+  },
+  {
+   "lesson": "queen-against-rook",
+   "position": 2,
+   "hint": "The rook has left its king. Look for checks that end in a fork.",
+   "moves": "Qc7+ Qd8+ Qe5+"
+  },
+  {
+   "lesson": "queen-against-rook",
+   "position": 3,
+   "hint": "The rook keeps your king away. Attack it, but keep your queen off the d-file.",
+   "moves": "Qa5 Qa7+"
+  },
+  {
+   "lesson": "queen-against-rook",
+   "position": 4,
+   "hint": "Start with your king: it must join the attack.",
+   "moves": "Ke2 Ke4 Kf2 Kf3 Kf4"
+  },
+  {
+   "lesson": "wrong-bishop",
+   "position": 1,
+   "hint": "The bishop is dark-squared and a8 is light. Where is your king safe?",
+   "moves": "Kc7"
+  },
+  {
+   "lesson": "wrong-bishop",
+   "position": 2,
+   "hint": "Now the pawn queens on h8. Check the colours, then hurry.",
+   "moves": "Kf5"
+  },
+  {
+   "lesson": "wrong-bishop",
+   "position": 3,
+   "hint": "Even the wrong bishop can guard the way to the corner.",
+   "moves": "Bf4"
+  },
+  {
+   "lesson": "wrong-bishop",
+   "position": 4,
+   "hint": "Your bishop blocks one road. Your king must block the other.",
+   "moves": "Kd5"
+  },
+  {
+   "lesson": "knight-against-rook-pawn",
+   "position": 1,
+   "hint": "If the pawn moves, you want a check that also hits it.",
+   "moves": "Nd3"
+  },
+  {
+   "lesson": "knight-against-rook-pawn",
+   "position": 2,
+   "hint": "Black's king blocks its own pawn for a moment. Attack the pawn now.",
+   "moves": "Nb5"
+  },
+  {
+   "lesson": "knight-against-rook-pawn",
+   "position": 3,
+   "hint": "Black's king blocks its own pawn. Attack the pawn before the king gets out.",
+   "moves": "Nc3"
+  },
+  {
+   "lesson": "knight-against-rook-pawn",
+   "position": 4,
+   "hint": "Now you have the pawn. The knight in the corner has two squares. Take both away.",
+   "moves": "Kb2"
+  },
+  {
+   "lesson": "two-bishops-mate",
+   "position": 1,
+   "hint": "Shut the king into the corner before you give a check.",
+   "moves": "Ba6 Be6 Bf6"
+  },
+  {
+   "lesson": "two-bishops-mate",
+   "position": 2,
+   "hint": "Black's king is already on the edge. Drive it into a corner.",
+   "moves": "Bb6 Bb7"
+  },
+  {
+   "lesson": "two-bishops-mate",
+   "position": 3,
+   "hint": "Put the bishops side by side, then bring up your king.",
+   "moves": "Bd2 Bd3 Be2 Be3 Kd2 Ke2"
+  },
+  {
+   "lesson": "opposite-bishops-fortress",
+   "position": 1,
+   "hint": "Which diagonal hits the e-pawn and guards d6 at the same time?",
+   "moves": "Bc7"
+  },
+  {
+   "lesson": "opposite-bishops-fortress",
+   "position": 2,
+   "hint": "The fortress stands. Pass the move without leaving the diagonal.",
+   "moves": "Bb8"
+  },
+  {
+   "lesson": "opposite-bishops-fortress",
+   "position": 3,
+   "hint": "Black needs one more move. Which pawn push leaves no time for it?",
+   "moves": "d6+"
+  },
+  {
+   "lesson": "opposite-bishops-fortress",
+   "position": 4,
+   "hint": "Your a-pawn is attacked. Save it, and Black's king must be in two places.",
+   "moves": "a6"
+  },
+  {
+   "lesson": "centurini",
+   "position": 1,
+   "hint": "The square is b8. One of its diagonals has only two squares.",
+   "moves": "Bf2"
+  },
+  {
+   "lesson": "centurini",
+   "position": 2,
+   "hint": "The square is e7. Reach one of its diagonals while there is time.",
+   "moves": "Bf6"
+  },
+  {
+   "lesson": "centurini",
+   "position": 3,
+   "hint": "Your bishop stands well. Now your king has to find its post.",
+   "moves": "Kd5"
+  },
+  {
+   "lesson": "centurini",
+   "position": 4,
+   "hint": "Black guards a7 this time. Wait with your bishop until Black's has to leave h2.",
+   "moves": "Bc5 Bd4 Be1 Be3"
+  },
+  {
+   "lesson": "bishop-and-knight-mate",
+   "position": 1,
+   "hint": "The bishop is light-squared. Take away the square next to Black's king.",
+   "moves": "Bc6 Bd5 Bg6 Bh7"
+  },
+  {
+   "lesson": "bishop-and-knight-mate",
+   "position": 2,
+   "hint": "Now the bishop is dark-squared. Close the net without a check.",
+   "moves": "Nf4"
+  },
+  {
+   "lesson": "bishop-and-knight-mate",
+   "position": 3,
+   "hint": "Bring all three pieces together first, then push the king to the edge.",
+   "moves": "Bd3 Kd2 Ke2 Kf2 Nc3 Nd2"
   }
  ]
 }
