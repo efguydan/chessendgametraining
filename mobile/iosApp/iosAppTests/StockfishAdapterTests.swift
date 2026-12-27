@@ -19,7 +19,7 @@ import Testing
         let services = try AppServices.forTesting(engine: adapter)
         try await practise(.position(PositionId(category: 3, subcategory: 2, index: 6)), services: services) { model in
             model.send(.hint)
-            try await eventually("Stockfish answers", within: .seconds(15)) { model.state.board.hint != nil }
+            try await eventually("Stockfish answers") { model.state.board.hint != nil }
             #expect(model.state.status.title == "Try Nf3")
         }
     }
