@@ -3,7 +3,8 @@
 require "fileutils"
 require "minitest/autorun"
 require "tmpdir"
-%w[owner_settings built_app store_texts].each { |file| require_relative "../checks/#{file}" }
+require "zlib"
+%w[owner_settings built_app store_texts store_pictures].each { |file| require_relative "../checks/#{file}" }
 
 module Folders
   def setup
@@ -169,4 +170,74 @@ class StoreTextsTest < Minitest::Test
   def path(name) = File.join(@folder, StoreTexts::LANGUAGE, "#{name}.txt")
 
   def text(name, value) = File.write(path(name), "#{value}\n")
+end
+
+class StorePicturesTest < Minitest::Test
+  include Folders
+
+  SIZES = { "iphone-large" => [1320, 2868], "iphone-medium" => [1206, 2622], "ipad" => [2064, 2752] }.freeze
+
+  def setup
+    super
+    FileUtils.mkdir_p(File.join(@folder, StoreTexts::LANGUAGE))
+    SIZES.each { |set, size| picture("#{set}-01-lesson.png", png(*size)) }
+  end
+
+  def test_one_picture_for_each_size_is_enough
+    assert_empty problems
+  end
+
+  def test_sideways_and_jpeg_are_fine
+    picture("ipad-02-game.jpg", jpeg(2752, 2064))
+    assert_empty problems
+  end
+
+  def test_a_missing_set_is_found
+    FileUtils.rm(path("ipad-01-lesson.png"))
+    assert_problem(/ipad has no picture.*2064 x 2752/)
+  end
+
+  def test_more_than_ten_are_too_many
+    (2..11).each { |number| picture(format("iphone-large-%02d-game.png", number), png(1320, 2868)) }
+    assert_problem(/iphone-large has 11 pictures/)
+  end
+
+  def test_a_wrong_size_is_found
+    picture("iphone-large-02-game.png", png(1206, 2622))
+    assert_problem(/iphone-large-02-game.png is 1206 x 2622/)
+  end
+
+  def test_an_alpha_channel_is_found
+    picture("ipad-02-game.png", png(2064, 2752, colours: 6))
+    assert_problem(/alpha channel/)
+  end
+
+  def test_wrong_names_and_contents_are_found
+    picture("Screenshot 1.png", png(1320, 2868))
+    picture("ipad-02-game.jpg", png(2064, 2752))
+    assert_equal 2, problems.size, problems.join("\n")
+  end
+
+  private
+
+  def problems = StorePictures.new(@folder).problems
+
+  def assert_problem(pattern)
+    assert_equal 1, problems.size, problems.join("\n")
+    assert_match pattern, problems.first
+  end
+
+  def path(name) = File.join(@folder, StoreTexts::LANGUAGE, name)
+
+  def picture(name, data) = File.binwrite(path(name), data)
+
+  # Only the parts that say what the picture is.
+  def png(width, height, colours: 2)
+    header = "IHDR".b + [width, height, 8, colours, 0, 0, 0].pack("NNC5")
+    "\x89PNG\r\n\x1A\n".b + [13].pack("N") + header + [Zlib.crc32(header)].pack("N") + [0].pack("N") + "IDAT".b
+  end
+
+  def jpeg(width, height)
+    "\xFF\xD8".b + "\xFF\xE0".b + [16].pack("n") + "JFIF".b.ljust(14, "\0") + "\xFF\xC0".b + [17, 8, height, width, 3].pack("nCnnC") + "\0".b * 9
+  end
 end

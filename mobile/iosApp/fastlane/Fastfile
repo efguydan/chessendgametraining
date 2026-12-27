@@ -1,16 +1,17 @@
 # Releases the app from the owner's Mac. The reasons and the steps: mobile/docs/plans/release.md
 #
-#   bundle exec fastlane check         what is still missing. Talks to nobody
-#   bundle exec fastlane dry_run       builds the app as for a release, but unsigned. Talks to nobody
-#   bundle exec fastlane account       whether the key, the team and the app belong together. Only reads
-#   bundle exec fastlane beta          builds, signs and uploads to TestFlight, then tags the commit
-#   bundle exec fastlane store_texts   sends the texts for the App Store. Submits nothing
+#   bundle exec fastlane check           what is still missing. Talks to nobody
+#   bundle exec fastlane dry_run         builds the app as for a release, but unsigned. Talks to nobody
+#   bundle exec fastlane account         whether the key, the team and the app belong together. Only reads
+#   bundle exec fastlane beta            builds, signs and uploads to TestFlight, then tags the commit
+#   bundle exec fastlane store_texts     sends the texts for the App Store. Submits nothing
+#   bundle exec fastlane store_pictures  sends the screenshots. Submits nothing
 
 require "open3"
 require "shellwords"
 
 FOLDER = File.expand_path(__dir__)
-%w[owner_settings built_app store_texts].each { |file| require File.join(FOLDER, "checks", file) }
+%w[owner_settings built_app store_texts store_pictures].each { |file| require File.join(FOLDER, "checks", file) }
 
 opt_out_usage
 skip_docs
@@ -20,6 +21,7 @@ ENV["FASTLANE_HIDE_GITHUB_ISSUES"] = "1" # Otherwise the text of an error is sea
 APP_FOLDER = File.dirname(FOLDER)
 REPOSITORY = File.expand_path("../..", APP_FOLDER)
 OUTPUT = File.join(APP_FOLDER, "build", "release")
+PICTURES = File.join(FOLDER, "screenshots")
 BUNDLE_ID = CredentialsManager::AppfileConfig.try_fetch_value(:app_identifier)
 # The version players see. It is raised by hand, in this one place. App Store Connect gives the build number.
 VERSION = File.read(File.join(APP_FOLDER, "Configuration", "Config.xcconfig"))[/^MARKETING_VERSION = (\S+)$/, 1]
@@ -34,9 +36,11 @@ default_platform(:ios)
 platform :ios do
   desc "Says what is still missing for a release. Talks to nobody"
   lane :check do
+    later = texts.problems + pictures.problems
+    UI.important("For the App Store, but not for TestFlight:\n#{list(later)}") if later.any?
     settings = OwnerSettings.new(repository: REPOSITORY)
-    stop_for(settings.problems + mac_problems + checkout_problems + texts.problems)
-    UI.success("Everything that can be checked without Apple is ready. Next: bundle exec fastlane account")
+    stop_for(settings.problems + mac_problems + checkout_problems)
+    UI.success("Everything for TestFlight that can be checked without Apple is ready. Next: bundle exec fastlane account")
   end
 
   desc "Builds the app as for a release, but unsigned, and looks into it. Talks to nobody"
@@ -97,15 +101,27 @@ platform :ios do
   lane :store_texts do
     settings = owner_settings
     stop_for(texts.problems)
-    account = connect(settings)
-    upload_to_app_store(
-      api_key: account[:key], app_identifier: BUNDLE_ID, app_version: VERSION, platform: "ios",
+    fill_store_page(
+      settings,
       metadata_path: File.join(FOLDER, "metadata"), app_rating_config_path: File.join(FOLDER, "age_rating.json"),
-      skip_binary_upload: true, skip_screenshots: true, submit_for_review: false,
+      skip_screenshots: true,
       # In-app purchases cannot be checked with a key, and there are none.
       precheck_include_in_app_purchases: false
     )
   end
+
+  desc "Sends the screenshots to App Store Connect, in place of those that are there. Submits nothing"
+  lane :store_pictures do
+    settings = owner_settings
+    stop_for(pictures.problems)
+    fill_store_page(settings, screenshots_path: PICTURES, overwrite_screenshots: true, skip_metadata: true, run_precheck_before_submit: false)
+  end
+end
+
+def fill_store_page(settings, **options)
+  account = connect(settings)
+  upload_to_app_store(api_key: account[:key], app_identifier: BUNDLE_ID, app_version: VERSION, platform: "ios",
+                      skip_binary_upload: true, submit_for_review: false, **options)
 end
 
 # Lists what is wrong and stops. Does nothing when the list is empty.
@@ -113,14 +129,18 @@ def stop_for(problems)
   return if problems.empty?
 
   # In one message, because fastlane shows that last, below its own tables.
-  UI.user_error!("Stopped, because something is not ready:\n#{problems.map { |problem| "  • #{problem}" }.join("\n")}")
+  UI.user_error!("Stopped, because something is not ready:\n#{list(problems)}")
 end
+
+def list(problems) = problems.map { |problem| "  • #{problem}" }.join("\n")
 
 def owner_settings
   OwnerSettings.new(repository: REPOSITORY).tap { |settings| stop_for(settings.problems) }
 end
 
 def texts = StoreTexts.new(File.join(FOLDER, "metadata"))
+
+def pictures = StorePictures.new(PICTURES)
 
 def symbols(archive) = File.join(archive, "dSYMs", "Endgames.app.dSYM")
 

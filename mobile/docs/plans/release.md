@@ -6,7 +6,7 @@ Get the [iOS app](ios-app.md) to TestFlight, and later to the App Store, with on
 
 ## Current state
 
-- A prototype is in `mobile/iosApp/fastlane`. Its checks, the unsigned release build and the store texts are tried. Nothing has been sent to Apple, so signing, uploading and everything after that are not.
+- A prototype is in `mobile/iosApp/fastlane`. Its checks, the unsigned release build and the store texts are tried. The screenshots have a folder and a check, and are not made yet. Nothing has been sent to Apple, so signing, uploading and everything after that are not.
 - Already in the app: `ITSAppUsesNonExemptEncryption` is false, because the app only uses the system's HTTPS, so Apple does not ask about encryption at every upload. There is a privacy manifest, and the entitlement for iCloud.
 - The app has no record in App Store Connect yet, and the website is not online.
 
@@ -17,10 +17,11 @@ Get the [iOS app](ios-app.md) to TestFlight, and later to the App Store, with on
 | Part | Used | Why |
 | --- | --- | --- |
 | `gym` (build), `pilot` (TestFlight) | Yes | Between the two, we look into the signed app before it leaves the Mac |
-| `deliver` (store texts), `precheck` (words Apple objects to) | Yes | The texts are in the repository, with their limits checked |
+| `deliver` (store texts and screenshots), `precheck` (words Apple objects to) | Yes | Both are in the repository, and their limits are checked before anything is sent |
 | Newest build number | Yes | Nobody has to count |
 | `match`, `cert`, `sigh` (certificates) | No | They share certificates in a team. Xcode and Apple manage ours |
-| `produce` (app record), `snapshot` (screenshots) | No | The first does not work with a key. The second is not wanted now |
+| `produce` (app record) | No | It does not work with a key |
+| `snapshot` (taking screenshots) | No | See [Screenshots](#screenshots) |
 
 **On the owner's Mac, by a command.** Not in GitHub Actions: a job can wait hours for a Mac, and the key that signs cannot be limited to one app, so it should not be in the settings of a public repository. A tag or a merge starts nothing. If the Mac becomes a problem, look at Xcode Cloud first: [25 hours a month](https://developer.apple.com/news?id=ik9z4ll6) are included, and Apple signs without a key of ours. It would need a JDK installed for every build.
 
@@ -46,21 +47,49 @@ Get the [iOS app](ios-app.md) to TestFlight, and later to the App Store, with on
 ```bash
 cd mobile/iosApp
 SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" bundle install   # once
-bundle exec fastlane check         # what is still missing. Talks to nobody
-bundle exec fastlane dry_run       # an unsigned release build. Talks to nobody
-bundle exec fastlane account       # do the key, the team and the app belong together? Only reads
-bundle exec fastlane beta          # build, sign, upload to TestFlight, tag
-bundle exec fastlane store_texts   # send the texts. Submits nothing
+bundle exec fastlane check           # what is still missing. Talks to nobody
+bundle exec fastlane dry_run         # an unsigned release build. Talks to nobody
+bundle exec fastlane account         # do the key, the team and the app belong together? Only reads
+bundle exec fastlane beta            # build, sign, upload to TestFlight, tag
+bundle exec fastlane store_texts     # send the texts. Submits nothing
+bundle exec fastlane store_pictures  # send the screenshots. Submits nothing
 ```
 
 `SDKROOT` is needed where the command line tools are newer than Xcode. The gems then do not compile without it. Ruby's version is in `.ruby-version`, and the one that comes with macOS is too old.
+
+### Screenshots
+
+[Apple's list](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications) has many sizes. We make three:
+
+| Set | Size upright, in pixels | Simulator |
+| --- | --- | --- |
+| `iphone-large` | 1320 x 2868 | iPhone 17 Pro Max |
+| `iphone-medium` | 1206 x 2622 | iPhone 17 Pro |
+| `ipad` | 2064 x 2752 | iPad Pro 13-inch (M5) |
+
+Apple's page names the medium iPhone as the required one, but its table lets the large one stand in. With both we are right either way, and one layout fits both, because the shape is the same. Smaller devices get a scaled copy. The iPad pictures are required because the app runs on iPad.
+
+- **Files:** 1 to 10 for each set, PNG or JPEG, without an alpha channel, upright or sideways. They go in `mobile/iosApp/fastlane/screenshots/en-GB`, with names such as `iphone-large-01-lesson.png`. fastlane tells the devices apart by the size of a picture, and shows them in the order of their names. `check` and `store_pictures` report what is missing or wrong.
+- **What they show,** by [guideline 2.3.3](https://developer.apple.com/help/app-review/guideline-reference/2-3-3-screenshots): more than half of each set has to show the app in use on that device. Text around it is fine if it does not crowd out the app. The pictures have to match the version that is submitted.
+- **What they must not have,** by guidelines 2.3.7 to 2.3.10: prices, names of other apps, other platforms, awards or claims nobody can check, or anything we have no right to use. "Free" is a price too, so leave it out. If a device is drawn around the picture, use [Apple's own frames](https://developer.apple.com/app-store/marketing/guidelines/), unchanged.
+- **The first three** matter most, because search results show them.
+
+**Taking them: a small script of our own, not `snapshot`.** `snapshot` needs a target with UI tests, and `xcodebuild test` can hang on the owner's Mac (see [CI](../architecture/ci.md#when-xcodebuild-test-hangs)). Its strength is many languages, and we have one. The app already opens any screen with the launch arguments in `LaunchOptions.swift`. For each of the three simulators, one after the other, the script:
+
+1. installs a debug build, because release builds ignore the arguments,
+2. sets the status bar with `simctl status_bar <device> override`: 9:41, full signal, full battery,
+3. starts the app with `-storage temporary -sound off` and the screen to show,
+4. takes the picture with `simctl io <device> screenshot --mask=ignored`,
+5. puts it into its layout, and saves it in the exact size without an alpha channel.
+
+The arguments open a screen, but play no moves. `-fen` gives a position from the middle of a game. A queue of premoves or the result of a game would need a new argument.
 
 ## Stages
 
 1. **Prototype.** Done, apart from the decisions below.
 2. **Owner's setup,** the first part of the list below. `check` and `account` then pass.
 3. **Internal TestFlight:** `beta`, then the app on a real iPhone. No review by Apple. Look at iCloud between two devices, and at a crash report with readable names.
-4. **Store page:** website online, screenshots, `store_texts`, and the second part of the list.
+4. **Store page:** website online, the script and the screenshots, `store_texts` and `store_pictures`, and the second part of the list.
 5. **App Store:** a lane that submits a build that was tested on TestFlight. It refuses a build whose tag is not in `master`. The owner releases it by hand once Apple approves.
 
 External testers are possible after stage 3. They need a review, a description, an email address for feedback and a contact.
@@ -95,6 +124,7 @@ Before the App Store:
 | Category | Games (Board, Strategy), then Education, like most chess apps. Apple asks for a licence for games in China mainland and in Vietnam, so leave those two out |
 | Licence | Our own text. Apple's standard one contradicts the GPL |
 | Subtitle | "Play them out to the end" |
+| How to take the screenshots | Our own script, in three sizes |
 | Copyright line | "2026 Chess Endgames Training contributors", or the owner's name |
 
 ## Problems to expect
@@ -111,7 +141,7 @@ Before the App Store:
 
 ## Testing
 
-- `ruby fastlane/tests/checks_test.rb`, from `mobile/iosApp`: the settings, the signature and the limits of the texts, with made-up ids.
+- `ruby fastlane/tests/checks_test.rb`, from `mobile/iosApp`: the settings, the signature, the texts and the screenshots, with made-up ids and pictures.
 - `dry_run` for the build itself, and after every change of Xcode, Kotlin or fastlane.
 - `account` is the first thing to run after a fastlane update.
 
@@ -119,4 +149,4 @@ Before the App Store:
 
 - Whether the name is free.
 - Whether a position sent to Lichess counts as collected data. Apple's [definition](https://developer.apple.com/app-store/app-privacy-details/) leaves out what is only used to answer the request. We do not know how long Lichess keeps its logs.
-- CI starts the macOS job when only a store text changes. Leave `mobile/iosApp/fastlane` out of its list, and run the test above on Linux instead.
+- CI starts the macOS job when only a store text or a screenshot changes. Leave `mobile/iosApp/fastlane` out of its list, and run the test above on Linux instead.
