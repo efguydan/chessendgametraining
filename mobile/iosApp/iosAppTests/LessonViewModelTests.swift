@@ -72,6 +72,35 @@ struct LessonViewModelTests {
         #expect(feedback.announcements.last == model.state.notes[0].text)
     }
 
+    @Test func everyStepHasItsOwnMarksInBothDirections() throws {
+        let services = try services()
+        for lesson in services.graph.lessonCatalog.lessons {
+            let marks = [lesson.startMarks] + lesson.line.map(\.marks)
+            let model = LessonViewModel(services: services, lesson: lesson.id)
+            #expect(model.state.board.lessonMarks == marks[0])
+            for step in marks.indices.dropFirst() {
+                model.send(.step(.forward))
+                #expect(model.state.board.lessonMarks == marks[step])
+            }
+            for step in marks.indices.dropLast().reversed() {
+                model.send(.step(.back))
+                #expect(model.state.board.lessonMarks == marks[step])
+            }
+        }
+        // They are part of the board, and not announced.
+        #expect(!feedback.announcements.contains { $0.contains("The square of the pawn:") })
+    }
+
+    @Test func practiceShowsNoMarks() async throws {
+        try await practise("square-of-the-pawn") { model, _ in
+            #expect(model.state.board.lessonMarks == nil)
+            engine.replies = ["a5a4"]
+            model.send(.board(.drop(from: Square("f6"), to: Square("e5"))))
+            try await eventually("the reply arrives") { model.state.strip.count == 2 }
+            #expect(model.state.board.lessonMarks == nil)
+        }
+    }
+
     @Test func blackSeesTheBoardFromBlacksSide() throws {
         #expect(LessonViewModel(services: try services(), lesson: "philidor").state.board.isFlipped)
     }

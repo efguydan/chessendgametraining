@@ -70,6 +70,8 @@ While the opponent is replying, `Premove` queues a move for the player. `premove
 
 `LessonCatalog` holds the groups, their lessons and the positions of each. Its parser refuses a file with anything unexpected, such as an unknown group, a repeated id, a FEN that cannot be played, or a move that is not legal or not written exactly as `Board.san` writes it. A lesson's main line is already played out: each step has the `PlayedMove`, with the board after it, and a note.
 
+A step, and the start of the line, can have `LessonMarks`: what to draw on the board to explain it. They are an area given by two opposite corners, single squares, and arrows, each a way from square to square. `spoken` says the same in words, unless the note does. How the marks look is up to each platform. The file gives them for a range of steps, and the parser hands them out to each one. It refuses squares that do not exist, arrows that lead nowhere, marks with nothing in them or with all three kinds, and steps that are missing or have marks already. Whether the marks are true is a matter for [the content check](../../content/README.md).
+
 A lesson's position is an `EndgamePosition` with a title and a hint. It is played like one from the catalogue, with the same `PracticeStore`, and ends by the same rules. The hint is only text for the app to show.
 
 `PlayerProgress` counts solved positions and finished lessons, and knows where to carry on. `LessonCatalog.next` decides what to offer after the player has reached the goal:

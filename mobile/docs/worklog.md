@@ -2,6 +2,14 @@
 
 One short entry per merged pull request, newest first.
 
+## Drawings in lessons (December 2026)
+
+- **Landed:** while the player steps through the main line of a lesson, the board shows what the text talks about: dashed areas, brackets on single squares and thin arrows, in one colour for each theme. 137 steps in 23 lessons have them. In "The square of the pawn" an arrow leads the king into the square whenever it can step in. VoiceOver reads the drawings as part of the board. They never appear in practice.
+- **Decisions:** the drawings are data in `lessons.json`, step by step, and [the plan](plans/lessons.md) says what each kind stands for. Three lessons need none.
+- **Follow-ups:** the App Store screenshot of a lesson, from the finished app.
+- **Review (Opus, xhigh):** every drawing was true at its step. Fixed: no test noticed when the drawings were missing from the board. The content check accepted some arrows that led to a wrong square, and now wants the end of every arrow named in the words of its step. One step of the Vancura lesson got the arrow that an earlier, matching step has.
+- **Verified:** the content check, shared tests on the JVM and the iOS simulator, and app tests on iOS 27.2, before the last fixes also on 26.5 and 18.6. Every step against pictures of the app, forwards, backwards and in fast steps, on the SE and the 17 Pro. Not verified: VoiceOver by ear, a real iPhone, and turning a real iPad.
+
 ## Fade between light and dark on the website (December 2026)
 
 - **Landed:** a press on the switch fades the whole page in a quarter of a second, with the screenshots and the browser's bars. With reduced motion it changes at once, as before. The sections have 30 % more space between them. The answer about draws on Support no longer mentions a draw offer, which the app does not have.
