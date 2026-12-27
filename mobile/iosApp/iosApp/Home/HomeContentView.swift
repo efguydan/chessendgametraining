@@ -72,20 +72,6 @@ struct HomeContentView: View {
     }
 }
 
-private struct SectionTitle: View {
-    let title: String
-    @Environment(\.palette) private var palette
-
-    init(_ title: String) { self.title = title }
-
-    var body: some View {
-        Text(title)
-            .textStyle(.sectionTitle)
-            .foregroundStyle(palette.ink)
-            .accessibilityAddTraits(.isHeader)
-    }
-}
-
 /// The position to go on with, or to start with. All of it is one button.
 private struct NextPositionCard: View {
     let next: NextPosition

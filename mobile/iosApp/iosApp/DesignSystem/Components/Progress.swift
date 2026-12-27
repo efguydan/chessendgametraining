@@ -42,3 +42,29 @@ struct ProgressRing: View {
         .accessibilityHidden(true)
     }
 }
+
+/// A small ring that fills up, and becomes a check when everything is done.
+struct ProgressMark: View {
+    /// Between 0 and 1.
+    let fraction: Double
+
+    @ScaledMetric(relativeTo: .subheadline) private var size = 20
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        ZStack {
+            if fraction < 1 {
+                ProgressRing(fraction: fraction, size: size).transition(.opacity)
+            } else {
+                Image(systemName: "checkmark")
+                    .font(.system(size: size / 2, weight: .heavy))
+                    .foregroundStyle(palette.onSolved)
+                    .frame(width: size, height: size)
+                    .background(palette.solved, in: .circle)
+                    .transition(.opacity)
+            }
+        }
+        .animation(Motion.progress, value: fraction)
+        .accessibilityHidden(true)
+    }
+}
