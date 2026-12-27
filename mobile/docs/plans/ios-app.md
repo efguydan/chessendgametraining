@@ -68,6 +68,14 @@ Each stage ends in something that can be run and reviewed.
 - Done on 26 December 2026: dragging is smooth, swipe back feels normal, and Settings sees iCloud.
 - To do: listen to the sounds and feel the vibrations, sync between two devices, play a game with VoiceOver.
 
+## iPhone Duo
+
+Built with Xcode 27, the app fills the outer display, and the system puts the buttons of the bar at the side. In December 2026 we looked at it closed, in the simulator, and in a resized window as large as the inner display. We have not seen it open or half folded, because only Device Hub can open the simulator. Home, the lists, practice and the result work closed and upright, and at the size of the inner display. Still to decide:
+
+- **Closed and on its side:** the move strip, the tools and the result reach the right edge of the screen, because there is no safe area on that side. The board of a lesson is very small, and the main button covers its note.
+- **The inner display on its side:** the names of two categories on Home are cut off.
+- Half folded, the fold may go through the board or the controls.
+
 ## Open questions
 
 - M. Croitor's collection, where many of the endgame positions come from, has no licence text. On 27 December 2026 the user [asked him](https://github.com/mcroitor/endgame.md/issues/23) whether the app may use them, and waits for an answer. His tags match those of Harold van der Heijden's study database, so part of the collection may come from there. Without permission, replace the positions with ones we generate ourselves before release. The mate puzzles are GPL-3.0 and fine.

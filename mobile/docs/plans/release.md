@@ -8,7 +8,8 @@ Get the [iOS app](ios-app.md) to TestFlight, and later to the App Store, with on
 
 - The lanes for TestFlight and for the store page are ready. [Release](../architecture/release.md) describes them. Their checks and the unsigned release build are tried.
 - The app has its record in App Store Connect since 27 December 2026, so the name is ours. `account` confirms that the key, the team and the app belong together.
-- Nothing has been uploaded, so signing, uploading and the store page are not tried.
+- 0.0.1 (1) is uploaded to TestFlight and tagged, so signing and uploading work. The store page is not tried.
+- It was built with Xcode 26. From 0.0.2 on we build with Xcode 27.
 - The website is online. The screenshots are designed, but not made from the finished app.
 
 ## Stages
@@ -56,6 +57,8 @@ Six for each device, all in dark: practise, lessons, play it out to the end, hin
 4. takes the picture with `simctl io <device> screenshot --mask=ignored`,
 5. puts it into its layout, and saves it in the exact size without an alpha channel.
 
+For the iPhone Duo, step 4 needs to know which display to take. Only Device Hub, which comes with Xcode 27, can open and close that simulator.
+
 The arguments open a screen, but play no moves. `-fen` gives a position from the middle of a game. The script waits for two things: the drawings in the lessons, and an argument that shows premoves.
 
 ## Decisions
@@ -73,7 +76,7 @@ Made by the owner on 27 December 2026. [ADR 0005](../adrs/0005-releases-with-fas
 - **The GPL.** Apple's [minimum terms](https://www.apple.com/legal/internet-services/itunes/dev/minterms/) for a licence of our own limit the copy from the App Store to Apple devices. The GPL allows no such limit, and no wording resolves that fully. They also want the licence to be called non-transferable. Our text leaves that out on purpose, because it would contradict the GPL further. The [app's plan](ios-app.md#open-questions) says who has agreed and who was not asked.
 - **The name.** Apple's guideline 4.1 forbids another developer's product name without approval. The note for the reviewer explains it.
 - **iCloud.** The key-value store has no setting for a test environment, unlike CloudKit. Expect builds from Xcode, TestFlight and the App Store to share one player's results.
-- **Xcode.** Stay on 26 for now. Kotlin is not tested with 27 yet, and from April 2027 apps built with the iOS 27.1 SDK need [screenshots for one more iPhone](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications).
+- **Deadlines in April 2027.** Apple then takes only builds made with the iOS 27 SDK or later, which is why we moved to Xcode 27 in December 2026. Apps built with the iOS 27.1 SDK or later then also need [screenshots for the iPhone Duo](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications). Only the 27.0 SDK would avoid them, so plan a fourth set. It needs a layout for each display that we show.
 
 ## Open questions
 
