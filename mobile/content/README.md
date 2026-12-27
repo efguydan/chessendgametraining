@@ -106,7 +106,7 @@ Names are written as English readers know them, and two of one name as "V. and M
 
 A line has a short `reason`, and one of these:
 
-- `"hide": true` leaves the position out, because its goal cannot be reached against best play. Only one is hidden [for another reason](#more-than-seven-pieces).
+- `"hide": true` leaves the position out, because its goal cannot be reached against best play. Only two are hidden [for another reason](#more-than-seven-pieces).
 - `"goal"` replaces the goal, with `win` or `draw`.
 - `"fen"` adds the square for en passant, where a study needs it and upstream's FEN leaves it out. Nothing else may change. From this square the app knows the step before, and shows it at the start.
 
@@ -136,7 +136,7 @@ The tablebase does not cover the other 667 positions. **What we corrected there 
 
 - 48 wins cannot be won. In 33 best play is a draw, in 5 the opponent wins, and in 10 the fifty-move rule makes it a draw.
 - 21 draws cannot be held.
-- 8 draws can be won. 7 of them are wins now, and 1 is hidden, because the app gives a bad hint there.
+- 8 draws can be won. 6 of them are wins now, and 2 are hidden, because the app can give a bad hint there.
 - 2 wins need en passant: `8/8/p6p/PpkP3P/2Pp4/8/2K5/8 w - - 0 1` on b6, and `6nk/2p4p/3B1P1P/5KpP/8/8/8/8 w - - 0 1` on g6.
 
 **The search.** In December 2026 Stockfish 19, with its standard network and not the small one of the app, searched each position for 12 million nodes. What was not clear then, or did not fit the goal, it searched again with endgame tables of up to five pieces, for up to 150 million nodes. What was still open or in doubt got up to 750 million. We followed the line it expects down to seven pieces, and asked the Lichess tablebase about the position there.
@@ -146,12 +146,16 @@ The tablebase does not cover the other 667 positions. **What we corrected there 
 
 **How far to trust a level score.** We gave the same search 204 studies with seven pieces that the tablebase says are won. It called none of them level. The lowest score was 1.5 pawns for the side that wins.
 
-**Hidden for another reason.** `8/2p3p1/5pp1/P1kP3P/8/5K2/P7/8 w - - 0 1` asks for a draw, and White wins with h6, gxh6 and then a4. But the app's own engine suggests a6, whatever the strength of the opponent. That only draws: the standard engine has it level at a depth of 104. A player who takes the hint loses the win. Once the app finds h6, the position can come back as a win.
+**What the app itself can miss.** Its engine is weaker than this search, and what it sees also depends on what it has searched before. In the ten larger positions that can be won and that upstream has as draws or without en passant, we tried the hint at every strength and Solve at Quick and Strong, without a connection. Seven are fine.
 
-**What the app itself can miss.** Its engine is weaker than this search, and what it sees also depends on what it has searched before. In the nine larger positions with a new goal or an en passant square, we tried the hint at every strength and Solve at Quick and Strong, without a connection. Seven are fine. In two, the app can miss the win:
+Two are **hidden for this reason,** because a player who takes the hint can lose the win. Both ask for a draw upstream. They can come back as wins once the app's hints are good enough:
 
-- `7N/7p/p3P3/8/1P5k/8/6K1/3b4 w - - 0 1`: at Quick the hint is Nf7, and that only draws. Strong and Deepest find b5.
-- `8/7r/R5p1/6p1/5pPk/5P1p/5P1K/8 w - - 0 1` is a mate in 5. An engine that has just started finds it at Strong and Deepest. After other positions, its hints can go back and forth without an end at any strength, Solve can end in a draw, and sometimes the hint is Rxg6, which only draws.
+- `8/2p3p1/5pp1/P1kP3P/8/5K2/P7/8 w - - 0 1`: White wins with h6, gxh6 and then a4. The app suggests a6 at every strength, and that only draws: the standard engine has it level at a depth of 104.
+- `8/7r/R5p1/6p1/5pPk/5P1p/5P1K/8 w - - 0 1` is a mate in 5, starting with Ra8. An engine that has just started finds it at Strong and Deepest. After other positions, its hints can go back and forth without an end at any strength, Solve can end in a draw, and sometimes the hint is Rxg6, which only draws.
+
+One stays as a win: in `7N/7p/p3P3/8/1P5k/8/6K1/3b4 w - - 0 1` only Quick goes wrong, with Nf7, which draws. Strong and Deepest find b5.
+
+The other larger positions have not been tried like this. [The plan](../docs/plans/ios-app.md#after-002) has it for after version 0.0.2.
 
 **What stays.** The search did not settle 15 positions, so they are as upstream has them. The other 573 fit their goal. A draw that looked level at once was not searched to a depth of 80.
 

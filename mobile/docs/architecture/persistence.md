@@ -31,7 +31,7 @@ Both repositories hold their value in a `SavedState`. A change shows in memory a
 
 A result is the number of half-moves it took, or `-1` for a failed attempt. Positions without an entry were never attempted. The same text is stored on the device and in iCloud. With every position solved, lessons included, it is about 150 KB, and a test keeps it under 500 KB. Mate puzzles are not recorded. The first builds had no lineage. Theirs reads as an empty one, which works like any other.
 
-A result does not say what the goal was. When [a correction](../../content/README.md#corrections) turns a draw into a win, a draw from before counts as a win, because the FEN is the same. That is so for seven positions whose goal changed after version 0.0.1, which is only on TestFlight. **Before a goal changes again once the app is in the App Store, store the goal with the result.** That is a new format, and versions that are already out must refuse to read it.
+A result does not say what the goal was. When [a correction](../../content/README.md#corrections) turns a draw into a win, a draw from before counts as a win, because the FEN is the same. That is so for six positions whose goal changed after version 0.0.1, which is only on TestFlight. **Before a goal changes again once the app is in the App Store, store the goal with the result.** That is a new format, and versions that are already out must refuse to read it.
 
 The reader is strict on purpose: it refuses text with fields it does not know, because saving again would lose them.
 

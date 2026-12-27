@@ -48,7 +48,7 @@ struct BrowseViewModelTests {
 
     @Test func homeInvitesANewPlayerToTheFirstPosition() {
         let home = HomeViewModel(services: services)
-        #expect(home.state.categories.map(\.total) == [37, 654, 288, 332, 267, 554, 582, 743])
+        #expect(home.state.categories.map(\.total) == [37, 654, 288, 332, 267, 553, 582, 743])
         #expect(home.state.categories.allSatisfy { $0.solved == 0 && $0.fraction == 0 })
         #expect(home.state.next.title == "Your first endgame")
         #expect(home.state.next.detail == "Queen, White to win")

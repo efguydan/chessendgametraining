@@ -32,7 +32,7 @@ WRONG = {
     ("draw", "win"): "The goal is a draw, but the player can win.",
 }
 # Why a position is hidden that asks for a draw and can be won. This was tried in the app, and nothing here checks it.
-WEAK_HINT = "The player can win, but the app's hint gives the win away."
+WEAK_HINT = "The player can win, but the app's hint can give the win away."
 RIGHT = {("win", "win"), ("draw", "draw"), ("draw", "cursed-win"), ("draw", "blessed-loss")}
 
 # The same result for the other side.

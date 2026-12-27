@@ -18,7 +18,7 @@ import kotlin.test.assertTrue
 class PositionCatalogTest {
     @Test
     fun everyBundledPositionIsPlayable() {
-        assertEquals(3457, bundledCatalog.count)
+        assertEquals(3456, bundledCatalog.count)
         assertEquals(List(10) { 1000 }, bundledCatalog.matePuzzles.map { it.size })
 
         val endgames = bundledCatalog.categories.flatMap { it.subcategories }.flatMap { it.games }.map { it.fen }
@@ -75,8 +75,8 @@ class PositionCatalogTest {
         assertEquals(upstreamCatalog.count, upstream.size)
         assertEquals(bundledCatalog.count, bundled.size)
         assertEquals(126, lines.size)
-        assertEquals(114, lines.count { "\"hide\"" in it })
-        assertEquals(114 + 2, (upstream.keys - bundled.keys).size)
+        assertEquals(115, lines.count { "\"hide\"" in it })
+        assertEquals(115 + 2, (upstream.keys - bundled.keys).size)
 
         // Two that White can win only by taking en passant.
         assertEquals(
@@ -93,13 +93,13 @@ class PositionCatalogTest {
         }
 
         val changed = bundledPositions.filter { it.fen in upstream && it != upstream[it.fen] }
-        assertEquals(10, changed.size)
+        assertEquals(9, changed.size)
         for (position in changed) {
             assertEquals(Goal.DRAW, upstream[position.fen]?.goal)
             assertEquals(upstream[position.fen]?.copy(goal = Goal.CHECKMATE), position)
         }
         // The other studies ended in a draw, so they are not these positions.
-        assertEquals(listOf("H. Rinck", "A. Wotawa"), changed.mapNotNull { it.composer?.name })
+        assertEquals(listOf("H. Rinck"), changed.mapNotNull { it.composer?.name })
     }
 
     /** Three positions, two of them alone in their subcategory. */
@@ -230,10 +230,10 @@ class PositionCatalogTest {
         val lines = composersFile().lines().count { "\"name\"" in it }
         val upstream = upstreamCatalog.positions.mapNotNull { it.composer }
         assertEquals(lines, upstream.size)
-        assertEquals(2078, upstream.size)
-        assertEquals(2008, upstream.count { it.year != null })
+        assertEquals(2077, upstream.size)
+        assertEquals(2007, upstream.count { it.year != null })
         // The others are hidden.
-        assertEquals(1979, bundledPositions.count { it.composer != null })
+        assertEquals(1978, bundledPositions.count { it.composer != null })
 
         fun composer(fen: String) = bundledPositions.single { it.fen == fen }.composer
         assertEquals(Composer("F. Saavedra and G. Barbier", 1895), composer("8/8/1KP5/3r4/8/8/8/k7 w - - 0 1"))
