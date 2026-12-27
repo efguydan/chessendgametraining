@@ -52,6 +52,7 @@ internal interface IosAppGraph : AppGraph {
  * @param endgamesJson The contents of `endgamedatabase.json`.
  * @param matePuzzlesJson The contents of `checkmate.json`.
  * @param composersJson The contents of `composers.json`.
+ * @param correctionsJson The contents of `corrections.json`.
  * @param lessonsJson The contents of `lessons.json`.
  * @param userAgent How the app names itself to Lichess, such as `ChessEndgamesTraining/1.0`.
  */
@@ -61,11 +62,12 @@ public fun createIosAppGraph(
     endgamesJson: String,
     matePuzzlesJson: String,
     composersJson: String,
+    correctionsJson: String,
     lessonsJson: String,
     userAgent: String,
 ): AppGraph = createGraph(
-    engine, endgamesJson, matePuzzlesJson, composersJson, lessonsJson, userAgent, ::applicationSupport,
-    UbiquitousCloudStore(key = "progress"),
+    engine, endgamesJson, matePuzzlesJson, composersJson, correctionsJson, lessonsJson, userAgent,
+    ::applicationSupport, UbiquitousCloudStore(key = "progress"),
 )
 
 /**
@@ -80,12 +82,13 @@ public fun createIosAppGraph(
     endgamesJson: String,
     matePuzzlesJson: String,
     composersJson: String,
+    correctionsJson: String,
     lessonsJson: String,
     userAgent: String,
     storageDirectory: String,
 ): AppGraph = createGraph(
-    engine, endgamesJson, matePuzzlesJson, composersJson, lessonsJson, userAgent, { storageDirectory.toPath() },
-    NoCloudStore,
+    engine, endgamesJson, matePuzzlesJson, composersJson, correctionsJson, lessonsJson, userAgent,
+    { storageDirectory.toPath() }, NoCloudStore,
 )
 
 internal fun createGraph(
@@ -93,13 +96,14 @@ internal fun createGraph(
     endgamesJson: String,
     matePuzzlesJson: String,
     composersJson: String,
+    correctionsJson: String,
     lessonsJson: String,
     userAgent: String,
     directory: () -> Path,
     cloud: CloudStore,
 ): IosAppGraph = createGraphFactory<IosAppGraph.Factory>().create(
     engine,
-    parsePositionCatalog(endgamesJson, matePuzzlesJson, composersJson),
+    parsePositionCatalog(endgamesJson, matePuzzlesJson, composersJson, correctionsJson),
     parseLessonCatalog(lessonsJson),
     PreferencesFiles(FileSystem.SYSTEM, CoroutineScope(SupervisorJob() + PlatformDispatchers.io), directory),
     cloud,

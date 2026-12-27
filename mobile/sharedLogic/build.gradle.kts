@@ -62,7 +62,7 @@ tasks.withType<AbstractTestTask>().configureEach {
     inputs.files(positions.file("endgamedatabase.json"), positions.file("checkmate.json"))
         .withPropertyName("positions")
         .withPathSensitivity(PathSensitivity.NONE)
-    inputs.files(content.file("lessons.json"), content.file("composers.json"))
+    inputs.files(listOf("lessons.json", "composers.json", "corrections.json").map(content::file))
         .withPropertyName("content")
         .withPathSensitivity(PathSensitivity.NONE)
     val paths = mapOf("POSITIONS_DIR" to positions.asFile.path, "CONTENT_DIR" to content.asFile.path)

@@ -10,6 +10,7 @@
 		E1D6A3E5000000000000000F /* endgamedatabase.json in Resources */ = {isa = PBXBuildFile; fileRef = E1D6A3E5000000000000000D /* endgamedatabase.json */; };
 		E1D6A3E50000000000000010 /* checkmate.json in Resources */ = {isa = PBXBuildFile; fileRef = E1D6A3E5000000000000000E /* checkmate.json */; };
 		E1D6A3E5000000000000002E /* composers.json in Resources */ = {isa = PBXBuildFile; fileRef = E1D6A3E5000000000000002D /* composers.json */; };
+		E1D6A3E50000000000000030 /* corrections.json in Resources */ = {isa = PBXBuildFile; fileRef = E1D6A3E5000000000000002F /* corrections.json */; };
 		E1D6A3E5000000000000002B /* lessons.json in Resources */ = {isa = PBXBuildFile; fileRef = E1D6A3E5000000000000002A /* lessons.json */; };
 		E1D6A3E50000000000000019 /* StockfishKit in Frameworks */ = {isa = PBXBuildFile; productRef = E1D6A3E50000000000000018 /* StockfishKit */; };
 		E1D6A3E50000000000000028 /* LICENSE in Resources */ = {isa = PBXBuildFile; fileRef = E1D6A3E50000000000000025 /* LICENSE */; };
@@ -32,6 +33,7 @@
 		E1D6A3E5000000000000000D /* endgamedatabase.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = endgamedatabase.json; sourceTree = "<group>"; };
 		E1D6A3E5000000000000000E /* checkmate.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = checkmate.json; sourceTree = "<group>"; };
 		E1D6A3E5000000000000002D /* composers.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = composers.json; sourceTree = "<group>"; };
+		E1D6A3E5000000000000002F /* corrections.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = corrections.json; sourceTree = "<group>"; };
 		E1D6A3E5000000000000002A /* lessons.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = lessons.json; sourceTree = "<group>"; };
 		E1D6A3E50000000000000025 /* LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; name = LICENSE; path = ../../LICENSE; sourceTree = SOURCE_ROOT; };
 		E1D6A3E50000000000000026 /* AUTHORS */ = {isa = PBXFileReference; lastKnownFileType = text; name = AUTHORS; path = ../engine/Sources/CStockfish/stockfish/AUTHORS; sourceTree = SOURCE_ROOT; };
@@ -124,6 +126,7 @@
 			isa = PBXGroup;
 			children = (
 				E1D6A3E5000000000000002D /* composers.json */,
+				E1D6A3E5000000000000002F /* corrections.json */,
 				E1D6A3E5000000000000002A /* lessons.json */,
 			);
 			name = Content;
@@ -236,6 +239,7 @@
 				E1D6A3E5000000000000000F /* endgamedatabase.json in Resources */,
 				E1D6A3E50000000000000010 /* checkmate.json in Resources */,
 				E1D6A3E5000000000000002E /* composers.json in Resources */,
+				E1D6A3E50000000000000030 /* corrections.json in Resources */,
 				E1D6A3E5000000000000002B /* lessons.json in Resources */,
 				E1D6A3E50000000000000028 /* LICENSE in Resources */,
 				E1D6A3E50000000000000029 /* AUTHORS in Resources */,

@@ -2,6 +2,14 @@
 
 One short entry per merged pull request, newest first.
 
+## Corrected positions (December 2026)
+
+- **Landed:** 44 positions of the catalogue are hidden, because best play does not reach their goal, and 3 that asked for a draw now ask for the win that is there. The app has 3,527 positions. Every list, count and random pick sees only these. Upstream's file stays as it is: the corrections are a file of our own, and a script in CI proves it with stored answers of the tablebase.
+- **Decisions:** all 2,904 positions with up to seven pieces were compared with the tablebase. The three with a new goal lose their composer, whose studies were draws, so 2,081 positions have one now.
+- **Follow-ups:** the 667 positions with more than seven pieces are too large for the tablebase and are being checked with Stockfish. Tell upstream about the list. Before a goal changes again after a release, a result has to be stored with its goal: a draw saved earlier would count as a win.
+- **Review (Opus, xhigh):** one mistake in the list, fixed: a lost position was to be saved by a missing en passant square, but the pawn's double step before it is impossible there. It is hidden now. The three composers were still named, and CI did not notice a wrong entry.
+- **Verified:** every entry with the live tablebase. Shared tests on the JVM and the iOS simulator, app tests on iOS 27.2 and 26.5, and both content checks. Not verified: a result that comes from another device for a hidden position.
+
 ## Release setup (December 2026)
 
 - **Landed:** fastlane lanes that check, build, sign and upload the app to TestFlight, and that fill its page in the App Store. The texts for that page, the answers about its content and a licence text. A CI job on Linux for the checks. [Release](architecture/release.md) describes it, and [ADR 0005](adrs/0005-releases-with-fastlane-from-the-owners-mac.md) has the reasons.

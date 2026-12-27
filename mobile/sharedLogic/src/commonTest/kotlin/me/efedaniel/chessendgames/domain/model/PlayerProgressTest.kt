@@ -92,8 +92,15 @@ class PlayerProgressTest {
         val pawns = EndgameSubcategory("pawns", listOf(game("c"), game("d")))
         val progress = progress("a" to Attempt.Solved(3), "b" to Attempt.Failed, "c" to Attempt.Solved(5))
         assertEquals(1, progress.solvedCount(rooks))
-        assertEquals(2, progress.solvedCount(EndgameCategory("all", listOf(rooks, pawns))))
-        assertEquals(2, progress.solvedCount)
+        val all = EndgameCategory("all", listOf(rooks, pawns))
+        assertEquals(2, progress.solvedCount(all))
+
+        val lessons = LessonCatalog(emptyList())
+        assertEquals(2, progress.solvedCount(PositionCatalog(listOf(all), matePuzzles = emptyList()), lessons))
+        // The result of a position that is no longer there is kept, but does not count.
+        val withoutPawns = PositionCatalog(listOf(EndgameCategory("all", listOf(rooks))), matePuzzles = emptyList())
+        assertEquals(1, progress.solvedCount(withoutPawns, lessons))
+        assertEquals(Attempt.Solved(5), progress["c"])
     }
 
     @Test
@@ -123,6 +130,6 @@ class PlayerProgressTest {
         val progress = progress(saavedra to Attempt.Solved(51))
         assertEquals(1, progress.solvedCount(category))
         assertEquals(1, progress.solvedCount(lesson))
-        assertEquals(1, progress.solvedCount)
+        assertEquals(1, progress.solvedCount(bundledCatalog, bundledLessons))
     }
 }

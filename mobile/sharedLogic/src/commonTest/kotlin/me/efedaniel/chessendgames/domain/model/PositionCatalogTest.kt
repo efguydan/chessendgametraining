@@ -4,17 +4,20 @@ import me.efedaniel.chessendgames.data.local.PositionCatalogException
 import me.efedaniel.chessendgames.data.local.parsePositionCatalog
 import me.efedaniel.chessendgames.testutil.bundledCatalog
 import me.efedaniel.chessendgames.testutil.composersFile
+import me.efedaniel.chessendgames.testutil.correctionsFile
+import me.efedaniel.chessendgames.testutil.positionsFile
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class PositionCatalogTest {
     @Test
     fun everyBundledPositionIsPlayable() {
-        assertEquals(3571, bundledCatalog.count)
+        assertEquals(3527, bundledCatalog.count)
         assertEquals(List(10) { 1000 }, bundledCatalog.matePuzzles.map { it.size })
 
         val endgames = bundledCatalog.categories.flatMap { it.subcategories }.flatMap { it.games }.map { it.fen }
@@ -41,18 +44,123 @@ class PositionCatalogTest {
         assertEquals(1, id.category)
     }
 
+    private val PositionCatalog.positions get() = categories.flatMap { it.subcategories }.flatMap { it.games }
+
+    /** The bundled positions as they are in upstream's file. */
+    private val upstreamCatalog by lazy {
+        parsePositionCatalog(positionsFile("endgamedatabase.json"), "[]", composersFile(), NO_CORRECTIONS)
+    }
+
+    // region Corrections
+
+    @Test
+    fun theBundledPositionsAreCorrected() {
+        // As for the composers, a position that is there twice would count only once.
+        val lines = correctionsFile().lines().filter { "\"reason\"" in it }
+        val upstream = upstreamCatalog.positions.associateBy { it.fen }
+        val bundled = bundledPositions.associateBy { it.fen }
+        assertEquals(3571, upstreamCatalog.count)
+        assertEquals(upstreamCatalog.count, upstream.size)
+        assertEquals(bundledCatalog.count, bundled.size)
+        assertEquals(47, lines.size)
+        assertEquals(44, lines.count { "\"hide\"" in it })
+        assertEquals(44, (upstream.keys - bundled.keys).size)
+        assertTrue((bundled.keys - upstream.keys).isEmpty())
+
+        val changed = bundledPositions.filter { it != upstream[it.fen] }
+        assertEquals(3, changed.size)
+        for (position in changed) {
+            // The study asked for the old goal, so it is not this position's.
+            assertNull(position.composer)
+            assertEquals(Goal.DRAW, upstream[position.fen]?.goal)
+            assertEquals(upstream[position.fen]?.copy(goal = Goal.CHECKMATE), position)
+        }
+    }
+
+    /** Three positions, two of them alone in their subcategory. */
+    private val three = """{"categories": [{"name": "Basic", "subcategories": [
+        {"name": "Queen", "games": [{"fen": "a", "target": "checkmate", "mateIn": 9}]},
+        {"name": "Rook", "games": [{"fen": "b", "target": "draw"}]},
+        {"name": "Pawn", "games": [{"fen": "c", "target": "checkmate", "mateIn": 3}, {"fen": "d", "target": "draw"}]}
+    ]}]}"""
+
+    private fun corrected(corrections: String, composers: String = ""): PositionCatalog = parsePositionCatalog(
+        three, "[]", """{"version": 1, "composers": {$composers}}""", """{"version": 1, "corrections": {$corrections}}""",
+    )
+
+    @Test
+    fun hiddenPositionsAreNowhere() {
+        val catalog = corrected(""""c": {"hide": true, "reason": "lost"}""")
+        assertEquals(listOf("a", "b", "d"), catalog.positions.map { it.fen })
+        assertEquals(3, catalog.count)
+        val before = PositionId(category = 0, subcategory = 1, index = 0)
+        val after = PositionId(category = 0, subcategory = 2, index = 0)
+        assertEquals(after, catalog.positionAfter(before))
+        assertEquals(before, catalog.positionBefore(after))
+        assertNull(catalog.positionAfter(after))
+    }
+
+    @Test
+    fun anEmptySubcategoryIsNotThere() {
+        val catalog = corrected(""""a": {"hide": true, "reason": "lost"}""")
+        assertEquals(listOf("Rook", "Pawn"), catalog.categories.single().subcategories.map { it.name })
+        assertEquals("b", catalog[PositionId(0, 0, 0)].fen)
+        repeat(50) { assertNotNull(catalog.randomPosition()) }
+    }
+
+    @Test
+    fun correctsTheGoal() {
+        val catalog = corrected(
+            corrections = """
+                "a": {"goal": "draw", "reason": "drawn"}, "b": {"goal": "win", "mateIn": 4, "reason": "won"}
+            """,
+            composers = """"c": {"name": "R. Réti", "year": 1921}""",
+        )
+        assertEquals(
+            listOf(
+                EndgamePosition("a", Goal.DRAW, mateIn = null),
+                EndgamePosition("b", Goal.CHECKMATE, mateIn = 4),
+                EndgamePosition("c", Goal.CHECKMATE, mateIn = 3, Composer("R. Réti", 1921)),
+                EndgamePosition("d", Goal.DRAW, mateIn = null),
+            ),
+            catalog.positions,
+        )
+    }
+
+    @Test
+    fun refusesCorrectionsWithMistakes() {
+        fun refuses(corrections: String, reason: String) {
+            val error = assertFailsWith<PositionCatalogException>(corrections) { corrected(corrections) }
+            assertContains(error.message.orEmpty(), reason)
+        }
+        refuses(""""e": {"hide": true, "reason": "lost"}""", reason = "corrections of positions that are not in the")
+        refuses(""""a": {"hide": true}""", reason = "reason")
+        refuses(""""a": {"hide": true, "reason": " "}""", reason = "no reason to correct a")
+        refuses(""""a": {"reason": "lost"}""", reason = "not one correction for a")
+        refuses(""""a": {"hide": false, "reason": "lost"}""", reason = "not one correction for a")
+        refuses(""""a": {"hide": true, "goal": "draw", "reason": "drawn"}""", reason = "not one correction for a")
+        refuses(""""a": {"hide": true, "mateIn": 3, "reason": "lost"}""", reason = "moves to mate for a")
+        refuses(""""a": {"goal": "win", "reason": "won"}""", reason = "the same goal for a")
+        refuses(""""a": {"goal": "checkmate", "reason": "won"}""", reason = "checkmate")
+        refuses(""""a": {"Hide": true, "reason": "lost"}""", reason = "Hide")
+    }
+
+    // endregion
+
     // region Composers
 
-    private val bundledPositions = bundledCatalog.categories.flatMap { it.subcategories }.flatMap { it.games }
+    private val bundledPositions = bundledCatalog.positions
 
     @Test
     fun theBundledPositionsNameTheirComposers() {
         // The file has a line for each position. A position that is there twice would count only once.
         val lines = composersFile().lines().count { "\"name\"" in it }
-        val composed = bundledPositions.mapNotNull { it.composer }
-        assertEquals(lines, composed.size)
-        assertEquals(2084, composed.size)
-        assertEquals(2013, composed.count { it.year != null })
+        val upstream = upstreamCatalog.positions.mapNotNull { it.composer }
+        assertEquals(lines, upstream.size)
+        assertEquals(2081, upstream.size)
+        assertEquals(2010, upstream.count { it.year != null })
+        // The others are hidden.
+        assertEquals(2045, bundledPositions.count { it.composer != null })
 
         fun composer(fen: String) = bundledPositions.single { it.fen == fen }.composer
         assertEquals(Composer("F. Saavedra and G. Barbier", 1895), composer("8/8/1KP5/3r4/8/8/8/k7 w - - 0 1"))
@@ -88,7 +196,7 @@ class PositionCatalogTest {
     ]}]}"""
 
     private fun composer(composers: String): Composer? =
-        parsePositionCatalog(endgames, "[]", """{"version": 1, "composers": {$composers}}""")
+        parsePositionCatalog(endgames, "[]", """{"version": 1, "composers": {$composers}}""", NO_CORRECTIONS)
             .get(PositionId(0, 0, 0)).composer
 
     @Test
@@ -100,16 +208,23 @@ class PositionCatalogTest {
 
     @Test
     fun refusesUnreadableFiles() {
-        fun refuses(endgames: String = this.endgames, puzzles: String = "[]", composers: String = NOBODY) =
-            assertFailsWith<PositionCatalogException> { parsePositionCatalog(endgames, puzzles, composers) }
-                .message.orEmpty()
+        fun refuses(
+            endgames: String = this.endgames, puzzles: String = "[]", composers: String = NOBODY,
+            corrections: String = NO_CORRECTIONS,
+        ) = assertFailsWith<PositionCatalogException> {
+            parsePositionCatalog(endgames, puzzles, composers, corrections)
+        }.message.orEmpty()
         refuses(endgames = """{"categories": 1}""")
         refuses(puzzles = "[")
 
         refuses(composers = "")
         refuses(composers = NOBODY.dropLast(1))
         refuses(composers = """{"version": 1}""")
-        assertContains(refuses(composers = NOBODY.replace("1", "2")), "version 2")
+        assertContains(refuses(composers = NOBODY.replace("1", "2")), "composers of version 2")
+
+        refuses(corrections = "")
+        refuses(corrections = """{"version": 1}""")
+        assertContains(refuses(corrections = NO_CORRECTIONS.replace("1", "2")), "corrections of version 2")
     }
 
     @Test
@@ -133,5 +248,6 @@ class PositionCatalogTest {
 
     private companion object {
         const val NOBODY = """{"version": 1, "composers": {}}"""
+        const val NO_CORRECTIONS = """{"version": 1, "corrections": {}}"""
     }
 }

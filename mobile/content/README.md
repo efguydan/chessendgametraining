@@ -4,6 +4,7 @@ Our own files that ship with the app:
 
 - `lessons.json` holds the text and positions of the lessons. The [plan](../docs/plans/lessons.md) says what lessons are.
 - `composers.json` says who composed the positions of the catalogue. See [Composers](#composers).
+- `corrections.json` hides the positions of the catalogue that cannot be solved, and corrects a few others. See [Corrections](#corrections).
 
 ## Format of the lessons
 
@@ -74,7 +75,7 @@ Most sentences explain, advise or tell history, and no check covers them. They w
 
 ## Composers
 
-`composers.json` has a line for each position of upstream's `endgamedatabase.json` whose composer we know, with the FEN as the key and the year if that is known too. The app refuses a FEN that is not in the catalogue.
+`composers.json` has a line for each position of upstream's `endgamedatabase.json` whose composer we know, with the FEN as the key and the year if that is known too. The app refuses a FEN that is not in that file.
 
 **Where it comes from.** Many of the catalogue's positions come from [the collection of M. Croitor](https://github.com/mcroitor/endgame.md). According to [upstream's owner](https://github.com/supertorpe/chessendgametraining/issues/102), D. Kofránek collected positions there and sorted them for training. The names and years come from the collection as it is published today. It has 2,263 of our 3,571 positions, and no licence text. We take only these facts from it. To make the file again, download [the database](https://github.com/mcroitor/endgame.md/blob/main/database/endgame.20220115.sqlite) (20 MB) and give it to the script, which needs only Python 3:
 
@@ -98,3 +99,38 @@ An independent review compared 752 of the names with a second public source. Wha
 Names are written as English readers know them, and two of one name as "V. and M. Platov". `SPELLING` in the script has every change.
 
 **To correct a mistake,** change the line in `composers.json`. Then add the position to `BY_HAND` in `composers/make.py`, so that the script keeps the correction. The number of positions with a composer and with a year is in `PositionCatalogTest`.
+
+## Corrections
+
+`corrections.json` has a line for each position of upstream's `endgamedatabase.json` that is wrong, with its FEN there as the key. We never edit upstream's file. The app applies the corrections when it loads the catalogue, so every list, count and random pick has the corrected positions only.
+
+A line has a short `reason`, and either of these:
+
+- `"hide": true` leaves the position out, because its goal cannot be reached against best play.
+- `"goal"` replaces the goal, with `win` or `draw`. `mateIn` can follow it, and means the same as in the lessons. Upstream's own number is dropped.
+
+The app refuses a FEN that is not in upstream's file, and a goal that upstream has already. When upstream corrects a position, delete its line here.
+
+A position whose goal changes has no composer, because the study asks for something else. Add it to `BY_HAND` in `composers/make.py`.
+
+**After the first release,** a change of a goal needs more than a line here. Results are kept by FEN and do not say what the goal was, so a draw from before would count as a win. [Persistence](../docs/architecture/persistence.md#progress) says what to do first.
+
+**Where they come from.** The player always has the side to move, and the opponent plays perfectly. In December 2026 we compared all 2,904 positions of up to seven pieces with the Lichess tablebase:
+
+- 34 wins cannot be won. In 23 best play is a draw, in 5 the opponent wins, and in 6 the win takes so long that the fifty-move rule makes it a draw.
+- 10 draws cannot be held.
+- 3 draws can be won, so they are wins now.
+
+One of the 34, `8/8/4k2K/6pP/5Pp1/8/8/8 w - - 0 1`, would be a win if White could take en passant on g6. But g7-g5 cannot have been the last move: on g7 the pawn would have given check, with Black to move.
+
+The tablebase does not cover castling, so it says nothing about two positions. White wins both: `4k2r/5R1p/4K3/7p/8/8/8/8 w k - 0 1` with Re7+, and `1N2k2r/8/3R1Kb1/8/8/8/8/8 w k - 0 1` with Nc6. We played both on until Black could no longer castle, and then asked the tablebase.
+
+The other 667 positions have more than seven pieces, and nothing here is about them.
+
+**Checking them.** Run the script after every change, and after merging changes to upstream's file. It needs only Python 3:
+
+```bash
+python3 corrections/check.py --offline
+```
+
+CI runs it too. It compares every line with what the tablebase said: that the goal was wrong, that the new one is right, and that `mateIn` and the reason fit. The answers of the tablebase are in `corrections/tablebase-answers.jsonl`. Without `--offline` the script asks Lichess again, about one position a second, and writes that file. With `--all` it goes on to every other position of up to seven pieces, to find what is missing here. That takes about an hour. It also names the two positions with castling, which it cannot check.

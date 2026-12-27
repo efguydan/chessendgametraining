@@ -18,6 +18,8 @@ internal fun lessonsFile(): String = read(path("CONTENT_DIR") / "lessons.json")
 
 internal fun composersFile(): String = read(path("CONTENT_DIR") / "composers.json")
 
+internal fun correctionsFile(): String = read(path("CONTENT_DIR") / "corrections.json")
+
 private fun path(variable: String): Path =
     checkNotNull(environmentVariable(variable)) { "run the tests with Gradle" }.toPath()
 
@@ -25,7 +27,9 @@ private fun read(path: Path): String = FileSystem.SYSTEM.read(path) { readUtf8()
 
 /** The positions the app ships with. */
 internal val bundledCatalog: PositionCatalog by lazy {
-    parsePositionCatalog(positionsFile("endgamedatabase.json"), positionsFile("checkmate.json"), composersFile())
+    parsePositionCatalog(
+        positionsFile("endgamedatabase.json"), positionsFile("checkmate.json"), composersFile(), correctionsFile(),
+    )
 }
 
 /** The lessons the app ships with. */

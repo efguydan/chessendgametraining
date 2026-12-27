@@ -162,8 +162,9 @@ private class MarksJson(
     }
 }
 
+/** As our own files write it. */
 @Serializable
-private enum class GoalJson(val goal: Goal) {
+internal enum class GoalJson(val goal: Goal) {
     @SerialName("win") WIN(Goal.CHECKMATE),
     @SerialName("draw") DRAW(Goal.DRAW),
 }

@@ -4,8 +4,8 @@ import Foundation
 import Testing
 
 struct BrowseViewModelTests {
-    /// Two Knights vs Pawn, position 7. White mates in 2, starting with Nf3.
-    private static let twoKnights = PositionId(category: 3, subcategory: 2, index: 6)
+    /// Two Knights vs Pawn, position 5. White mates in 2, starting with Nf3.
+    private static let twoKnights = PositionId(category: 3, subcategory: 2, index: 4)
 
     private let services: AppServices
     private let engine = ScriptedEngine()
@@ -48,7 +48,7 @@ struct BrowseViewModelTests {
 
     @Test func homeInvitesANewPlayerToTheFirstPosition() {
         let home = HomeViewModel(services: services)
-        #expect(home.state.categories.map(\.total) == [37, 666, 294, 340, 277, 577, 620, 760])
+        #expect(home.state.categories.map(\.total) == [37, 665, 290, 334, 277, 572, 601, 751])
         #expect(home.state.categories.allSatisfy { $0.solved == 0 && $0.fraction == 0 })
         #expect(home.state.next.title == "Your first endgame")
         #expect(home.state.next.detail == "Queen, White to win")
@@ -116,10 +116,10 @@ struct BrowseViewModelTests {
             try await eventually("the category counts it") { category.state.subcategories[2].solved == 1 }
         }
         #expect(category.state.chosen == 2)
-        #expect(category.state.cells.count == 87)
-        #expect(category.state.cells[6].result == .solved(moves: 2))
-        #expect(category.state.cells[6].isLastOpened)
-        #expect(category.state.cells.filter { $0.result == .untouched && !$0.isLastOpened }.count == 86)
+        #expect(category.state.cells.count == 84)
+        #expect(category.state.cells[4].result == .solved(moves: 2))
+        #expect(category.state.cells[4].isLastOpened)
+        #expect(category.state.cells.filter { $0.result == .untouched && !$0.isLastOpened }.count == 83)
 
         services.graph.progressRepository.reset()
         try await observing(home.observe) {
