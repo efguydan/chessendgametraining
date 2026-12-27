@@ -15,7 +15,7 @@ There are 26 lessons with 103 positions, in four groups: pawn endings, rook endi
 ## Approach
 
 - **Home** has a card with how many lessons are finished. It opens the list of lessons, by group.
-- **A lesson** has a board that steps through a main line with short notes, then the explanation, the typical mistake and its positions.
+- **A lesson** has a board that steps through a main line with short notes, then the explanation, the typical mistake and its positions. Marks on the board show what a step is about.
 - **Practice** is the existing practice screen. In a lesson it also shows a sentence that points to the idea, and the result leads to the next position or the next lesson.
 - The content is one JSON file, `mobile/content/lessons.json`. The app passes its text to the shared code, like upstream's position files.
 
@@ -25,11 +25,13 @@ There are 26 lessons with 103 positions, in four groups: pawn endings, rook endi
 2. SwiftUI: Home card, list, lesson, practice inside a lesson, results.
 3. VoiceOver and a walkthrough on a real iPhone.
 
+The marks on the board came after stage 2: in the content file, its checker, the shared code and the app.
+
 ## Testing
 
-- Content: `check.py` compares goals, main lines, hints and many statements in the text with the tablebase, offline. It is run by hand after a change. The rest of the text is read by hand. See [its README](../../content/README.md).
+- Content: `check.py` compares goals, main lines, hints and many statements in the text with the tablebase, offline. It also compares the marks with the position: what an area or a square shows, whether a piece can go where an arrow leads, and the squares, lines and pieces in their words. It is run by hand after a change. The rest of the text is read by hand, and so are the rest of those words and the choice of the arrows. See [its README](../../content/README.md).
 - Shared logic: the bundled file loads, main lines are legal, progress counts, every branch of what comes next, and files with mistakes are refused.
-- App: view models and wording, as for the other screens.
+- App: view models and wording, as for the other screens. For the marks also their geometry from both sides of the board, their contrast in every theme, and a picture of the board with all three.
 
 ## Tradeoffs
 
@@ -46,8 +48,12 @@ There are 26 lessons with 103 positions, in four groups: pawn endings, rook endi
 - **Replaying a finished lesson** goes through its positions in order.
 - **The hint sentence is no help.** It points to the idea without naming the move, so reading it leaves the result clean. The button that shows a move is help, as before.
 - **The sentence comes first in every attempt,** but only until the first move. After that, Hint shows a move at once, because the sentence is about the starting position. Going back to the start changes nothing about that, only Restart does.
-- **The opponent offers a draw** once the player has held one for 15 moves and the tablebase says that it still is one. Otherwise 12 of the 45 draws take 50 to 85 moves. Accepting solves the position. After playing on, the offer comes again 15 moves later. This is only for lessons: in the main catalogue a draw is played to its end.
+- **A draw is played to its end,** as in the main catalogue, and some of the 45 draws can take 50 moves or more.
 - **Practice stays in the lesson.** Next and Previous in its menu go through the lesson's positions, and there is no random position.
 - **"Next lesson" replaces the lesson,** so going back leads to the list. When all lessons are finished, the last result says so and leads to the list.
+- **Marks explain a step, they do not decorate it.** There are three: a dashed outline around an area, brackets in the corners of a square, and a thin arrow that may bend. A step has at most two kinds, and three lessons have none, because nothing there needs one.
+- **Marks belong to the board at the top of a lesson.** Practice never shows any, because there the player has to find the idea alone. Neither do the small boards in the list and the result, which have no room for them.
+- **Every mark is true.** An outline is what the rook really holds, and in "The square of the pawn" the arrow shows exactly when the king can step in. The checker works areas and squares out again from the position. For an arrow it checks that a piece can go there and that the text names where it ends. That it is the one worth showing was decided by hand.
+- **Marks have one colour in each theme,** the same in dark and light. It is none of the colours for the last move, a check, a hint or a premove.
 - **Lessons are identified by a string id,** so they can be renamed and moved. Positions are identified by their lesson and their place in it.
 - **The file is our own,** so the reader refuses anything it does not expect. For upstream's files it ignores unknown fields.

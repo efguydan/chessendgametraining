@@ -6,7 +6,7 @@
 domain/model/         Board, Game, MoveTree, Premove, PositionCatalog, LessonCatalog, PlayerProgress, Challenge, settings
 domain/usecase/       MoveAdvisor, and the ChessEngine it asks
 data/repository/      progress, settings and tablebase
-data/local/           PlatformEngine, position and lesson file parsers, storage and cloud interfaces
+data/local/           PlatformEngine, parsers for the bundled files, storage and cloud interfaces
 persistence/          DataStore files; iCloud in iosMain
 presentation/state/   PracticeUiState, PracticeUiAction, PracticeUiEvent
 presentation/store/   PracticeStore and its factory
@@ -16,6 +16,10 @@ di/                   AppGraph, bindings, dispatchers; createIosAppGraph in iosM
 ## Rules
 
 `Board` is one position. It is immutable, checks every move for legality, and reads and writes FEN. `Game` adds the history, which repetition and PGN need. `MoveTree` holds every line the player has tried, with a cursor on the shown move. The move generator is checked against published move counts, and a test loads every bundled position.
+
+## The catalogue
+
+`PositionCatalog` holds upstream's categories with their positions, and the mate puzzles. `parsePositionCatalog` reads them from upstream's two files, and the composers from our own `composers.json`. An `EndgamePosition` has a `composer` where that file names one. Fields that upstream adds are ignored, but our file is refused when it has anything unexpected, or names the composer of a position that is not in the catalogue. The positions of lessons and the mate puzzles never have a composer.
 
 ## Choosing a move
 
@@ -36,7 +40,7 @@ di/                   AppGraph, bindings, dispatchers; createIosAppGraph in iosM
 `PracticeStore` plays one challenge. An app makes one per visit, and calls `dispose()` when leaving.
 
 - **Main thread only.** An action has taken effect in `state` when `onAction` returns, so a dropped piece never jumps back. Searches wait in the background.
-- **Questions.** The store asks two: whether to finish an easy win, and in lessons whether to accept a draw. Each comes with one `Asked` event, after the event of the move before it. Nothing else can be done until the player answers.
+- **The question.** The store asks whether to finish an easy win. It comes with one `Asked` event, after the event of the move before it. Nothing can be played or stepped through until the player answers.
 - **State before events.** When an event arrives, the state already shows its result. Events wait until they are collected, and each goes to one collector.
 - **Activity.** The store is idle, replying, finding a hint or solving. Moving needs it to be idle.
 - **Interrupting.** Going to another move and solving also work while the opponent thinks. Both stop the search. After going to another move, the opponent waits to be asked, except at the start of the game. After a solve that was stopped, the opponent replies without being asked.
@@ -62,21 +66,13 @@ While the opponent is replying, `Premove` queues a move for the player. `premove
 - **Clearing.** Interrupting the opponent, restarting, moving both sides, a failed search, the end of the game and turning the setting off clear the queue.
 - **Easy wins.** The question comes at the same moment as without premoves, and they wait behind it. Playing on continues with them, and finishing the win clears them.
 
-### Draw offers
-
-Against the best play a draw can take 50 to 85 moves, long after the player has understood it. In lessons the opponent therefore offers a draw. `Challenge.offersDraw` says so, and only a `Challenge` made from a `LessonPosition` with a draw as its goal sets it.
-
-- **When.** Right after a reply, once the player has made 15 moves in the current line and the tablebase says that the position after the reply is a draw. The engine's opinion is not enough, so there is no offer offline or with the tablebase switched off. The game then goes on to its real end.
-- **The question.** `drawOffer` is set until the player answers. Premoves wait behind it, as behind the question about an easy win, which goes first if both are due. Moving both sides withdraws the offer.
-- **Resting.** For 600 ms after the offer has come, `canAccept` is false and accepting does nothing, because its button takes the place of Hint and of the button that clears the premoves. Declining works at once.
-- **Accepting** ends the game with `GameEnd.AGREEMENT`, which is recorded like any other draw. The end belongs to that place in the move tree, so it is still there after stepping back and forward again, and the PGN ends with `1/2-1/2`. Coming to that place again by playing, and not by stepping, takes the end back, and the offer comes again.
-- **Declining.** The next offer comes after 15 more moves by the player, whatever line they are in. Moves by the solver do not count.
-
 ## Lessons
 
 `LessonCatalog` holds the groups, their lessons and the positions of each. Its parser refuses a file with anything unexpected, such as an unknown group, a repeated id, a FEN that cannot be played, or a move that is not legal or not written exactly as `Board.san` writes it. A lesson's main line is already played out: each step has the `PlayedMove`, with the board after it, and a note.
 
-A lesson's position is an `EndgamePosition` with a title and a hint. It is played like one from the catalogue, with the same `PracticeStore`, except that [a draw can be agreed](#draw-offers). The hint is only text for the app to show.
+A step, and the start of the line, can have `LessonMarks`: what to draw on the board to explain it. They are an area given by two opposite corners, single squares, and arrows, each a way from square to square. `spoken` says the same in words, unless the note does. How the marks look is up to each platform. The file gives them for a range of steps, and the parser hands them out to each one. It refuses squares that do not exist, arrows that lead nowhere, marks with nothing in them or with all three kinds, and steps that are missing or have marks already. Whether the marks are true is a matter for [the content check](../../content/README.md).
+
+A lesson's position is an `EndgamePosition` with a title and a hint. It is played like one from the catalogue, with the same `PracticeStore`, and ends by the same rules. The hint is only text for the app to show.
 
 `PlayerProgress` counts solved positions and finished lessons, and knows where to carry on. `LessonCatalog.next` decides what to offer after the player has reached the goal:
 
@@ -99,6 +95,6 @@ Outside an attempt, `positionAfter` and `positionBefore` give the neighbours of 
 
 ## Tests
 
-Tests live in `commonTest` and run on the JVM and the iOS simulator. `iosTest` covers the graph and iCloud notifications. The build script tells the tests where upstream's position files and our lessons are. Time, pace, dispatchers and storage are injected, so no common test waits for a clock or uses the network.
+Tests live in `commonTest` and run on the JVM and the iOS simulator. `iosTest` covers the graph and iCloud notifications. The build script tells the tests where upstream's position files and our own content are. Time, pace, dispatchers and storage are injected, so no common test waits for a clock or uses the network.
 
 For Swift tests, `createIosAppGraph` has a version that takes a `storageDirectory`. It keeps everything in that folder and stays off iCloud. It still uses the real tablebase unless the settings turn that off.

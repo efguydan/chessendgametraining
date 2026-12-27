@@ -29,11 +29,15 @@ enum PracticePresentation {
     /// - Parameters:
     ///   - isRecorded: Whether the result belongs in the player's progress.
     ///   - name: What a lesson calls the position.
+    ///   - composer: Who composed it, for a position from the catalogue.
     static func progress(
-        _ attempt: Attempt?, challenge: Challenge, isRecorded: Bool, showsMovesToMate: Bool, name: String? = nil
-    ) -> String {
-        if let limit = challenge.moveLimit { return "Give mate within \(moves(limit.intValue))" }
-        guard isRecorded else { return "Not part of your progress" }
+        _ attempt: Attempt?, challenge: Challenge, isRecorded: Bool, showsMovesToMate: Bool, name: String? = nil,
+        composer: Composer? = nil
+    ) -> PracticeProgress {
+        if let limit = challenge.moveLimit {
+            return PracticeProgress(result: "Give mate within \(moves(limit.intValue))")
+        }
+        guard isRecorded else { return PracticeProgress(result: "Not part of your progress") }
         let result: String = switch attempt.map(onEnum(of:)) {
         case nil: "Not solved yet"
         case .failed: "Missed last time"
@@ -42,7 +46,26 @@ enum PracticePresentation {
         }
         var progress = result
         if showsMovesToMate, let mateIn = challenge.mateIn { progress = list("Mate in \(mateIn)", result) }
-        return name.map { list($0, progress) } ?? progress
+        if let composer { return credit(composer, progress) }
+        return PracticeProgress(result: name.map { list($0, progress) } ?? progress)
+    }
+
+    /// Where there is little room, the year goes first and then the initials, as books do it.
+    private static func credit(_ composer: Composer, _ progress: String) -> PracticeProgress {
+        let name = composer.name
+        // "V. and M. Platov" is as short as it gets.
+        let surnames = name.contains(". and ")
+            ? name : name.split(separator: " ").filter { !$0.hasSuffix(".") }.joined(separator: " ")
+        var forms = [composer.year.map { "\(name), \($0)" } ?? name]
+        for form in [name, surnames] where form != forms.last { forms.append(form) }
+        let spoken = "Composed by \(name)" + (composer.year.map { " in \($0)" } ?? "")
+        // After the moves to mate, a number is enough.
+        let unit = " moves"
+        let isClear = progress.hasPrefix("Mate") && progress.hasSuffix(unit)
+        return PracticeProgress(
+            composer: forms, result: isClear ? String(progress.dropLast(unit.count)) : progress,
+            spoken: "\(spoken). \(progress)"
+        )
     }
 
     /// Some names are questions, which end by themselves.
@@ -81,26 +104,7 @@ enum PracticePresentation {
 
     // MARK: Status
 
-    static func question(in state: PracticeUiState) -> PracticeQuestion? {
-        if state.isAskingToSolveTrivialPosition { return .easyWin }
-        return state.drawOffer.map { .draw(canAccept: $0.canAccept) }
-    }
-
-    /// The open question in words. `nil` when there is none.
-    static func asking(_ state: PracticeUiState, player: Side) -> PracticeStatus? {
-        if state.isAskingToSolveTrivialPosition {
-            return PracticeStatus(title: "Finish this win for you?", isTitleNews: true)
-        }
-        return state.drawOffer.map { offer in
-            PracticeStatus(
-                title: "\(player.opposite.name) offers a draw",
-                // With help, some of the moves were not the player's own.
-                detail: state.isAssisted ? "It is still a draw"
-                    : "You have held it for \(moves(Int(offer.moves))), and it is still a draw",
-                isTitleNews: true
-            )
-        }
-    }
+    static let easyWinQuestion = PracticeStatus(title: "Finish this win for you?", isTitleNews: true)
 
     static let hintTitle = "Hint"
     /// Once the player has read the lesson's sentence.
@@ -113,7 +117,7 @@ enum PracticePresentation {
         _ state: PracticeUiState, goal: Goal, player: Side, notices: [PracticeNotice], isOffline: Bool,
         showsMovesToMate: Bool, sentence: String? = nil
     ) -> PracticeStatus {
-        if let question = asking(state, player: player) { return question }
+        if state.isAskingToSolveTrivialPosition { return easyWinQuestion }
 
         let mover = state.board.sideToMove
         switch state.activity {
@@ -288,7 +292,6 @@ enum PracticePresentation {
         case .insufficientMaterial: "Neither side has enough pieces left to give mate"
         case .threefoldRepetition: "The same position came up three times"
         case .fiftyMoves: "Fifty moves went by without a capture or a pawn move"
-        case .agreement: "Both sides agreed to a draw"
         }
     }
 
@@ -318,7 +321,6 @@ enum PracticePresentation {
         case .insufficientMaterial: "Not enough pieces"
         case .threefoldRepetition: "Draw by repetition"
         case .fiftyMoves: "Draw by fifty moves"
-        case .agreement: "Draw by agreement"
         }
     }
 

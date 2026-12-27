@@ -113,7 +113,7 @@ private struct LessonBoard: View {
             // A finger on it scrolls the page.
             .allowsHitTesting(false)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Chess board. \(content.position.spokenPosition)")
+            .accessibilityLabel(LessonPresentation.spoken(content))
             .accessibilityAddTraits(.isImage)
     }
 }

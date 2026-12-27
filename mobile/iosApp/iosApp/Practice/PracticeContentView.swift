@@ -27,7 +27,10 @@ struct PracticeContentView: View {
             ScrollView {
                 // In a lesson the status is often a sentence of two lines, which needs some air.
                 PracticeLayout(viewport: size, statusRoom: state.isInLesson ? 52 : 40) {
-                    GoalLabel(goal: state.goal, progress: state.progress, player: state.player)
+                    GoalLabel(
+                        goal: state.goal, progress: state.progress, player: state.player,
+                        hasRoomToWrap: arrangement != .phone
+                    )
                         .modifier(HiddenByResult(isHidden: givesWay && sides?.isRoomy != true))
                     BoardView(content: state.board, onTouch: { isTouchingBoard = $0 }) { onAction(.board($0)) }
                         .clipShape(.rect(cornerRadius: arrangement == .phone ? 0 : Radius.board))
@@ -43,7 +46,7 @@ struct PracticeContentView: View {
                     )
                     .modifier(HiddenByResult(isHidden: givesWay))
                     StatusView(
-                        status: state.status, canRememberAnswer: state.question == .easyWin,
+                        status: state.status, isAsking: state.isAskingToFinish,
                         alignment: arrangement == .tall ? .leading : .center, remembersAnswer: $remembersAnswer
                     ) { onAction(.requestReply) }
                     .modifier(HiddenByResult(isHidden: givesWay))
@@ -142,8 +145,10 @@ private struct ResultTransition: Transition {
 /// Who plays, for what, and how it went before.
 private struct GoalLabel: View {
     let goal: String
-    let progress: String
+    let progress: PracticeProgress
     let player: Side
+    /// The board keeps its place when the text takes another line.
+    let hasRoomToWrap: Bool
 
     @Environment(\.palette) private var palette
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -158,9 +163,11 @@ private struct GoalLabel: View {
                 Text(goal)
                     .textStyle(.goal)
                     .foregroundStyle(palette.ink)
-                Text(progress)
+                progressLine
                     .textStyle(.detail)
                     .foregroundStyle(palette.inkSecondary)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(progress.spoken ?? progress.text)
             }
             .contentTransition(.opacity)
             .fixedSize(horizontal: false, vertical: true)
@@ -169,5 +176,26 @@ private struct GoalLabel: View {
         .animation(Motion.change, value: goal)
         .animation(Motion.change, value: progress)
         .accessibilityElement(children: .combine)
+    }
+
+    /// On a phone it stays on one line with a composer, so that the board has the same place in every position. Two
+    /// long names may lose a few letters for it. Larger text takes a second line if even the shortest form needs it.
+    @ViewBuilder private var progressLine: some View {
+        if hasRoomToWrap {
+            Text(progress.text)
+        } else {
+            ViewThatFits(in: .horizontal) {
+                ForEach(progress.lines, id: \.self) { Text($0).lineLimit(1) }
+                if let names = progress.composer.last, dynamicTypeSize <= .large {
+                    HStack(spacing: Spacing.tight) {
+                        Text("\(names).")
+                        Text(progress.result).layoutPriority(1)
+                    }
+                    .lineLimit(1)
+                } else {
+                    Text(progress.text)
+                }
+            }
+        }
     }
 }

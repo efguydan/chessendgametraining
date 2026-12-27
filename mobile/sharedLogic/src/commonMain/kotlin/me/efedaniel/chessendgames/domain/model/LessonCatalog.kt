@@ -9,12 +9,28 @@ public data class LessonPosition(
     val endgame: EndgamePosition,
 )
 
+/** A part of the board, given by two opposite corners. */
+public data class LessonArea(val corner: Square, val opposite: Square)
+
+/** What to draw on the board to explain a step of the main line. Never empty. */
+public data class LessonMarks(
+    val area: LessonArea?,
+    /** Single squares that matter. */
+    val squares: List<Square>,
+    /** Ways across the board, each with at least two squares. */
+    val arrows: List<List<Square>>,
+    /** The marks in words, for a player who does not see them. `null` when the note says the same. */
+    val spoken: String?,
+)
+
 /** One move of a lesson's main line. */
 public data class LessonStep(
     /** Has the board after the move. */
     val played: PlayedMove,
     /** What to say about the move, if anything. */
     val note: String?,
+    /** What to draw on the board after the move, if anything. */
+    val marks: LessonMarks?,
 )
 
 public data class Lesson(
@@ -32,6 +48,8 @@ public data class Lesson(
     val positions: List<LessonPosition>,
     /** The board before the first move of [line]. */
     val start: Board,
+    /** What to draw on [start], if anything. */
+    val startMarks: LessonMarks?,
     val line: List<LessonStep>,
 )
 

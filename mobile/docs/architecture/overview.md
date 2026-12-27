@@ -9,7 +9,7 @@ Chess Endgames Training is a Kotlin Multiplatform app with a native UI on each p
 | `mobile/sharedLogic` | Chess rules, positions, lessons, game flow, tablebase client, settings, progress | Kotlin |
 | `mobile/engine` | Stockfish behind a C interface, and `StockfishKit`, its Swift wrapper | C++, C, Swift |
 | `mobile/iosApp` | [The iOS app](ios.md): screens, sound, haptics, and the adapter that connects the other two | Swift |
-| `mobile/content` | The lessons, and [a check](../../content/README.md) of them against the tablebase | JSON, Python |
+| `mobile/content` | The lessons, with a check of them against the tablebase, and the composers of the positions. See [the README](../../content/README.md) | JSON, Python |
 | `mobile/website` | [The public website](website.md): its pages and its settings for Cloudflare | HTML, CSS |
 | `code/src/static` | Upstream's position files, read in place and never copied | JSON |
 
@@ -30,13 +30,13 @@ AppGraph (EndgameCore.framework)
    │                             ├─ MoveAdvisor ─┬─► LichessTablebase ─► Lichess
    │                             │               └─► PlatformEngine   ─► app ─► StockfishKit
    │                             └─ ResultRecorder ─► progress
-   ├─ PositionCatalog                              from the two position files
+   ├─ PositionCatalog                              from the two position files and the composers file
    ├─ LessonCatalog                                from the lessons file
    ├─ ProgressRepository ─► file on the device, iCloud
    └─ SettingsRepository ─► file on the device
 ```
 
-- The app creates the graph once with `createIosAppGraph(...)`. It passes in the engine, the contents of the two position files and the lessons file, and the name it uses towards Lichess. This reads the player's files and starts syncing.
+- The app creates the graph once with `createIosAppGraph(...)`. It passes in the engine, the contents of the two position files, the composers file and the lessons file, and the name it uses towards Lichess. This reads the player's files and starts syncing.
 - Views talk to Swift view models, and view models talk to stores and repositories. Views never do.
 - Business rules stay in Kotlin. Swift decides how things look, sound and move.
 
