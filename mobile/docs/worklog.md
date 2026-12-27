@@ -8,7 +8,8 @@ One short entry per merged pull request, newest first.
 - **Decisions in flight:** contact details, the copyright line, the trader status and US English. See the open questions in [the plan](plans/release.md).
 - **Deviations:** none.
 - **Follow-ups:** the owner's setup in App Store Connect, then the first upload. The script for the screenshots, once the lessons have their drawings and premoves can be shown with a launch argument. The lane that submits to App Review.
-- **Verified:** unsigned release builds as 0.0.1 and as 1.0.0. The lanes without a network and with stand-ins for Apple: another team's key, another team, no app record, a version that is already out, a wrong build number and a wrong signature all stop them. The CI filter on made-up changes. Not verified: signing, uploading, what App Store Connect says to the texts, and the workflow on GitHub.
+- **Review (Opus, xhigh):** no way was found to upload to another team. Fixed: a variable could override our build settings, and only some lanes looked for such variables. When the tag failed after an upload, nothing said that the upload had happened. A change during the build could be uploaded under a tag that does not have it. Git did not ignore the files with the contact for App Review.
+- **Verified:** unsigned release builds as 0.0.1 and as 1.0.0. The lanes without a network and with stand-ins for Apple: another team's key, another team, no app record, a version that is already out, a wrong build number and a wrong signature all stop them. The tag with a folder in the place of GitHub: when it exists, when nothing can be pushed, and when the upload or the push fails. The CI filter on made-up changes. Not verified: signing, uploading, what App Store Connect says to the texts, and the workflow on GitHub.
 
 ## Lessons (December 2026)
 
