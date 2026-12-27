@@ -17,7 +17,9 @@ bundle exec fastlane store_pictures  # send the screenshots. Submits nothing
 
 `SDKROOT` is needed where the command line tools are newer than Xcode. The gems then do not compile without it. Ruby's version is in `.ruby-version`, and the one that comes with macOS is too old.
 
-After every change of Xcode, Kotlin or fastlane, run `dry_run`. After a change of fastlane, run `account` too.
+Releases are built with Xcode 27, because from April 2027 Apple takes no builds from an older one. The lanes take the selected one if it is 27, and otherwise the newest 27 in `/Applications`. They never take a beta. If it is elsewhere, name it: `DEVELOPER_DIR=…/Xcode.app/Contents/Developer bundle exec fastlane dry_run`.
+
+Run `dry_run` before every upload, and after every change of Xcode, Kotlin or fastlane. Until [CI has Xcode 27](ci.md#xcode), nothing else builds the app with the iOS 27 SDK. After a change of fastlane, run `account` too.
 
 **Do not share the output of `beta`, or the files in `~/Library/Logs/gym`.** They have the team id and the ids of the key in them.
 
@@ -74,13 +76,14 @@ The screenshots come in three sets of six, as PNG or JPEG without an alpha chann
 
 | Set | Size upright, in pixels | Simulator |
 | --- | --- | --- |
-| `iphone-large` | 1320 x 2868 | iPhone 17 Pro Max |
-| `iphone-medium` | 1206 x 2622 | iPhone 17 Pro |
+| `iphone-large` | 1320 x 2868 | iPhone 18 Pro Max |
+| `iphone-medium` | 1206 x 2622 | iPhone 18 Pro |
 | `ipad` | 2064 x 2752 | iPad Pro 13-inch (M5) |
 
 - Names are like `iphone-large-02-lessons.png`. fastlane tells the devices apart by the size of a picture, and shows them in the order of their names.
+- **From April 2027 a fourth set is required,** for the iPhone Duo. [Apple asks for it](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications) from every app built with the iOS 27.1 SDK or later, and ours is. The outer display has 1398 x 2034 pixels upright, and the inner one 2007 x 2853. fastlane takes these sizes, but `StorePictures` does not know them yet.
 - [Apple's page](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications) names the medium iPhone as the required one, but its table lets the large one stand in. With both we are right either way, and one layout fits both. Smaller devices get a scaled copy.
 
 ## Tests
 
-`ruby fastlane/tests/checks_test.rb`, from `mobile/iosApp`, covers the settings, the variables, the tag, the signature, the store texts and the screenshots, and that nothing private is in git. Ids and pictures are made up, and a folder stands in for GitHub. It needs no gems and no Mac, and [CI](ci.md) runs it on Linux. Nothing checks whether the texts are true, so read them again when the app changes.
+`ruby fastlane/tests/checks_test.rb`, from `mobile/iosApp`, covers the settings, the variables, the search for Xcode, the tag, the signature, the store texts and the screenshots, and that nothing private is in git. Ids and pictures are made up, and a folder stands in for GitHub. It needs no gems and no Mac, and [CI](ci.md) runs it on Linux. Nothing checks whether the texts are true, so read them again when the app changes.

@@ -14,13 +14,25 @@
 
 1. **Engine:** its tests, and a device build.
 2. **Core:** the shared tests on the simulator, and the release framework links.
-3. **App:** it builds, and its tests pass on an iPhone simulator with the SDK's iOS version.
+3. **App:** it builds, and its tests pass on an iPhone simulator with the newest iOS that GitHub's image has.
 
 A job is skipped when nothing it reads has changed. A change to the website alone starts only the website job, and one to `mobile/iosApp/fastlane` only the release tools. A change to upstream's web app or to these documents starts none. The core and macOS jobs share one list of what they read. The lists are in the job "Find what changed". **All checks** always reports, so make it the only required check.
 
 When tests fail, the log says which and why. The run has the reports as an artifact, named after the check that failed: `core-jvm-reports`, `engine-reports`, `core-ios-reports` or `app-reports`.
 
-Xcode is pinned to the newest version Kotlin is tested with. Check [Kotlin's compatibility guide](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html) before raising it. Actions are pinned to commits.
+Actions are pinned to commits.
+
+## Xcode
+
+[Releases](release.md) are built with Xcode 27, but CI still uses 26.6, on the image `macos-26`. The code therefore has to build with both. Before an upload, `fastlane dry_run` builds it with the iOS 27 SDK.
+
+GitHub's image for Xcode 27, `xcode-27`, is not ready for us. In its version 20261216.0451, about 4 of 10 test jobs with a simulator [hang or lose their machine](https://github.com/actions/runner-images/issues/15374). A fix is merged, but not in an image yet. Its Xcode 27.3 is the release candidate, which [may be removed](https://github.com/actions/runner-images/pull/15551).
+
+**When to move:** once there is a newer image than 20261216.0451 and it still has Xcode 27.3. Its [list of software](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md) tells. Then set `runs-on: xcode-27`, and `DEVELOPER_DIR` to the path in that list. The step that picks a simulator works on both images. After that, nothing has to build with Xcode 26 any more, and the `#else` in `FloatingSurface.swift` can go.
+
+[Kotlin's compatibility guide](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html) says up to which Xcode a version of Kotlin is tested. For 2.5.0 that is 27.0. Look there before raising either of them. SKIE and Metro are plugins of the compiler, so a new Kotlin also needs versions of them that support it.
+
+When Gradle links the shared tests for the simulator, it can print hundreds of warnings that a file in `klib/cache` could not be opened. They are only about debug information for Kotlin's own libraries. The tests still run.
 
 ## When GitHub has no Mac
 
@@ -42,6 +54,8 @@ python3 mobile/website/test_site.py
 (cd mobile/iosApp && ruby fastlane/tests/checks_test.rb)
 python3 mobile/content/corrections/check.py --offline   # CI has python-chess from mobile/content/requirements.txt
 
+export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer   # if xcode-select points to an older Xcode
+
 cd mobile
 ./gradlew :sharedLogic:jvmTest
 ./gradlew :sharedLogic:iosSimulatorArm64Test :sharedLogic:linkReleaseFrameworkIosArm64
@@ -52,7 +66,7 @@ xcodebuild build -scheme StockfishKit -destination 'generic/platform=iOS' CODE_S
 
 cd ../iosApp
 xcodebuild test -project iosApp.xcodeproj -scheme iosApp \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' CODE_SIGNING_ALLOWED=NO
+  -destination 'platform=iOS Simulator,name=iPhone 18 Pro' CODE_SIGNING_ALLOWED=NO
 ```
 
 Xcode builds the shared framework by itself, through Gradle. Simulator builds are for arm64 only.
@@ -67,10 +81,10 @@ xcodebuild build-for-testing -project iosApp.xcodeproj -scheme iosApp -sdk iphon
 
 app=/tmp/endgames/Build/Products/Debug-iphonesimulator/Endgames.app
 sdk="$(xcode-select -p)/Platforms/iPhoneSimulator.platform/Developer"
-xcrun simctl boot 'iPhone 17 Pro'
+xcrun simctl boot 'iPhone 18 Pro'
 SIMCTL_CHILD_DYLD_FRAMEWORK_PATH="$sdk/Library/Frameworks:$app/Frameworks" \
 SIMCTL_CHILD_DYLD_LIBRARY_PATH="$app:$sdk/usr/lib" \
-  xcrun simctl spawn 'iPhone 17 Pro' "$sdk/Library/Xcode/Agents/xctest" "$app/PlugIns/iosAppTests.xctest"
+  xcrun simctl spawn 'iPhone 18 Pro' "$sdk/Library/Xcode/Agents/xctest" "$app/PlugIns/iosAppTests.xctest"
 ```
 
 The app itself does not start this way, so `Bundle.main` is not the app's. Tests use `Bundle(for: AppServices.self)`.

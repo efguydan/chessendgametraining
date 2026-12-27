@@ -4,7 +4,7 @@ require "fileutils"
 require "minitest/autorun"
 require "tmpdir"
 require "zlib"
-%w[owner_settings foreign_variables checkout built_app store_texts store_pictures].each { |file| require_relative "../checks/#{file}" }
+%w[owner_settings foreign_variables release_xcode checkout built_app store_texts store_pictures].each { |file| require_relative "../checks/#{file}" }
 
 module Folders
   def setup
@@ -115,6 +115,58 @@ class ForeignVariablesTest < Minitest::Test
   private
 
   def problems(*names) = ForeignVariables.problems(%w[LATEST_VERSION DELIVER_FORCE], names.to_h { |name| [name, "a secret"] })
+end
+
+# With scripts in the place of Xcode.
+class ReleaseXcodeTest < Minitest::Test
+  include Folders
+
+  def test_the_selected_one_wins_if_it_fits
+    assert_equal xcode("27.0"), find(selected: xcode("27.0"), others: [xcode("27.3")])
+  end
+
+  def test_otherwise_the_newest_that_fits_wins
+    others = [xcode("26.6"), xcode("27.0"), xcode("27.10"), xcode("27.3"), xcode("28.0")]
+    assert_equal xcode("27.10"), find(selected: xcode("26.6"), others: others)
+  end
+
+  def test_betas_are_passed_over
+    others = [xcode("27.0"), xcode("27.4", name: "Xcode-beta"), xcode("27.5", licence: "Beta")]
+    others.each { |folder| assert_equal xcode("27.0"), find(selected: folder, others: others) }
+  end
+
+  def test_a_link_to_a_beta_is_passed_over
+    link = File.join(@folder, "Xcode.app")
+    File.symlink(File.dirname(xcode("27.4", name: "Xcode_27.4_beta_2"), 2), link)
+    assert_nil find(selected: File.join(link, "Contents/Developer"), others: [])
+  end
+
+  def test_a_licence_that_cannot_be_read_does_not_matter
+    assert_equal xcode("27.3", licence: nil), find(selected: xcode("27.3", licence: nil), others: [])
+  end
+
+  def test_a_folder_without_xcode_is_passed_over
+    tools = File.dirname(write("tools/usr/bin/xcodebuild", "#!/bin/sh\necho 'error: requires Xcode'\nexit 1\n", mode: 0o755), 3)
+    [tools, File.join(@folder, "none")].each do |folder|
+      assert_equal xcode("27.3"), find(selected: folder, others: [folder, xcode("27.3")])
+    end
+  end
+
+  def test_no_fitting_xcode_is_noticed
+    assert_nil find(selected: xcode("26.6"), others: [xcode("127.0")])
+  end
+
+  private
+
+  def find(...) = ReleaseXcode.find(27, ...)
+
+  # The same version and name give the same folder.
+  def xcode(version, name: "Xcode_#{version}", licence: "GM")
+    contents = "#{name}.app/Contents"
+    write("#{contents}/Resources/LicenseInfo.plist", "<dict>\n\t<key>licenseType</key>\n\t<string>#{licence}</string>\n</dict>\n") if licence
+    write("#{contents}/Developer/usr/bin/xcodebuild", "#!/bin/sh\necho 'Xcode #{version}'\necho 'Build version 1A1'\n", mode: 0o755)
+    File.join(@folder, contents, "Developer")
+  end
 end
 
 # With a folder in the place of GitHub.

@@ -21,6 +21,7 @@ nonisolated enum PracticeArrangement: Equatable {
 nonisolated struct PracticeLayout: Layout {
     /// The visible space, without the safe area.
     let viewport: CGSize
+    var safeArea = EdgeInsets()
     /// What a phone keeps free for the status. Two lines need 40.
     var statusRoom: CGFloat = 40
 
@@ -147,19 +148,23 @@ nonisolated struct PracticeLayout: Layout {
         /// The space below the column.
         var bottom: CGFloat { isRoomy ? margin : 0 }
 
-        init(viewport: CGSize) {
+        init(viewport: CGSize, safeArea: EdgeInsets = EdgeInsets()) {
             isRoomy = viewport.height >= 550
             margin = isRoomy ? Spacing.extraLarge : Spacing.large
             top = isRoomy ? Spacing.medium : Spacing.tight
-            board = min(viewport.height - top - (isRoomy ? margin : 0), viewport.width * 0.62)
-            column = min(420, viewport.width - board - margin - (isRoomy ? 2 * margin : 0))
-            boardX = (viewport.width - board - column - margin) / 2
+            // A closed iPhone Duo has its bar on one side, and no safe area on the other. The board makes room for a
+            // margin there, because the controls have no width to spare.
+            let left = !isRoomy && safeArea.leading == 0 && safeArea.trailing > 0 ? Spacing.medium : 0
+            let right = !isRoomy && safeArea.trailing == 0 && safeArea.leading > 0 ? Spacing.medium : 0
+            board = min(viewport.height - top - (isRoomy ? margin : 0), viewport.width * 0.62) - left - right
+            column = min(420, viewport.width - board - margin - (isRoomy ? 2 * margin : left + right))
+            boardX = left + (viewport.width - left - right - board - column - margin) / 2
             columnX = boardX + board + margin
         }
     }
 
     private func wide(_ parts: Parts) -> Plan {
-        let sides = Sides(viewport: viewport)
+        let sides = Sides(viewport: viewport, safeArea: safeArea)
         let gap = sides.isRoomy ? Spacing.extraLarge : Spacing.medium
         let (board, column, top) = (sides.board, sides.column, sides.top)
         let available = viewport.height - top - sides.bottom
