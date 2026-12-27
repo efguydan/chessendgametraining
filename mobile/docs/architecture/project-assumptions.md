@@ -14,6 +14,8 @@ What the code takes for granted today. Update this list in the same change that 
 - Moves to mate are hidden unless the player turns them on. The shared code always reports them, and the app hides them.
 - The theme sets the board colours too. There is no separate board setting.
 - The iOS app has one window. *Checked by `AppInfoTests`.*
+- The website's privacy page has the same words as the policy in the app. *Checked by `mobile/website/test_site.py`.*
+- The website describes what the app does: the lessons, the help that does not count, the devices, and that it is free. Nothing checks this.
 - The app has no App Store ID yet, so About has no row to rate it. Set `AppInfo.appStoreID` once it does.
 
 ## Positions

@@ -16,6 +16,7 @@ mobile/
   engine/       Stockfish and its C interface
   iosApp/
   androidApp/   not started
+  website/
   docs/
     adrs/
     architecture/
