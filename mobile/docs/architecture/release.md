@@ -68,7 +68,7 @@ When something fails at the end, the lane says what to do:
 | `licence_agreement.txt` | Our own licence text. fastlane cannot send it |
 | `screenshots/en-GB/` | The screenshots |
 
-Both store lanes first give the page the version from `Config.xcconfig`, which makes or renames it there. Then they show a preview, and ask before they send the rest. The preview has no categories, no age rating and no note for the reviewer. A version is never released by itself after its review. Every version after the first also needs `metadata/en-GB/release_notes.txt`.
+Both store lanes first give the page the version from `Config.xcconfig`, which makes or renames it there. Then they show a preview, and ask before they send the rest. The preview leaves out the categories and the age rating. A version is never released by itself after its review. Every version after the first also needs `metadata/en-GB/release_notes.txt`.
 
 The screenshots come in three sets of six, as PNG or JPEG without an alpha channel, upright or sideways:
 
