@@ -5,11 +5,16 @@ import Foundation
 enum PracticePresentation {
     // MARK: Header
 
-    static func title(for start: PracticeStart, in catalog: PositionCatalog) -> (title: String, subtitle: String) {
+    static func title(
+        for start: PracticeStart, in catalog: PositionCatalog, _ lessons: LessonCatalog
+    ) -> (title: String, subtitle: String) {
         switch start {
         case .position(let id):
             let subcategory = catalog.categories[Int(id.category)].subcategories[Int(id.subcategory)]
             return (subcategory.name, "Position \(id.index + 1) of \(subcategory.games.count)")
+        case .lesson(let id):
+            let lesson = lessons[id.lesson]
+            return (lesson.name, "Position \(id.index + 1) of \(lesson.positions.count)")
         case .matePuzzle(_, let mateIn):
             return ("Mate in \(mateIn)", "Puzzle")
         case .custom:
@@ -21,9 +26,11 @@ enum PracticePresentation {
         "\(player.name) to play and \(goal == .checkmate ? "win" : "draw")"
     }
 
-    /// - Parameter isRecorded: Whether the result belongs in the player's progress.
+    /// - Parameters:
+    ///   - isRecorded: Whether the result belongs in the player's progress.
+    ///   - name: What a lesson calls the position.
     static func progress(
-        _ attempt: Attempt?, challenge: Challenge, isRecorded: Bool, showsMovesToMate: Bool
+        _ attempt: Attempt?, challenge: Challenge, isRecorded: Bool, showsMovesToMate: Bool, name: String? = nil
     ) -> String {
         if let limit = challenge.moveLimit { return "Give mate within \(moves(limit.intValue))" }
         guard isRecorded else { return "Not part of your progress" }
@@ -33,8 +40,14 @@ enum PracticePresentation {
         case .solved(let solved):
             challenge.goal == .checkmate ? "Solved in \(moves(fullMoves(solved.halfMoves)))" : "Solved"
         }
-        guard showsMovesToMate, let mateIn = challenge.mateIn else { return result }
-        return "Mate in \(mateIn), \(result.prefix(1).lowercased() + result.dropFirst())"
+        var progress = result
+        if showsMovesToMate, let mateIn = challenge.mateIn { progress = list("Mate in \(mateIn)", result) }
+        return name.map { list($0, progress) } ?? progress
+    }
+
+    /// Some names are questions, which end by themselves.
+    private static func list(_ first: String, _ second: String) -> String {
+        first.hasSuffix("?") ? "\(first) \(second)" : "\(first), \(second.prefix(1).lowercased() + second.dropFirst())"
     }
 
     // MARK: Moves
@@ -68,10 +81,16 @@ enum PracticePresentation {
 
     // MARK: Status
 
-    /// - Parameter notices: What the shared code said about the shown position, oldest first.
+    static let hintTitle = "Hint"
+    /// Once the player has read the lesson's sentence.
+    static let moveHintTitle = "Show move"
+
+    /// - Parameters:
+    ///   - notices: What the shared code said about the shown position, oldest first.
+    ///   - sentence: What a lesson says about the position, once the player has asked for it.
     static func status(
         _ state: PracticeUiState, goal: Goal, player: Side, notices: [PracticeNotice], isOffline: Bool,
-        showsMovesToMate: Bool
+        showsMovesToMate: Bool, sentence: String? = nil
     ) -> PracticeStatus {
         if state.isAskingToSolveTrivialPosition { return PracticeStatus(title: "Finish this win for you?") }
 
@@ -101,6 +120,7 @@ enum PracticePresentation {
         if state.canRequestReply {
             return PracticeStatus(title: "\(mover.name) to move", offersReply: true)
         }
+        if let sentence { return PracticeStatus(title: sentence) }
         if state.isManual {
             return PracticeStatus(title: "\(mover.name) to move", detail: "You are moving both sides")
         }

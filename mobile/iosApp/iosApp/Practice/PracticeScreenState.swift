@@ -6,7 +6,7 @@ struct PracticeScreenState: Equatable {
     var title: String
     var subtitle: String
     var goal: String
-    /// The player's result so far, and the moves to mate if they want to see them.
+    /// What a lesson calls the position, the moves to mate if the player wants to see them, and their result so far.
     var progress: String
     var player: Side
 
@@ -26,10 +26,13 @@ struct PracticeScreenState: Equatable {
     /// Also while the opponent thinks, which it interrupts.
     var canSolve: Bool
     var canRequestHint: Bool
+    var hintTitle = PracticePresentation.hintTitle
     var canRestart: Bool
 
     var hasPrevious: Bool
     var hasNext: Bool
+    /// Not in a lesson, which it would leave.
+    var offersRandom = true
     var analysisURL: URL?
     var result: PracticeResult?
 
@@ -99,6 +102,24 @@ struct PracticeResult: Equatable {
     var comparison: Comparison?
     /// Leads to the next position rather than to another try.
     var isSuccess: Bool
+    /// Where a lesson goes on after a success. `nil` outside lessons.
+    var lessonStep: LessonStepAfterResult?
+}
+
+enum LessonStepAfterResult: Equatable {
+    case position(LessonPositionId)
+    /// Only this position is left, because it was solved with help.
+    case samePosition
+    case nextLesson(NextLesson)
+    /// Every lesson is finished.
+    case allFinished
+}
+
+/// The lesson that follows a finished one.
+struct NextLesson: Equatable {
+    let id: String
+    let name: String
+    let board: BoardContent
 }
 
 enum PracticeAction {
@@ -129,4 +150,8 @@ enum PracticeAction {
 
     case reviewMoves
     case tryAgain
+    /// Goes to another position of the lesson.
+    case openLessonPosition(LessonPositionId)
+    case openLesson(String)
+    case openLessons
 }

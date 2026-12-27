@@ -15,6 +15,7 @@ struct HomeContentView: View {
             ScrollView {
                 HomeLayout(arrangement: arrangement) {
                     NextPositionCard(next: state.next, arrangement: arrangement) { onAction(.openNext) }
+                    LessonsCard(lessons: state.lessons, arrangement: arrangement) { onAction(.openLessons) }
                     categories(arrangement)
                     puzzles(arrangement)
                 }
@@ -120,6 +121,61 @@ private struct NextPositionCard: View {
     }
 }
 
+/// The way to the lessons, with how many are finished.
+private struct LessonsCard: View {
+    let lessons: LessonsSummary
+    let arrangement: HomeArrangement
+    let action: () -> Void
+
+    @Environment(\.palette) private var palette
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var isSmall: Bool { arrangement == .phone || arrangement == .low }
+
+    var body: some View {
+        // Very large text needs the width.
+        let heading = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Spacing.small))
+        Button(action: action) {
+            VStack(spacing: isSmall ? 9 : Spacing.medium) {
+                HStack(spacing: isSmall ? 10 : 14) {
+                    PieceTile(
+                        pieces: [Piece(kind: .king, side: .white), Piece(kind: .king, side: .black)],
+                        width: isSmall ? 54 : 92, height: isSmall ? 46 : 64, pieceSize: isSmall ? 27 : 42
+                    )
+                    VStack(alignment: .leading, spacing: 2) {
+                        heading {
+                            Text("Lessons")
+                                .textStyle(isSmall ? .cardTitle : .sectionTitle)
+                                .foregroundStyle(palette.ink)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            Text("\(lessons.finished) of \(lessons.total)")
+                                .textStyle(isSmall ? .caption : .detail)
+                                .foregroundStyle(palette.inkSecondary)
+                                .contentTransition(.opacity)
+                                .animation(Motion.progress, value: lessons.finished)
+                        }
+                        Text(LessonPresentation.subject)
+                            .textStyle(.detail)
+                            .foregroundStyle(palette.inkSecondary)
+                    }
+                    .multilineTextAlignment(.leading)
+                }
+                ProgressBar(fraction: lessons.fraction)
+            }
+            .padding(Spacing.medium)
+            .background(palette.card, in: .rect(cornerRadius: Radius.largeCard))
+            .contentShape(.rect(cornerRadius: Radius.largeCard))
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(LessonPresentation.spoken(lessons))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(.default, action)
+    }
+}
+
 private struct RandomButton: View {
     let action: () -> Void
     @Environment(\.palette) private var palette
@@ -209,7 +265,7 @@ private struct PuzzleButton: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .padding(.horizontal, Spacing.tight)
-                .frame(maxWidth: .infinity, minHeight: 48)
+                .frame(maxWidth: .infinity, minHeight: 48, maxHeight: .infinity)
                 .background(palette.inset, in: .rect(cornerRadius: Radius.number))
                 .contentShape(.rect)
         }

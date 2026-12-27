@@ -25,6 +25,10 @@ final class PracticeViewModel {
     @ObservationIgnored private var notices: (all: [PracticeNotice], position: Board)?
     @ObservationIgnored private var isOffline = false
     @ObservationIgnored private var showsResult = false
+    /// The player has read the lesson's sentence about the position in this attempt.
+    @ObservationIgnored private var hasReadSentence = false
+    /// Whether the lesson was finished when this attempt began. The progress does not tell afterwards.
+    @ObservationIgnored private var wasLessonFinished = false
     @ObservationIgnored private var message: String?
     @ObservationIgnored private var messageTimer: Task<Void, Never>?
     @ObservationIgnored private var resultTimer: Task<Void, Never>?
@@ -45,6 +49,7 @@ final class PracticeViewModel {
         sprites = PieceSprites(game.store.state.value.board)
         isFlipped = game.store.player == .black
         state = Self.header(for: start, game: game, services: services)
+        beginAttempt()
         refresh()
     }
 
@@ -115,11 +120,12 @@ final class PracticeViewModel {
         case .step(.to(let id)): step(PracticeUiAction.GoToMove(id: id))
         case .removeMove(let id): step(PracticeUiAction.RemoveMove(id: id))
 
-        case .hint: tell(PracticeUiAction.RequestHint.shared)
+        case .hint: requestHint()
         case .solve: tell(PracticeUiAction.Solve.shared)
         case .stop: tell(PracticeUiAction.Stop.shared)
         case .restart, .tryAgain:
             isOffline = false
+            beginAttempt()
             tell(PracticeUiAction.Restart.shared)
         case .requestReply: tell(PracticeUiAction.RequestReply.shared)
         case .removePremove(let id): removePremoves(PracticeUiAction.RemovePremove(id: id.value))
@@ -147,7 +153,35 @@ final class PracticeViewModel {
         case .reviewMoves:
             showsResult = false
             step(PracticeUiAction.GoToStart.shared)
+        case .openLessonPosition(let id): open(.lesson(id))
+        // `route(for:)` has them.
+        case .openLesson, .openLessons: break
         }
+    }
+
+    /// Where an action leads. `nil` when it stays on this screen.
+    func route(for action: PracticeAction) -> Route? {
+        switch action {
+        case .openLesson(let id): .lesson(id)
+        case .openLessons: .lessons
+        default: nil
+        }
+    }
+
+    private func beginAttempt() {
+        hasReadSentence = false
+        guard case .lesson(let id) = start else { return }
+        wasLessonFinished = progress.isFinished(services.graph.lessonCatalog[id.lesson])
+    }
+
+    /// At the start a lesson first says its sentence about the position, which is no help. Later hints are moves.
+    private func requestHint() {
+        guard let sentence = lessonPosition?.hint, !hasReadSentence, game.store.state.value.line.isEmpty else {
+            return tell(PracticeUiAction.RequestHint.shared)
+        }
+        hasReadSentence = true
+        refresh()
+        services.feedback.announce(sentence)
     }
 
     private func tell(_ action: PracticeUiAction) {
@@ -255,6 +289,11 @@ final class PracticeViewModel {
         switch start {
         case .position(let id):
             return (before ? catalog.position(before: id) : catalog.position(after: id)).map(PracticeStart.position)
+        case .lesson(let id):
+            let index = id.index + (before ? -1 : 1)
+            let positions = services.graph.lessonCatalog[id.lesson].positions
+            guard positions.indices.contains(Int(index)) else { return nil }
+            return .lesson(LessonPositionId(lesson: id.lesson, index: index))
         case .matePuzzle(_, let mateIn):
             guard !before else { return nil }
             return catalog.randomMatePuzzle(mateIn: Int32(mateIn)).map { .matePuzzle(fen: $0, mateIn: mateIn) }
@@ -279,16 +318,26 @@ final class PracticeViewModel {
         message = nil
         session += 1
         state = Self.header(for: next, game: game, services: services)
+        beginAttempt()
         refresh()
     }
 
     // MARK: Building the state
 
+    private var progress: PlayerProgress { services.graph.progressRepository.progress.value }
+
+    /// `nil` outside lessons.
+    private var lessonPosition: LessonPosition? {
+        guard case .lesson(let id) = start else { return nil }
+        return services.graph.lessonCatalog.position(at: id)
+    }
+
     /// The parts that depend only on the position that was opened. `refresh` fills in the rest.
     private static func header(
         for start: PracticeStart, game: PracticeGame, services: AppServices
     ) -> PracticeScreenState {
-        let (title, subtitle) = PracticePresentation.title(for: start, in: services.graph.positionCatalog)
+        let graph = services.graph
+        let (title, subtitle) = PracticePresentation.title(for: start, in: graph.positionCatalog, graph.lessonCatalog)
         let board = game.store.state.value.board
         return PracticeScreenState(
             title: title,
@@ -308,7 +357,8 @@ final class PracticeViewModel {
             canRequestHint: false,
             canRestart: false,
             hasPrevious: false,
-            hasNext: false
+            hasNext: false,
+            offersRandom: !start.isInLesson
         )
     }
 
@@ -316,7 +366,7 @@ final class PracticeViewModel {
         let store = game.store
         let shared = store.state.value
         let settings = services.graph.settingsRepository.settings.value.practice
-        let best = services.graph.progressRepository.progress.value.attempt(at: store.challenge.fen)
+        let best = progress.attempt(at: store.challenge.fen)
 
         if shared.board != sprites.position { sprites.update(to: shared.board) }
         if notices?.position != shared.board { notices = nil }
@@ -330,7 +380,7 @@ final class PracticeViewModel {
         var next = state
         next.progress = PracticePresentation.progress(
             best, challenge: store.challenge, isRecorded: start.isRecorded,
-            showsMovesToMate: settings.showsMovesToMate
+            showsMovesToMate: settings.showsMovesToMate, name: lessonPosition?.title
         )
         next.board = BoardContent(position: shared.board, sprites: sprites.all)
         next.board.isFlipped = isFlipped
@@ -352,10 +402,13 @@ final class PracticeViewModel {
         next.canStepBack = canStep && shared.canStepBack
         next.canStepForward = canStep && shared.canStepForward
 
+        let sentence = hasReadSentence && shared.line.isEmpty ? lessonPosition?.hint : nil
         next.status = message.map { PracticeStatus(title: $0) } ?? PracticePresentation.status(
             shared, goal: store.challenge.goal, player: store.player, notices: notices?.all ?? [], isOffline: isOffline,
-            showsMovesToMate: settings.showsMovesToMate
+            showsMovesToMate: settings.showsMovesToMate, sentence: sentence
         )
+        next.hintTitle = sentence != nil && shared.hint == nil
+            ? PracticePresentation.moveHintTitle : PracticePresentation.hintTitle
         next.activity = shared.activity
         next.isAskingToFinish = shared.isAskingToSolveTrivialPosition
         next.isManual = shared.isManual
@@ -366,14 +419,23 @@ final class PracticeViewModel {
         next.hasNext = neighbour(before: false) != nil
         next.analysisURL = PracticePresentation.analysisURL(for: shared.board, player: store.player)
         next.result = showsResult ? shared.outcome.map {
-            PracticePresentation.result(
-                $0, challenge: store.challenge, player: store.player, sideToMove: shared.board.sideToMove, best: best
-            )
+            result(of: $0, sideToMove: shared.board.sideToMove, best: best)
         } : nil
 
         let hintArrived = next.board.hint != nil && next.board.hint != state.board.hint
         if next != state { state = next }
         if hintArrived { services.feedback.announce(next.status.spokenTitle ?? next.status.title) }
+    }
+
+    private func result(of outcome: PracticeOutcome, sideToMove: Side, best: Attempt?) -> PracticeResult {
+        let store = game.store
+        let result = PracticePresentation.result(
+            outcome, challenge: store.challenge, player: store.player, sideToMove: sideToMove, best: best
+        )
+        guard outcome.goalAchieved, case .lesson(let id) = start else { return result }
+        let lessons = services.graph.lessonCatalog
+        let next = lessons.next(after: id, progress: progress, wasFinished: wasLessonFinished)
+        return LessonPresentation.result(result, of: outcome, in: lessons[id.lesson], next: next, lessons: lessons)
     }
 }
 
@@ -393,6 +455,7 @@ private final class PracticeGame {
         let graph = services.graph
         let challenge = switch start {
         case .position(let id): Challenge(position: graph.positionCatalog.position(at: id))
+        case .lesson(let id): Challenge(position: graph.lessonCatalog.position(at: id).endgame)
         case .matePuzzle(let fen, let mateIn): Challenge(puzzle: fen, mateIn: Int32(mateIn))
         case .custom(let fen, let goal): Challenge(fen: fen, goal: goal, mateIn: nil, moveLimit: nil)
         }

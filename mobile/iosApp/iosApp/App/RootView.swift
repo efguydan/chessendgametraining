@@ -19,8 +19,18 @@ struct RootView: View {
                     switch route {
                     case .category(let category):
                         CategoryScreen(services: services, category: category) { open($0, from: route) }
+                    case .lessons:
+                        LessonListScreen(services: services) { open($0, from: route) }
+                    case .lesson(let id):
+                        // The next lesson takes the place of this one, where the system has no transition.
+                        ZStack {
+                            LessonScreen(services: services, lesson: id) { open($0, from: route) }
+                                .id(id)
+                                .transition(.opacity)
+                        }
+                        .animation(Motion.change, value: id)
                     case .practice(let start):
-                        PracticeScreen(services: services, start: start)
+                        PracticeScreen(services: services, start: start) { open($0, from: route) }
                     case .settings:
                         SettingsScreen(services: services)
                     }
@@ -34,6 +44,6 @@ struct RootView: View {
     /// Ignores a second tap on a screen that is already being covered.
     private func open(_ route: Route, from current: Route?) {
         guard path.last == current else { return }
-        path.append(route)
+        path = path.opening(route)
     }
 }

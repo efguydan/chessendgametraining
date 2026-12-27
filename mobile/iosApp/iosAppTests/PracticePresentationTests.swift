@@ -81,10 +81,10 @@ struct PracticePresentationTests {
 
     @Test func progressReadsNaturally() {
         func progress(
-            _ attempt: Attempt?, _ challenge: Challenge, recorded: Bool = true, shows: Bool = false
+            _ attempt: Attempt?, _ challenge: Challenge, recorded: Bool = true, shows: Bool = false, name: String? = nil
         ) -> String {
             PracticePresentation.progress(
-                attempt, challenge: challenge, isRecorded: recorded, showsMovesToMate: shows
+                attempt, challenge: challenge, isRecorded: recorded, showsMovesToMate: shows, name: name
             )
         }
         #expect(progress(nil, win) == "Not solved yet")
@@ -93,5 +93,10 @@ struct PracticePresentationTests {
         #expect(progress(Attempt.Solved(halfMoves: 60), draw, shows: true) == "Solved")
         #expect(progress(nil, win, recorded: false) == "Not part of your progress")
         #expect(progress(nil, puzzle) == "Give mate within 3 moves")
+
+        #expect(progress(nil, win, name: "A bishop's pawn") == "A bishop's pawn, not solved yet")
+        #expect(progress(Attempt.Solved(halfMoves: 17), win, shows: true, name: "Arrive second")
+            == "Arrive second, mate in 8, solved in 9 moves")
+        #expect(progress(Attempt.Failed.shared, draw, name: "Out of reach?") == "Out of reach? Missed last time")
     }
 }

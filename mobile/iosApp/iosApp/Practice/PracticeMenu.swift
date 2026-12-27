@@ -17,7 +17,9 @@ struct PracticeMenu: View {
                     .disabled(!state.hasNext)
                 Button("Previous position", systemImage: "arrow.left") { onAction(.previousPosition) }
                     .disabled(!state.hasPrevious)
-                Button("Random position", systemImage: "shuffle") { onAction(.randomPosition) }
+                if state.offersRandom {
+                    Button("Random position", systemImage: "shuffle") { onAction(.randomPosition) }
+                }
             }
             Section {
                 Toggle(isOn: Binding(get: { state.isManual }, set: { onAction(.setManual($0)) })) {

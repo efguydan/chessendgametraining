@@ -39,6 +39,9 @@ struct ResultSheet: View {
             if let comparison = result.comparison {
                 bars(comparison).padding(.top, 18)
             }
+            if case .nextLesson(let lesson) = result.lessonStep {
+                upNext(lesson).padding(.top, 18)
+            }
             buttons.padding(.top, 20)
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -76,21 +79,42 @@ struct ResultSheet: View {
         .foregroundStyle(ink)
     }
 
+    private func upNext(_ lesson: NextLesson) -> some View {
+        HStack(spacing: Spacing.medium) {
+            StillBoard(content: lesson.board)
+                .clipShape(.rect(cornerRadius: Radius.thumbnail))
+                .frame(width: 56)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Up next").textStyle(.detail).foregroundStyle(palette.inkSecondaryOnSheet)
+                Text(lesson.name).textStyle(.cardTitle).foregroundStyle(palette.ink)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    /// Leads on after a success, and otherwise to another try.
+    private var main: (title: String, action: PracticeAction) {
+        guard result.isSuccess else { return ("Try again", .tryAgain) }
+        return switch result.lessonStep {
+        case nil: hasNext ? ("Next position", .nextPosition) : ("Random position", .randomPosition)
+        case .position(let id): ("Next position", .openLessonPosition(id))
+        case .samePosition: ("Try again", .tryAgain)
+        case .nextLesson(let lesson): ("Next lesson", .openLesson(lesson.id))
+        case .allFinished: ("All lessons", .openLessons)
+        }
+    }
+
     private var buttons: some View {
         VStack(spacing: Spacing.small) {
-            if result.isSuccess {
-                PrimaryButton(title: hasNext ? "Next position" : "Random position") {
-                    onAction(hasNext ? .nextPosition : .randomPosition)
-                }
-            } else {
-                PrimaryButton(title: "Try again") { onAction(.tryAgain) }
-            }
+            PrimaryButton(title: main.title) { onAction(main.action) }
             let layout = dynamicTypeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(spacing: Spacing.small)) : AnyLayout(HStackLayout(spacing: Spacing.small))
             layout {
                 SecondaryButton(title: "Review moves") { onAction(.reviewMoves) }
                 if result.isSuccess {
-                    SecondaryButton(title: "Try again") { onAction(.tryAgain) }
+                    if result.lessonStep != .samePosition {
+                        SecondaryButton(title: "Try again") { onAction(.tryAgain) }
+                    }
                 } else if hasNext {
                     SecondaryButton(title: "Next position") { onAction(.nextPosition) }
                 }

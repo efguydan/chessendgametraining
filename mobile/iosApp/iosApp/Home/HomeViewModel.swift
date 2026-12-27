@@ -2,7 +2,7 @@ import Combine
 @preconcurrency import EndgameCore
 import Observation
 
-/// Puts the catalogue, the player's progress and their last position on Home.
+/// Puts the catalogue, the lessons, the player's progress and their last position on Home.
 ///
 /// An `ObservableObject` only so that `@StateObject` makes it once. The changes come from `@Observable`.
 @Observable
@@ -30,6 +30,8 @@ final class HomeViewModel: ObservableObject {
         switch action {
         case .openNext:
             return .practice(.position(state.next.id))
+        case .openLessons:
+            return .lessons
         case .openCategory(let category):
             return .category(category)
         case .random:
@@ -48,6 +50,7 @@ final class HomeViewModel: ObservableObject {
         let progress = services.graph.progressRepository.progress.value
         return HomeScreenState(
             next: BrowsePresentation.next(after: services.lastPositions.latest, in: catalog),
+            lessons: LessonPresentation.summary(of: services.graph.lessonCatalog, progress: progress),
             categories: BrowsePresentation.categories(of: catalog, progress: progress),
             puzzles: BrowsePresentation.puzzles
         )

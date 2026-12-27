@@ -22,6 +22,7 @@ struct PracticeTools: View {
         .animation(Motion.change, value: [state.canUseSolve, state.canUseHint])
         .animation(Motion.change, value: state.premoves.count)
         .animation(Motion.change, value: state.canRestart)
+        .animation(Motion.change, value: state.hintTitle)
     }
 
     private var answers: some View {
@@ -63,11 +64,11 @@ struct PracticeTools: View {
 
     private var hint: some View {
         let isLooking = state.activity == .findingHint
-        return MainActionButton(title: "Hint", systemImage: "lightbulb", isBusy: isLooking) {
+        return MainActionButton(title: state.hintTitle, systemImage: "lightbulb", isBusy: isLooking) {
             onAction(isLooking ? .stop : .hint)
         }
         .disabled(!state.canUseHint)
-        .accessibilityLabel(isLooking ? "Stop looking for a hint" : "Hint")
+        .accessibilityLabel(isLooking ? "Stop looking for a hint" : state.hintTitle)
     }
 
     private var clear: some View {
