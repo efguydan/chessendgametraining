@@ -58,8 +58,8 @@ Each stage ends in something that can be run and reviewed.
 - Moves to mate are hidden by default, because the number can give the answer away. A setting shows them.
 - "Report a problem" opens the repository's GitHub issues page.
 - Upstream's owner allows the app. We asked about the App Store and the name in [a public issue](https://github.com/supertorpe/chessendgametraining/issues/102). They answered that they have no problem with that, as long as the About page links to their project. The link is right under "Based on Chess Endgame Training".
-- The endgame positions come from the collection of M. Croitor. D. Kofránek collected and sorted them for training, and upstream took them from there. The same issue tells the story.
-- Composers are credited, decided on 27 December 2026. Where we know who composed a position of the catalogue, the line under its goal says so, with the year. The credits name all of them as a group, with M. Croitor and D. Kofránek. A missing name is better than a wrong one, so about 1,400 positions say nothing. See [composers.json](../../content/README.md#composers).
+- Many of the endgame positions come from the collection of M. Croitor. According to upstream's owner in the same issue, D. Kofránek collected positions there and sorted them for training. The published collection has 2,263 of the 3,571. The other 1,308 are not in it, whole groups among them, such as the basic mates, and we do not know where they come from.
+- Composers are credited, decided on 27 December 2026. Where we know who composed a position of the catalogue, the line under its goal says so, with the year. The credits name all of them as a group, with M. Croitor and D. Kofránek. A missing name is better than a wrong one, so 1,487 positions say nothing. See [composers.json](../../content/README.md#composers).
 - No tips for now. They were built and removed again before the first release. If they come back, they need in-app purchase, because Apple does not generally accept external donation links from individual developers.
 
 ## Checks on a real iPhone
@@ -69,7 +69,7 @@ Each stage ends in something that can be run and reviewed.
 
 ## Open questions
 
-- M. Croitor's collection, where the 3,571 endgame positions come from, has no licence text. Without one, nobody has given permission to use it. Either ask him, or replace the positions with ones we generate ourselves. The mate puzzles are GPL-3.0 and fine.
+- M. Croitor's collection, where many of the endgame positions come from, has no licence text. On 27 December 2026 the user [asked him](https://github.com/mcroitor/endgame.md/issues/23) whether the app may use them, and waits for an answer. His tags match those of Harold van der Heijden's study database, so part of the collection may come from there. Without permission, replace the positions with ones we generate ourselves before release. The mate puzzles are GPL-3.0 and fine.
 - GPL-3.0 and the App Store's terms conflict on paper. Upstream has no objection, but Stockfish's authors cannot realistically all be asked. Lichess's GPL app also ships Stockfish on the App Store. Submit a custom GPL licence text instead of Apple's standard one.
 - Read Lichess's terms of service for use of the tablebase by other apps. We could not load the page automatically.
 - EU trader status in App Store Connect. Apple asks for it also when an app is free.

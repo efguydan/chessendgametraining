@@ -26,8 +26,8 @@ What the code takes for granted today. Update this list in the same change that 
 - Upstream keeps `endgamedatabase.json` and `checkmate.json` in `code/src/static`, in their current format. Fields we do not know are ignored. *Checked by `PositionCatalogTest`.*
 - There are 3,571 endgame positions, and 1,000 mate puzzles for each of 1 to 10 moves. An upstream merge that changes this fails the tests, so that we notice. *Checked by `PositionCatalogTest`.*
 - Every bundled position is legal and not already over. *Checked by `PositionCatalogTest`.*
-- `mobile/content/composers.json` names the composers of 2,196 endgame positions, 2,117 of them with a year. Each FEN in it is in the catalogue, so an upstream merge that changes one of them fails the tests, and an app built from it would not start. *Checked by `PositionCatalogTest`.*
-- The names and years are right as far as M. Croitor's collection is. We checked the years against the composers' lives, and the names only where they looked odd. *Not checked by a test.*
+- `mobile/content/composers.json` names the composers of 2,084 endgame positions, 2,013 of them with a year. Each FEN in it is in the catalogue, so an upstream merge that changes one of them fails the tests, and an app built from it would not start. *Checked by `PositionCatalogTest`.*
+- The names and years are right as far as M. Croitor's collection is. We checked the years against the composers' lives, and an independent review compared 752 of the names with a second source. *Not checked by a test.*
 - A FEN identifies a position. If upstream changes one, progress on it is lost.
 - The side to move in a position is the side the player has, unless the app says otherwise.
 

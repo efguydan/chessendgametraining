@@ -52,16 +52,16 @@ extension Credit {
         },
         Credit(name: "Lichess tablebase", detail: "Perfect replies with 7 pieces or fewer"),
         Credit(name: "Syzygy", detail: "The tablebase format, by Ronald de Man"),
-        Credit(name: "Endgame positions", detail: "Studies by many composers, collected by M. Croitor") {
+        Credit(name: "Endgame positions", detail: "Many are studies, collected by M. Croitor") {
             [
                 .text(
-                    "Most of the endgame positions are studies, made by hundreds of composers over more than a "
+                    "Many of the endgame positions are studies, made by hundreds of composers over more than a "
                         + "century. Where the app knows who composed a position, it says so under the goal."
                 ),
                 .text(
-                    "M. Croitor gathered the studies in one large collection. D. Kofránek chose positions from it and "
-                        + "sorted them for training, and Chess Endgame Training took them from there. The names and "
-                        + "years come from the collection as well, which has no licence text."
+                    "Many of them come from the collection of M. Croitor. According to the owner of Chess Endgame "
+                        + "Training, D. Kofránek collected positions there and sorted them for training. The names "
+                        + "and years come from the collection as well, which has no licence text."
                 ),
                 .link("M. Croitor's collection", url("https://github.com/mcroitor/endgame.md")),
                 .link("Where the positions come from", AppInfo.original.appending(path: "issues/102")),

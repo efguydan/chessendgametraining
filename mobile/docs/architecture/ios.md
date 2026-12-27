@@ -37,7 +37,9 @@ Premoves have no view model of their own. While the store is replying, the board
 
 ### The line under the goal
 
-It names the composer of a position from the catalogue, if known, and then the result so far: "E. Pogosyants, 1972. Not solved yet". `PracticeProgress` has the name in several lengths, and `GoalLabel` shows the longest that fits on one line. The year goes first and then the initials. On a small iPhone a few pairs of names are cut even then. The line stays a single one, because a small iPhone has no room for another without moving the board. Text larger than the default size may take two. VoiceOver always reads the whole name and the year.
+It names the composer of a position from the catalogue, if known, and then the result so far: "E. Pogosyants, 1972. Not solved yet". On an iPad, and on an iPhone on its side, the whole line shows and takes a second one if it needs to.
+
+A phone held upright has no room for that without moving the board. `PracticeProgress` therefore has the name in up to three lengths, and `GoalLabel` shows the longest that fits on one line. The year goes first and then the initials, except that "V. and M. Platov" stays. If even the shortest is too long, the name loses its last letters. Text larger than the default size goes through the same lengths, but instead of cutting a name it then shows the whole line on two. VoiceOver always reads the whole name and the year.
 
 ### The result of a game
 
