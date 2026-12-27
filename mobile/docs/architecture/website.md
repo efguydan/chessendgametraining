@@ -70,7 +70,7 @@ Cloudflare builds from GitHub ([Workers Builds](https://developers.cloudflare.co
 | Setting | Value |
 | --- | --- |
 | Git repository | `efguydan/chessendgametraining` |
-| Git branch (production) | `develop` |
+| Git branch (production) | `master` |
 | Root directory | `mobile/website` |
 | Build command | none |
 | Deploy command | `npx wrangler@4.177.0 deploy` |
@@ -78,6 +78,7 @@ Cloudflare builds from GitHub ([Workers Builds](https://developers.cloudflare.co
 | Build watch paths, include | `mobile/website/*` |
 | Build watch paths, exclude | none |
 
+- **Going live** is a pull request from `develop` into `master`. Merge it with a merge commit, not squashed, so that both branches keep one history and the next one has no conflicts.
 - **The watch paths** start at the root of the repository, and `*` also matches folders below. A push that only touches the app does not deploy. Cloudflare ignores the paths for a push with 20 commits or more, or with 3,000 files or more. That deploys the same site again and does no harm.
 - **The wrangler version** is written out, because there is no `package.json` to pin it. Raise it here and in the dashboard together.
 - **The address** comes from `wrangler.jsonc`. With the first deployment Cloudflare makes the DNS record and the certificate for `chessendgames.efedaniel.me`. No other name on the domain is touched. It fails if that name already has a CNAME record.

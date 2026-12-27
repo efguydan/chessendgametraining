@@ -12,7 +12,7 @@ The App Store asks for a privacy policy and a support address, so the app needs 
 
 - The site is HTML and CSS written by hand, in `mobile/website/public`. There is no framework and no build step. What is in the folder is what visitors get.
 - Cloudflare Workers serves the folder as [static assets](https://developers.cloudflare.com/workers/static-assets/), without any code of ours on the server. `wrangler.jsonc` holds the address and the rules for unknown pages.
-- Cloudflare's Git integration deploys every change on `develop` that touches the site.
+- Cloudflare's Git integration deploys every change on `master` that touches the site. Work lands on `develop` first, and `master` has what is live.
 - Everything comes from our own address: the font, the pictures and the one script. The headers in `_headers` make browsers refuse anything else.
 - The site stands in this repository, next to the app it describes. A test can then compare the privacy page with the policy in the app.
 
@@ -24,7 +24,7 @@ The App Store asks for a privacy policy and a support address, so the app needs 
 - Requests for static files are [free and unlimited](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/).
 - The header, the footer and the `<head>` are repeated by hand in every page. A test keeps the header and the footer the same.
 - Without a build step, file names do not change with their content. Browsers ask each time whether a file is still current, except for the font, which has its version in its name.
-- A change on `develop` is live a moment later. Pages that describe an app feature have to wait for the version of the app that has it.
+- A change is live a moment after `develop` is merged into `master`. That can wait for the version of the app that has what the pages describe.
 - The build settings are in Cloudflare's dashboard and not in the repository, so the documentation has to repeat them.
 
 ## Alternatives considered
