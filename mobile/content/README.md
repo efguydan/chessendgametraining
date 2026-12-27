@@ -142,7 +142,7 @@ The tablebase does not cover the other 667 positions. **What we corrected there 
 **The search.** In December 2026 Stockfish 19, with its standard network and not the small one of the app, searched each position for 12 million nodes. What was not clear then, or did not fit the goal, it searched again with endgame tables of up to five pieces, for up to 150 million nodes. What was still open or in doubt got up to 750 million. We followed the line it expects down to seven pieces, and asked the Lichess tablebase about the position there.
 
 - **Certain** is a forced mate, or a score that stands for a position in the endgame tables. That is so for 21 of the 79.
-- **Very likely** is a score of at least five pawns for one side, or a level score at a depth of 80 or more. That is so for the other 58.
+- **Very likely** is a score of at least five pawns for one side, or a level one, which is less than a pawn, at a depth of 80 or more. That is so for the other 58.
 
 **How far to trust a level score.** We gave the same search 204 studies with seven pieces that the tablebase says are won. It called none of them level. The lowest score was 1.5 pawns for the side that wins.
 
