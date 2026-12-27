@@ -20,6 +20,7 @@ What the code takes for granted today. Update this list in the same change that 
 - The website's privacy page has the same words as the policy in the app. *Checked by `mobile/website/test_site.py`.*
 - The website describes what the app does: the lessons, the help that does not count, the devices, and that it is free. Nothing checks this.
 - TestFlight handles testers' data as Apple described it on 27 December 2026: what it shares, how long it keeps it, and that testers who join with a public link stay without a name. The privacy policy says so. Nothing checks this.
+- A build on TestFlight runs for up to 90 days. The beta page says so. Nothing checks this.
 - The texts for the App Store describe what the app does, and `age_rating.json` is right about its content. Nothing checks this. Their lengths are *checked by `checks_test.rb`.*
 - The app has no App Store ID yet, so About has no row to rate it. Set `AppInfo.appStoreID` once it does.
 

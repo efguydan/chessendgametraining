@@ -22,11 +22,11 @@ Get the [iOS app](ios-app.md) to TestFlight, and later to the App Store, with on
 
 ### Testers from outside
 
-They are possible after stage 3, and can join with a public link. The owner does this in App Store Connect, by [Apple's guide](https://developer.apple.com/help/app-store-connect/test-a-beta-version/invite-external-testers/):
+They are possible after stage 3, and join with a public link that is on [the website](../architecture/website.md#the-ios-beta). The owner does this in App Store Connect, by [Apple's guide](https://developer.apple.com/help/app-store-connect/test-a-beta-version/invite-external-testers/):
 
 1. **TestFlight** > Test Information: a description, an email address for feedback, and a contact for the review. Testers can see the feedback address in TestFlight. It is typed in there, and stays out of this repository.
 2. **TestFlight** > **+** next to External Testing: a group. Add a build to it and submit it. Apple reviews it first. Every upload of ours is a new version, so expect a review for each one.
-3. In the group, **Create Public Link**, open to anyone.
+3. In the group, **Create Public Link**, open to anyone. It goes into `mobile/website/public/iosbeta.html`, in place of the placeholder. The website's test fails until then, so merge that page only afterwards.
 
 The privacy policy has a part about TestFlight, in the app from the version after 0.0.1 on. So give testers from outside a later one, and keep what the policy promises:
 
