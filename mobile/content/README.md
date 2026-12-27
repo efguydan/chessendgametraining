@@ -151,7 +151,7 @@ The tablebase does not cover the other 667 positions. **What we corrected there 
 **What the app itself can miss.** Its engine is weaker than this search, and what it sees also depends on what it has searched before. In the nine larger positions with a new goal or an en passant square, we tried the hint at every strength and Solve at Quick and Strong, without a connection. Seven are fine. In two, the app can miss the win:
 
 - `7N/7p/p3P3/8/1P5k/8/6K1/3b4 w - - 0 1`: at Quick the hint is Nf7, and that only draws. Strong and Deepest find b5.
-- `8/7r/R5p1/6p1/5pPk/5P1p/5P1K/8 w - - 0 1` is a mate in 5. An engine that has just started finds it at Strong and Deepest. After other positions, its hints can go back and forth without an end at any strength, Solve can end in a draw, and once the hint was Rxg6, which only draws.
+- `8/7r/R5p1/6p1/5pPk/5P1p/5P1K/8 w - - 0 1` is a mate in 5. An engine that has just started finds it at Strong and Deepest. After other positions, its hints can go back and forth without an end at any strength, Solve can end in a draw, and sometimes the hint is Rxg6, which only draws.
 
 **What stays.** The search did not settle 15 positions, so they are as upstream has them. The other 573 fit their goal. A draw that looked level at once was not searched to a depth of 80.
 
