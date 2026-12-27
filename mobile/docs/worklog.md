@@ -6,7 +6,7 @@ One short entry per merged pull request, newest first.
 
 - **Landed:** `/iosbeta` on the website leads through joining the beta in TestFlight in three steps, and says how to send feedback. A button on Home leads there. Printed buttons are dark on white now.
 - **Decisions:** one column like Support, and no email address on the site: feedback goes through TestFlight. The site's test fails while the page has no real invitation.
-- **Follow-ups:** the invitation takes testers only once Apple has approved a build for them, so the page goes online after that. What happens to it once the app is in the App Store.
+- **Follow-ups:** the page is online before Apple has approved a build for testers from outside, by the owner's decision. Until then the invitation says that it takes no new testers. What happens to the page once the app is in the App Store.
 - **Review (Opus, xhigh):** the page was right. Fixed: screen readers did not get the numbers of the steps, App Store is a service mark and not a trademark, and the test took a link that was only in a comment.
 - **Verified:** in Chrome with Cloudflare's local server, all pages at 18 widths from 320 to 1920 px, dark and light, with the keyboard, large text, reduced motion and without JavaScript, and in Safari in an iPhone simulator. Not verified: a real screen reader, and the steps in TestFlight.
 
