@@ -282,6 +282,7 @@ p a { padding-block: 13px; }
 }
 
 .soon img {
+  flex: none;
   width: 64px;
   height: 64px;
   border-radius: 15px;
