@@ -13,9 +13,8 @@
   "routes": [
     { "pattern": "chessendgames.efedaniel.me", "custom_domain": true }
   ],
-  // No second copy on workers.dev, but previews of other branches are there.
+  // Nothing on workers.dev: no second copy of the site, and no address of its own for
+  // every old version, with an old privacy policy.
   "workers_dev": false,
-  "preview_urls": true,
-  // Previews need this block. It is empty, because they need no settings of their own.
-  "previews": {}
+  "preview_urls": false
 }

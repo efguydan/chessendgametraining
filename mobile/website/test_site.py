@@ -63,8 +63,12 @@ def policy_in_the_app():
     issues = source + "/" + re.search(r'let issues = source\.appending\(path: "(.+?)"\)', info)[1]
 
     swift = (ABOUT / "PrivacyPolicy.swift").read_text(encoding="utf-8").replace("AppInfo.issues", f'"{issues}"')
+    swift = re.search(r"\[TextPage\.Block\] = \[\n(.*?)\n    \]\n", swift, re.DOTALL)[1]
+    block = re.compile(r"^ {8}\.(text|heading|link)\((.*?)\),?$", re.DOTALL | re.MULTILINE)
+    if rest := block.sub("", swift).strip():
+        raise ValueError(f"PrivacyPolicy.swift has more than plain blocks, which this test cannot read: {rest}")
     blocks = []
-    for kind, content in re.findall(r"^ {8}\.(\w+)\((.*?)\),?$", swift, re.DOTALL | re.MULTILINE):
+    for kind, content in block.findall(swift):
         strings = re.findall(r'"((?:[^"\\]|\\.)*)"', content)
         strings = [re.sub(r"\\u\{(\w+)\}", lambda code: chr(int(code[1], 16)), string) for string in strings]
         link = strings.pop() if kind == "link" else None
@@ -124,8 +128,15 @@ class SiteTest(unittest.TestCase):
         for address in re.findall(r'url\("?(.+?)"?\)', STYLES):
             self.assertRegex(address, r"^/(?!/)")
         # The headers make browsers refuse the rest, such as a request from site.js.
-        policy = re.search(r"Content-Security-Policy: (.+)", HEADERS)[1]
-        self.assertRegex(policy, r"^default-src 'none'(; [a-z-]+ '(self|none)')+$")
+        policy = re.search(r"^/\*\n  Content-Security-Policy: (.+)$", HEADERS, re.MULTILINE)[1]
+        policy = dict(rule.split(" ", 1) for rule in policy.split("; "))
+        for rule in ("default-src", "base-uri", "form-action", "frame-ancestors"):
+            self.assertEqual(policy.pop(rule, None), "'none'", rule)
+        self.assertEqual(set(policy.values()), {"'self'"})
+
+    def test_both_dark_themes_are_the_same(self):
+        system, chosen = re.findall(r"\{([^{}]*color-scheme: dark;[^{}]*)\}", STYLES)
+        self.assertEqual(system.split(), chosen.split())
 
     def test_header_and_footer_are_the_same_on_every_page(self):
         for part in ("header", "footer"):

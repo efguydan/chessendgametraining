@@ -11,7 +11,8 @@
 
 /* ---------- Themes ----------
    The page follows the system until site.js sets data-theme, which is the visitor's
-   own choice. So the dark values are here twice: keep both blocks the same. */
+   own choice. So the dark values are here twice: keep both blocks the same. They are
+   for screens only, because paper is white. */
 :root {
   color-scheme: light;
   --bg: #f2f5fa;
@@ -31,7 +32,7 @@
   --gap: clamp(80px, 11vw, 160px);
 }
 
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
     --bg: #161c27;
@@ -48,22 +49,26 @@
   }
 }
 
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #161c27;
-  --ink: #eef2f8;
-  --ink2: #a7b3c5;
-  --main: #f5f8fd;
-  --on-main: #161c27;
-  --hover: #212a39;
-  --line: rgba(238, 242, 248, .14);
-  --focus: #8fb8e8;
-  --lift: 0 24px 56px rgba(0, 0, 0, .32);
-  --on-light: none;
-  --on-dark: block;
+@media screen {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #161c27;
+    --ink: #eef2f8;
+    --ink2: #a7b3c5;
+    --main: #f5f8fd;
+    --on-main: #161c27;
+    --hover: #212a39;
+    --line: rgba(238, 242, 248, .14);
+    --focus: #8fb8e8;
+    --lift: 0 24px 56px rgba(0, 0, 0, .32);
+    --on-light: none;
+    --on-dark: block;
+  }
 }
 
-/* ---------- Basics ---------- */
+/* ---------- Basics ----------
+   Font sizes are in rem, and the widths where the layout changes in em. Both grow for
+   a visitor who set larger text in the browser. */
 * {
   box-sizing: border-box;
   min-width: 0;
@@ -76,7 +81,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font: 500 18px/1.6 Figtree, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font: 500 1.125rem/1.6 Figtree, system-ui, -apple-system, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -88,14 +93,15 @@ h1, h2, p, ul {
 }
 
 h1 {
-  font-size: clamp(38px, 4.2vw, 60px);
+  /* 18vw: very large text still leaves room for the longest word on a small phone. */
+  font-size: clamp(min(2.375rem, 18vw), 4.2vw, 3.75rem);
   font-weight: 800;
   line-height: 1.06;
   letter-spacing: -.025em;
 }
 
 h2 {
-  font-size: clamp(30px, 3.2vw, 44px);
+  font-size: clamp(1.875rem, 3.2vw, 2.75rem);
   font-weight: 800;
   line-height: 1.12;
   letter-spacing: -.02em;
@@ -136,7 +142,7 @@ p a { padding-block: 13px; }
 }
 
 .lede {
-  font-size: clamp(18px, 1.45vw, 20px);
+  font-size: clamp(1.125rem, 1.45vw, 1.25rem);
   line-height: 1.55;
   color: var(--ink2);
 }
@@ -180,11 +186,12 @@ p a { padding-block: 13px; }
 
 .brand {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 12px;
   min-height: 44px;
   margin-right: auto;
-  font-size: 19px;
+  font-size: 1.1875rem;
   font-weight: 800;
   letter-spacing: -.01em;
   text-decoration: none;
@@ -198,16 +205,18 @@ p a { padding-block: 13px; }
 
 .short { display: none; }
 
+/* The links stand below each other when very large text leaves no room. */
 .top nav {
   display: flex;
-  gap: 28px;
+  flex-wrap: wrap;
+  gap: 0 28px;
 }
 
 .top nav a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
   text-decoration-color: transparent;
 }
@@ -266,7 +275,7 @@ p a { padding-block: 13px; }
   align-items: center;
   gap: 18px;
   margin-top: 48px;
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 800;
   line-height: 1.3;
   letter-spacing: -.01em;
@@ -289,7 +298,7 @@ p a { padding-block: 13px; }
 .goal {
   grid-area: goal;
   padding-top: 16px;
-  font-size: 16px;
+  font-size: 1rem;
   color: var(--ink2);
 }
 
@@ -318,7 +327,7 @@ p a { padding-block: 13px; }
 .free ul {
   justify-self: center;
   width: 320px;
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 700;
   line-height: 1.4;
 }
@@ -328,7 +337,7 @@ p a { padding-block: 13px; }
 /* ---------- Footer ---------- */
 .foot {
   margin-top: auto;
-  font-size: 15px;
+  font-size: .9375rem;
   line-height: 1.7;
   color: var(--ink2);
 }
@@ -344,6 +353,9 @@ p a { padding-block: 13px; }
 
 .foot p { max-width: 47em; }
 
+/* The lines are close together here, so a link must not reach into the next one. */
+.foot p a { padding-block: 3px; }
+
 .foot .source { flex: none; }
 
 /* ---------- Privacy and Support: one column to read ---------- */
@@ -357,7 +369,7 @@ p a { padding-block: 13px; }
 
 .page h2 {
   margin-top: 44px;
-  font-size: 24px;
+  font-size: 1.5rem;
   line-height: 1.3;
   letter-spacing: -.01em;
 }
@@ -379,7 +391,7 @@ p a { padding-block: 13px; }
   gap: 20px;
   min-height: 68px;
   padding-block: 16px;
-  font-size: 19px;
+  font-size: 1.1875rem;
   font-weight: 700;
   line-height: 1.35;
   cursor: pointer;
@@ -426,7 +438,7 @@ p a { padding-block: 13px; }
 .lost-copy .main-button { margin-top: 32px; }
 
 /* ---------- A tablet in portrait ---------- */
-@media (max-width: 899px) {
+@media (max-width: 56.1875em) {
   .hero {
     display: block;
     padding: 0;
@@ -448,13 +460,13 @@ p a { padding-block: 13px; }
 }
 
 /* ---------- A phone ---------- */
-@media (max-width: 699px) {
+@media (max-width: 43.6875em) {
   .top .wrap {
     gap: 20px;
     min-height: 64px;
   }
 
-  .top nav { gap: 20px; }
+  .top nav { gap: 0 20px; }
 
   .long { display: none; }
 
@@ -462,7 +474,7 @@ p a { padding-block: 13px; }
 
   .brand {
     gap: 10px;
-    font-size: 18px;
+    font-size: 1.125rem;
   }
 
   .brand img {
@@ -479,7 +491,7 @@ p a { padding-block: 13px; }
   .soon {
     gap: 14px;
     margin-top: 28px;
-    font-size: 19px;
+    font-size: 1.1875rem;
   }
 
   .soon img {
@@ -549,8 +561,13 @@ p a { padding-block: 13px; }
 }
 
 /* The smallest phones have room for the icon only. */
-@media (max-width: 379px) {
+@media (max-width: 23.6875em) {
   .short { display: none; }
+}
+
+/* Only with larger text than usual: the icon keeps its shape next to it. */
+@media (max-width: 19.9375em) {
+  .soon img { flex: none; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -559,4 +576,21 @@ p a { padding-block: 13px; }
   .switch { transition: background-color .15s ease-out; }
 
   .asked svg { transition: transform .2s ease-out; }
+
+  /* An answer opens softly where the browser can do that. Elsewhere it is there at once. */
+  @supports (interpolate-size: allow-keywords) and selector(::details-content) {
+    .asked details { interpolate-size: allow-keywords; }
+
+    .asked details::details-content {
+      block-size: 0;
+      overflow: clip;
+      opacity: 0;
+      transition: block-size .2s ease-out, opacity .2s ease-out, content-visibility .2s allow-discrete;
+    }
+
+    .asked details[open]::details-content {
+      block-size: auto;
+      opacity: 1;
+    }
+  }
 }
