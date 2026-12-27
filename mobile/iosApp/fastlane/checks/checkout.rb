@@ -38,18 +38,12 @@ class Checkout
     git("rev-parse", "FETCH_HEAD") == commit ? [] : ["This is not the same commit as #{branch} on GitHub. Pull or push first."]
   end
 
-  # The version, such as 0.0.1. When it has a tag already, the build comes after it, such as 0.0.1-2.
-  def tag_for(version, build)
-    there, = try("ls-remote", "origin", "refs/tags/#{version}")
-    there.empty? ? version : "#{version}-#{build}"
-  end
-
   # Whether the tag can be made after the upload, when it is too late to stop.
   def tag_problems(tag)
     there, error = try("ls-remote", "origin", "refs/tags/#{tag}")
     return ["git could not ask GitHub for the tag #{tag}: #{error}"] if error
     unless there.empty? && git("tag", "--list", tag).empty?
-      return ["There is a tag #{tag} already, #{there.empty? ? 'only on this Mac' : 'on GitHub'}, but App Store Connect knows no such build. Find out why first."]
+      return ["#{tag} is released already: there is a tag, #{there.empty? ? 'only on this Mac' : 'on GitHub'}. Raise MARKETING_VERSION in Config.xcconfig."]
     end
 
     _, error = try(*push(tag, "--dry-run"))
