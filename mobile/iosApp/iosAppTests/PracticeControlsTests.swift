@@ -48,8 +48,8 @@ struct PracticeControlsTests {
     @Test(arguments: GameEnd.allCases) func theResultInTheSheetNeedsOneLine(end: GameEnd) throws {
         let (title, body) = (try appFont(.extraBold, size: 34), try appFont(.medium, size: 17))
         for challenge in [
-            Challenge(fen: "", goal: .checkmate, mateIn: 119, moveLimit: nil, offersDraw: false),
-            Challenge(fen: "", goal: .draw, mateIn: nil, moveLimit: nil, offersDraw: false),
+            Challenge(fen: "", goal: .checkmate, mateIn: 119, moveLimit: nil),
+            Challenge(fen: "", goal: .draw, mateIn: nil, moveLimit: nil),
             Challenge(puzzle: "", mateIn: 10)
         ] {
             for (achieved, assisted) in [(true, false), (true, true), (false, false)] {

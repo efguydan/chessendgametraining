@@ -72,8 +72,8 @@ struct SettingsViewModelTests {
     @Test func resettingClearsProgress() async throws {
         let puzzle = "7k/8/5KQ1/8/8/8/8/8 w - - 0 1"
         let store = try services.graph.practiceStoreFactory.create(
-            challenge: Challenge(fen: puzzle, goal: .checkmate, mateIn: nil, moveLimit: nil, offersDraw: false),
-            player: nil, recordsResult: true
+            challenge: Challenge(fen: puzzle, goal: .checkmate, mateIn: nil, moveLimit: nil), player: nil,
+            recordsResult: true
         )
         defer { store.dispose() }
         store.onAction(PracticeUiAction.Begin.shared)

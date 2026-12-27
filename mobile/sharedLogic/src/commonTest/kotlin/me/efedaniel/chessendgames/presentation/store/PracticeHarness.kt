@@ -8,7 +8,6 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import me.efedaniel.chessendgames.data.repository.ResultRecorder
-import me.efedaniel.chessendgames.data.repository.Tablebase
 import me.efedaniel.chessendgames.domain.model.Attempt
 import me.efedaniel.chessendgames.domain.model.Challenge
 import me.efedaniel.chessendgames.domain.model.Goal
@@ -54,9 +53,8 @@ internal class PracticeHarness(
     moveLimit: Int? = null,
     player: Side? = null,
     pace: Duration = Duration.ZERO,
-    tablebase: Tablebase = FakeTablebase(),
+    tablebase: FakeTablebase = FakeTablebase(),
     settings: PracticeSettings = PracticeSettings(useTablebase = false),
-    challenge: Challenge = Challenge(fen, goal, mateIn = null, moveLimit = moveLimit),
 ) {
     val settings = FakeSettingsRepository(settings)
     val results = mutableListOf<Attempt>()
@@ -64,7 +62,7 @@ internal class PracticeHarness(
     val notices get() = events.filterIsInstance<PracticeUiEvent.Noticed>().map { it.notice }
 
     val store = PracticeStore(
-        challenge = challenge,
+        challenge = Challenge(fen, goal, mateIn = null, moveLimit = moveLimit),
         player = player,
         settings = this.settings,
         advisor = MoveAdvisor(engine, tablebase),

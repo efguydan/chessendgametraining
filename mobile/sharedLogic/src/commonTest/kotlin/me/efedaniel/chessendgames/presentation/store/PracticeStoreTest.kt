@@ -99,6 +99,40 @@ class PracticeStoreTest {
     }
 
     @Test
+    fun repetitionReachesADrawGoalWhileItCounts() = runTest {
+        val replies = arrayOf(1 to "h8g8", 3 to "g8h8", 5 to "h8g8", 7 to "g8h8")
+        val harness = harness(BLOCKED, *replies, goal = Goal.DRAW)
+        harness.play("a1b1", "b1a1", "a1b1", "b1a1")
+        val outcome = assertNotNull(harness.state.outcome)
+        assertEquals(GameEnd.THREEFOLD_REPETITION, outcome.end)
+        assertTrue(outcome.goalAchieved && !outcome.isAssisted)
+        assertEquals(listOf<Attempt>(Attempt.Solved(halfMoves = 8)), harness.results)
+
+        val settings = PracticeSettings(useTablebase = false, countsRepetition = false)
+        val goesOn = harness(BLOCKED, *replies, goal = Goal.DRAW, settings = settings)
+        goesOn.play("a1b1", "b1a1", "a1b1", "b1a1")
+        assertNull(goesOn.state.end)
+        assertTrue(goesOn.state.canMove)
+    }
+
+    @Test
+    fun aDrawIsPlayedToItsEndWithoutAQuestion() = runTest {
+        val replies = (0..<50).associate { it * 2 + 1 to if (it % 2 == 0) "h8g8" else "g8h8" }
+        val harness = PracticeHarness(
+            this, BLOCKED, ScriptedEngine(replies.toMutableMap(), EngineScore.Centipawns(0)), Goal.DRAW,
+            tablebase = FakeTablebase(TablebaseResult("draw", moves = emptyList())),
+            settings = PracticeSettings(countsRepetition = false),
+        )
+        for (number in 1..50) {
+            assertTrue(harness.state.canMove, "before move $number")
+            harness.play(if (number % 2 == 1) "a1b1" else "b1a1")
+        }
+        assertEquals(GameEnd.FIFTY_MOVES, harness.state.outcome?.end)
+        assertEquals(listOf<Attempt>(Attempt.Solved(halfMoves = 100)), harness.results)
+        assertTrue(harness.events.all { it is PracticeUiEvent.Moved || it is PracticeUiEvent.Finished })
+    }
+
+    @Test
     fun opponentStartsWhenThePlayerHasTheOtherSide() = runTest {
         val harness = harness(MATE_IN_TWO, 0 to "f6f7", player = Side.BLACK)
         harness.act(PracticeUiAction.Begin)
@@ -494,5 +528,10 @@ class PracticeStoreTest {
     @Test
     fun puzzleHasToBeSolvedInItsNumberOfMoves() {
         assertEquals(Challenge("fen", Goal.CHECKMATE, mateIn = 3, moveLimit = 3), Challenge(puzzle = "fen", mateIn = 3))
+    }
+
+    private companion object {
+        /** The pawns block each other, so the kings can walk about until a rule ends the game. */
+        const val BLOCKED = "7k/8/8/4p3/4P3/8/8/K7 w - - 0 1"
     }
 }

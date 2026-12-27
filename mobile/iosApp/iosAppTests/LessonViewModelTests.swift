@@ -245,6 +245,24 @@ struct LessonViewModelTests {
         }
     }
 
+    @Test func holdingADrawByRepetitionSolvesThePosition() async throws {
+        try await practise { model, _ in
+            engine.replies = ["b6b7", "b7b6", "b6b7", "b7b6"]
+            for (index, move) in [("d7", "d8"), ("d8", "d7"), ("d7", "d8"), ("d8", "d7")].enumerated() {
+                #expect(model.state.result == nil)
+                model.send(.board(.drop(from: Square(move.0), to: Square(move.1))))
+                try await eventually("the reply arrives") { model.state.strip.count == 2 * index + 2 }
+            }
+            try await eventually("the result shows") { model.state.result != nil }
+            let result = try #require(model.state.result)
+            #expect(result.title == "Draw" && result.isSuccess)
+            #expect(result.message == "The same position came up three times")
+            #expect(result.lessonStep == .position(LessonPositionId(lesson: "rook-pawn-draw", index: 1)))
+            #expect(model.state.progress == "Reach the corner, solved")
+            #expect(feedback.cues.last == .solved)
+        }
+    }
+
     @Test func theSentenceIsNoHelpAndTheNextPositionFollows() async throws {
         try await practise { model, services in
             model.send(.hint)
