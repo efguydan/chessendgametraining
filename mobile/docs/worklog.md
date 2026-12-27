@@ -2,6 +2,14 @@
 
 One short entry per merged pull request, newest first.
 
+## Larger positions and en passant (December 2026)
+
+- **Landed:** the positions with more than seven pieces are corrected too, by a deep Stockfish search. 71 more are hidden, 6 more ask for the win that is there, and 2 have the en passant square that they need. The app has 3,456 positions. Where a position starts with en passant, the board marks the pawn's last move, and the line below it says "Black has just played b7-b5". This also reaches 15 mate puzzles.
+- **Decisions:** what Stockfish says is a judgement and not a proof, and the file and its check say so. A search like this was tried on 204 known wins first and never took one for a draw. 15 positions stay as they are, because the search could not settle them. Two that can be won are hidden, because the app's own hint can give the win away.
+- **Follow-ups:** check the hints of all larger positions with the app's own engine, and let Hint and Solve search deeper where they need it.
+- **Review (Opus, xhigh):** the list was right, and all 12 positions of a sample would be hidden or changed again. Fixed: the hint that gives a win away, five more unsettled positions that the documents did not name, and a check that took a shallow search for a deep one.
+- **Verified:** shared tests on the JVM and the iOS simulator, app tests on iOS 27.2 and 26.5, the content checks with the engine's lines played through, and hints in every changed position with the real engine. Not verified: VoiceOver by ear, and a real iPhone.
+
 ## Privacy of beta testers (December 2026)
 
 - **Landed:** the privacy policy, in the app and on the website, says what TestFlight shares with the developer, how long it is kept, that it is passed on to nobody, and how to have it deleted. The opening no longer says that nothing is ever collected. Version 0.0.2 has to have this before testers from outside join.
