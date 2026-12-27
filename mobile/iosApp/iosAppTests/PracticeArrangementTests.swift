@@ -16,18 +16,4 @@ struct PracticeArrangementTests {
     func followsTheSpace(size: CGSize, expected: PracticeArrangement) {
         #expect(PracticeArrangement(size) == expected)
     }
-
-    @Test(arguments: [
-        // It goes to the middle of the space.
-        (CGFloat(600), CGRect(x: 0, y: 150, width: 400, height: 400)),
-        (CGFloat(500), CGRect(x: 0, y: 100, width: 400, height: 400)),
-        // The board has to become smaller too.
-        (CGFloat(400), CGRect(x: 50, y: 100, width: 300, height: 300)),
-        // The result covers nearly everything.
-        (CGFloat(150), CGRect(x: 100, y: 100, width: 200, height: 200))
-    ])
-    func theBoardMovesOutFromUnderTheResult(bottom: CGFloat, expected: CGRect) {
-        let board = CGRect(x: 0, y: 200, width: 400, height: 400)
-        #expect(PracticeLayout.uncovered(board, top: 100, bottom: bottom) == expected)
-    }
 }

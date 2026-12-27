@@ -12,12 +12,12 @@ Every curve and duration is in `Motion` (`mobile/iosApp/iosApp/DesignSystem/Toke
 | `capture` | A taken piece disappearing as the other one arrives |
 | `change` | Text, colours and marks that follow the state. The default |
 | `press` | The answer to a finger: pressed buttons, a lifted piece |
-| `progress` | Bars and rings filling up |
+| `progress` | Bars and rings filling up, and a full ring becoming a check |
 | `expand` | A row opening to show its positions |
-| `sheet` | The result rising, and the board making room for it |
+| `sheet` | The result rising in its panel. On a phone the system moves its own sheet |
 | `theme` | One theme fading into another |
 
-`resultDelay` lets the player see the last move before the result covers part of the board. `messageTime` is how long a confirmation stays.
+`resultDelay` lets the player see the last move before the result comes up. `messageTime` is how long a confirmation stays. `buttonRest` is how long a button that has just got another meaning ignores taps.
 
 `move` is shorter than the 450 ms that the shared store leaves between moves, so each move lands before the next one starts. A premove answers 560 ms after the reply, so the reply lands and stays for as long again.
 
@@ -25,15 +25,16 @@ Every curve and duration is in `Motion` (`mobile/iosApp/iosApp/DesignSystem/Toke
 
 - **Animate a value, not an action.** Views use `.animation(token, value:)` on the part of the state they draw. The same change then looks the same whether the player, the opponent or iCloud caused it.
 - **`withAnimation` is for touches.** The board uses it when a piece is let go, and the category screen when a row opens.
-- **Text fades in place** with `.contentTransition(.opacity)`. The space for it does not change, so the board stays where it is.
+- **Text fades in place** with `.contentTransition(.opacity)`. The space for it does not change, so the board stays where it is. A lesson's note has room for the longest one.
 - **Symbols replace each other** when a button changes meaning, such as Solve and Stop.
 - **Things that come and go** have a transition, on a container that is always there.
 - **A new theme** fades the whole window with Core Animation, because SwiftUI's animations stop at the edges of a navigation stack.
-- **Navigation** uses the system's own transitions.
+- **The result leaves the board alone.** On a phone the system's sheet rises below it. Only a small screen, a long text or large text makes the sheet cover the lowest rows.
+- **Navigation** uses the system's own transitions. The next lesson takes the place of the shown one on the same level, where the system has none, so it fades in with `change`.
 
 ## Which piece is which
 
-A piece slides only if SwiftUI knows that it is the same one. A `Board` has no such identity, so `PieceSprites` keeps it. Each `PieceSprite` has an `id` that stays from move to move. For a new position of the same game, in either direction and any number of moves away, it matches pieces in this order:
+A piece slides only if SwiftUI knows that it is the same one. A `Board` has no such identity, so `PieceSprites` keeps it, in practice and for the main line of a lesson. Each `PieceSprite` has an `id` that stays from move to move. For a new position of the same game, in either direction and any number of moves away, it matches pieces in this order:
 
 1. A piece on the same square is the same piece.
 2. Otherwise it went to the nearest square where one like it appeared.
@@ -53,6 +54,6 @@ In the move strip, a move's `id` comes from the shared move tree, so a move keep
 Decorative motion stops, and motion that informs stays:
 
 - Pieces fade out of one square and into the next instead of sliding.
-- The result fades in without rising.
+- The result fades in without rising in its panel. The sheet on a phone moves as every sheet of the system does.
 - Rows open at once.
 - Bars and rings still fill up, because that shows progress. Fades stay too.

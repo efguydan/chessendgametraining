@@ -7,9 +7,11 @@ struct PracticeContentView: View {
     let onAction: (PracticeAction) -> Void
 
     @State private var contentHeight: CGFloat = 0
-    @State private var resultHeight: CGFloat = 0
     @State private var isTouchingBoard = false
     @State private var remembersAnswer = false
+    @State private var isSheetUp = false
+    /// When the player chose what to do after a game.
+    @State private var leftResultAt: ContinuousClock.Instant?
     @Environment(\.palette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -18,13 +20,13 @@ struct PracticeContentView: View {
             let size = proxy.size
             let arrangement = PracticeArrangement(size)
             let sides = arrangement == .wide ? PracticeLayout.Sides(viewport: size) : nil
-            // The controls would stick out behind the result.
-            let givesWay = state.result != nil
-            // On a phone the result comes up over the board, which then takes the place of the goal.
-            let covered = arrangement == .phone && givesWay
-                ? resultHeight + Spacing.small - proxy.safeAreaInsets.bottom : 0
+            // A phone has no place of its own for the result, which comes up in a sheet.
+            let usesSheet = arrangement == .phone
+            // The controls would stick out behind the panel.
+            let givesWay = state.result != nil && !usesSheet
             ScrollView {
-                PracticeLayout(viewport: size, covered: covered) {
+                // In a lesson the status is often a sentence of two lines, which needs some air.
+                PracticeLayout(viewport: size, statusRoom: state.isInLesson ? 52 : 40) {
                     GoalLabel(goal: state.goal, progress: state.progress, player: state.player)
                         .modifier(HiddenByResult(isHidden: givesWay && sides?.isRoomy != true))
                     BoardView(content: state.board, onTouch: { isTouchingBoard = $0 }) { onAction(.board($0)) }
@@ -35,7 +37,9 @@ struct PracticeContentView: View {
                         }
                     MoveStrip(
                         moves: state.strip, currentMove: state.currentMove, premoves: state.premoves,
-                        canStepBack: state.canStepBack, canStepForward: state.canStepForward, onAction: onAction
+                        canStepBack: state.canStepBack, canStepForward: state.canStepForward,
+                        onStep: { onAction(.step($0)) }, onRemove: { onAction(.removeMove($0)) },
+                        onRemovePremove: { onAction(.removePremove($0)) }
                     )
                     .modifier(HiddenByResult(isHidden: givesWay))
                     StatusView(
@@ -43,32 +47,51 @@ struct PracticeContentView: View {
                         alignment: arrangement == .tall ? .leading : .center, remembersAnswer: $remembersAnswer
                     ) { onAction(.requestReply) }
                     .modifier(HiddenByResult(isHidden: givesWay))
-                    PracticeTools(state: state, remembersAnswer: remembersAnswer, onAction: onAction)
-                        .modifier(HiddenByResult(isHidden: givesWay))
+                    PracticeTools(
+                        state: state, remembersAnswer: remembersAnswer, onAction: onAction, onWayOn: leaveResult
+                    )
+                    .allowsHitTesting(leftResultAt == nil && !state.awaitsChoice)
+                    .modifier(HiddenByResult(isHidden: givesWay))
                 }
-                .animation(Motion.sheet, value: covered)
                 .onGeometryChange(for: CGFloat.self, of: \.size.height) { contentHeight = $0 }
             }
             .scrollIndicators(.hidden)
             .scrollDisabled(isTouchingBoard || contentHeight <= size.height + 1)
-            .accessibilityHidden(state.result != nil)
+            .accessibilityHidden(givesWay)
             .overlay(alignment: arrangement == .wide ? .bottomTrailing : .bottom) {
                 ZStack(alignment: .bottom) {
-                    if let result = state.result {
-                        ResultSheet(result: result, hasNext: state.hasNext, onAction: onAction)
-                            .onGeometryChange(for: CGFloat.self, of: \.size.height) { resultHeight = $0 }
+                    if !usesSheet, let result = state.result {
+                        ResultPanel(result: result, hasNext: state.hasNext, onAction: leaveResult)
                             .transition(ResultTransition(reduceMotion: reduceMotion))
                     }
                 }
                 .modifier(ResultPlace(sides: sides, size: size, bottomInset: proxy.safeAreaInsets.bottom))
                 .animation(Motion.sheet, value: state.result)
             }
+            .resultSheet(
+                usesSheet ? state.result : nil, isUp: $isSheetUp, hasNext: state.hasNext,
+                bottomInset: proxy.safeAreaInsets.bottom, onAction: leaveResult, onClose: { onAction(.closeResult) }
+            )
+        }
+        .task(id: leftResultAt) {
+            guard leftResultAt != nil, (try? await Task.sleep(for: Motion.buttonRest)) != nil else { return }
+            leftResultAt = nil
         }
         .background(palette.surround.ignoresSafeArea())
         .barTitle(state.title, subtitle: state.subtitle)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) { PracticeMenu(state: state, onAction: onAction) }
+            ToolbarItem(placement: .topBarTrailing) {
+                PracticeMenu(state: state, isBehindSheet: isSheetUp, onAction: onAction)
+            }
         }
+    }
+
+    /// Does what the player chose after a game. The tools then come out from behind the result, or Hint comes back, so
+    /// for a moment nothing there gets the second half of a double tap.
+    private func leaveResult(_ action: PracticeAction) {
+        guard leftResultAt == nil else { return }
+        leftResultAt = .now
+        onAction(action)
     }
 }
 

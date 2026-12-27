@@ -83,6 +83,18 @@ class RulesTest {
     }
 
     @Test
+    fun readsItsOwnNotation() {
+        val fens = listOf(
+            "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
+            "rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8",
+        )
+        for (board in fens.map(::Board)) {
+            assertEquals(board.legalMoves(), board.legalMoves().map { board.move(assertNotNull(board.san(it))) })
+        }
+        assertNull(Board("6k1/8/8/8/8/8/1K6/R6R w - - 0 1").move("Re1"))
+    }
+
+    @Test
     fun endings() {
         assertEquals(GameEnd.CHECKMATE, play("6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1", "a1a8").end())
         assertEquals(GameEnd.STALEMATE, play("k7/8/1K6/8/8/8/8/2Q5 w - - 0 1", "c1c7").end())

@@ -4,6 +4,8 @@ import SwiftUI
 /// Everything that is needed less often than the buttons on the screen.
 struct PracticeMenu: View {
     let state: PracticeScreenState
+    /// The result shows in a sheet.
+    let isBehindSheet: Bool
     let onAction: (PracticeAction) -> Void
 
     @Environment(\.palette) private var palette
@@ -17,7 +19,10 @@ struct PracticeMenu: View {
                     .disabled(!state.hasNext)
                 Button("Previous position", systemImage: "arrow.left") { onAction(.previousPosition) }
                     .disabled(!state.hasPrevious)
-                Button("Random position", systemImage: "shuffle") { onAction(.randomPosition) }
+                // It would leave a lesson.
+                if !state.isInLesson {
+                    Button("Random position", systemImage: "shuffle") { onAction(.randomPosition) }
+                }
             }
             Section {
                 Toggle(isOn: Binding(get: { state.isManual }, set: { onAction(.setManual($0)) })) {
@@ -29,8 +34,14 @@ struct PracticeMenu: View {
                 Button("Copy position", systemImage: "doc.on.doc") { onAction(.copyPosition) }
                 Button("Copy moves", systemImage: "list.number") { onAction(.copyMoves) }
                     .disabled(state.currentMove == nil)
-                ShareLink(item: picture, preview: SharePreview("\(state.title). \(state.goal)", image: picture)) {
-                    Label("Share board image", systemImage: "square.and.arrow.up")
+                if isBehindSheet {
+                    Button("Share board image", systemImage: "square.and.arrow.up") {
+                        UIApplication.shared.share(picture, title: pictureTitle)
+                    }
+                } else {
+                    ShareLink(item: picture, preview: SharePreview(pictureTitle, image: picture)) {
+                        Label("Share board image", systemImage: "square.and.arrow.up")
+                    }
                 }
                 if let url = state.analysisURL {
                     Button("Analyse on Lichess", systemImage: "magnifyingglass") { openURL(url) }
@@ -40,6 +51,8 @@ struct PracticeMenu: View {
             Label("More options", systemImage: "ellipsis")
         }
     }
+
+    private var pictureTitle: String { "\(state.title). \(state.goal)" }
 
     /// The position without the player's selection or a hint.
     private var picture: BoardPicture {

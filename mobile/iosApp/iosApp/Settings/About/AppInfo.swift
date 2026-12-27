@@ -13,7 +13,7 @@ enum AppInfo {
         appStoreID.isEmpty ? nil : URL(string: "https://apps.apple.com/app/id\(appStoreID)?action=write-review")
     }
 
-    /// Such as "Version 1.0 (1)".
+    /// Such as "Version 0.0.1 (1)".
     static func version(in bundle: Bundle = .main) -> String {
         let version = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
         let build = bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"

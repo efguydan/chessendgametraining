@@ -15,6 +15,8 @@ nonisolated enum TextStyle {
     case screenTitle
     case status
     case body
+    /// Words that stand out in a `body` text.
+    case strongBody
     case rowTitle
     case action
     case move
@@ -37,7 +39,7 @@ nonisolated enum TextStyle {
         case .appTitle, .goal: 22
         case .mainAction, .sectionTitle: 19
         case .number: 18
-        case .cardTitle, .screenTitle, .status, .body: 17
+        case .cardTitle, .screenTitle, .status, .body, .strongBody: 17
         case .rowTitle, .action, .move, .premove: 16
         case .groupTitle, .label, .detail: 15
         case .smallLabel, .note: 14
@@ -47,7 +49,7 @@ nonisolated enum TextStyle {
 
     fileprivate var weight: FigtreeWeight {
         switch self {
-        case .resultTitle, .appTitle, .goal, .mainAction, .sectionTitle: .extraBold
+        case .resultTitle, .appTitle, .goal, .mainAction, .sectionTitle, .strongBody: .extraBold
         case .number, .cardTitle, .screenTitle, .rowTitle, .action, .move, .groupTitle: .bold
         case .status, .premove, .label, .smallLabel, .toolLabel: .semiBold
         case .body, .detail, .note, .caption: .medium
@@ -60,7 +62,7 @@ nonisolated enum TextStyle {
         case .appTitle, .goal: .title2
         case .mainAction, .sectionTitle, .number: .title3
         case .cardTitle, .screenTitle: .headline
-        case .status, .body: .body
+        case .status, .body, .strongBody: .body
         case .rowTitle, .action, .move, .premove: .callout
         case .groupTitle, .label, .detail, .smallLabel, .note: .subheadline
         case .caption, .toolLabel: .footnote
@@ -98,6 +100,11 @@ extension View {
 }
 
 extension TextStyle {
+    /// For a part of a text. A view takes `textStyle(_:)`, which also follows the Bold Text setting.
+    func font(isBold: Bool) -> Font {
+        .custom((isBold ? weight.heavier : weight).fontName, size: size, relativeTo: growsLike)
+    }
+
     /// The same font for UIKit, which draws the navigation bar.
     func uiFont(growingLike style: UIFont.TextStyle, isBold: Bool, upTo maximum: CGFloat) -> UIFont {
         let name = (isBold ? weight.heavier : weight).fontName
@@ -111,9 +118,8 @@ private struct TextStyleModifier: ViewModifier {
     @Environment(\.legibilityWeight) private var legibilityWeight
 
     func body(content: Content) -> some View {
-        let weight = legibilityWeight == .bold ? style.weight.heavier : style.weight
         content
-            .font(.custom(weight.fontName, size: style.size, relativeTo: style.growsLike))
+            .font(style.font(isBold: legibilityWeight == .bold))
             .tracking(style.tracking)
     }
 }

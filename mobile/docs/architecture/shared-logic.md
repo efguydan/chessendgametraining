@@ -3,10 +3,10 @@
 `mobile/sharedLogic`, package `me.efedaniel.chessendgames`, reaches Swift as the framework `EndgameCore`. Everything is `internal` unless an app needs it.
 
 ```txt
-domain/model/         Board, Game, MoveTree, Premove, PositionCatalog, PlayerProgress, Challenge, settings
+domain/model/         Board, Game, MoveTree, Premove, PositionCatalog, LessonCatalog, PlayerProgress, Challenge, settings
 domain/usecase/       MoveAdvisor, and the ChessEngine it asks
 data/repository/      progress, settings and tablebase
-data/local/           PlatformEngine, position file parser, storage and cloud interfaces
+data/local/           PlatformEngine, position and lesson file parsers, storage and cloud interfaces
 persistence/          DataStore files; iCloud in iosMain
 presentation/state/   PracticeUiState, PracticeUiAction, PracticeUiEvent
 presentation/store/   PracticeStore and its factory
@@ -36,6 +36,7 @@ di/                   AppGraph, bindings, dispatchers; createIosAppGraph in iosM
 `PracticeStore` plays one challenge. An app makes one per visit, and calls `dispose()` when leaving.
 
 - **Main thread only.** An action has taken effect in `state` when `onAction` returns, so a dropped piece never jumps back. Searches wait in the background.
+- **The question.** The store asks whether to finish an easy win. It comes with one `Asked` event, after the event of the move before it. Nothing can be played or stepped through until the player answers.
 - **State before events.** When an event arrives, the state already shows its result. Events wait until they are collected, and each goes to one collector.
 - **Activity.** The store is idle, replying, finding a hint or solving. Moving needs it to be idle.
 - **Interrupting.** Going to another move and solving also work while the opponent thinks. Both stop the search. After going to another move, the opponent waits to be asked, except at the start of the game. After a solve that was stopped, the opponent replies without being asked.
@@ -61,6 +62,25 @@ While the opponent is replying, `Premove` queues a move for the player. `premove
 - **Clearing.** Interrupting the opponent, restarting, moving both sides, a failed search, the end of the game and turning the setting off clear the queue.
 - **Easy wins.** The question comes at the same moment as without premoves, and they wait behind it. Playing on continues with them, and finishing the win clears them.
 
+## Lessons
+
+`LessonCatalog` holds the groups, their lessons and the positions of each. Its parser refuses a file with anything unexpected, such as an unknown group, a repeated id, a FEN that cannot be played, or a move that is not legal or not written exactly as `Board.san` writes it. A lesson's main line is already played out: each step has the `PlayedMove`, with the board after it, and a note.
+
+A lesson's position is an `EndgamePosition` with a title and a hint. It is played like one from the catalogue, with the same `PracticeStore`, and ends by the same rules. The hint is only text for the app to show.
+
+`PlayerProgress` counts solved positions and finished lessons, and knows where to carry on. `LessonCatalog.next` decides what to offer after the player has reached the goal:
+
+| Progress after the attempt | Next |
+| --- | --- |
+| Another position of the lesson is not solved | The first such position after this one, then the ones before it |
+| Only this one is not solved, because of help | The same position again |
+| All are solved | The lesson is finished. Next is the first unfinished lesson after it, then the ones before it, or none |
+| All are solved, and were before the attempt | The following position. After the last one, the lesson is finished as above |
+
+The app says whether the lesson was finished before the attempt, because the progress no longer shows it afterwards.
+
+Outside an attempt, `positionAfter` and `positionBefore` give the neighbours of a position within its lesson, and `unfinishedLessonAfter` the lesson that a finished one leads to.
+
 ## Settings
 
 `AppSettings` has three parts: `practice` (tablebase, repetition, search limits, trivial positions, premoves, whether to show moves to mate), `appearance`, and whether progress syncs. Each has its own setter in `SettingsRepository`.
@@ -69,6 +89,6 @@ While the opponent is replying, `Premove` queues a move for the player. `premove
 
 ## Tests
 
-Tests live in `commonTest` and run on the JVM and the iOS simulator. `iosTest` covers the graph and iCloud notifications. The build script tells the tests where upstream's position files are. Time, pace, dispatchers and storage are injected, so no common test waits for a clock or uses the network.
+Tests live in `commonTest` and run on the JVM and the iOS simulator. `iosTest` covers the graph and iCloud notifications. The build script tells the tests where upstream's position files and our lessons are. Time, pace, dispatchers and storage are injected, so no common test waits for a clock or uses the network.
 
 For Swift tests, `createIosAppGraph` has a version that takes a `storageDirectory`. It keeps everything in that folder and stays off iCloud. It still uses the real tablebase unless the settings turn that off.

@@ -3,24 +3,29 @@ import SwiftUI
 
 /// Plays one position after another. Owns the view model and what the device has to do meanwhile.
 struct PracticeScreen: View {
+    /// Goes to another screen.
+    private let open: (Route) -> Void
     @StateObject private var holder: Holder
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.palette) private var palette
 
-    init(services: AppServices, start: PracticeStart) {
+    init(services: AppServices, start: PracticeStart, open: @escaping (Route) -> Void) {
+        self.open = open
         _holder = StateObject(wrappedValue: Holder(services: services, start: start))
     }
 
     var body: some View {
         ZStack {
             if let model = holder.model {
-                PracticeContentView(state: model.state, onAction: model.send)
-                    .task(id: model.session) { await model.observe() }
-                    .onChange(of: scenePhase) { _, phase in
-                        // Until the app is active it is still opening, and the player cannot follow a move.
-                        if phase != .inactive { model.send(.setAway(phase == .background)) }
-                    }
+                PracticeContentView(state: model.state) { action in
+                    if let route = model.route(for: action) { open(route) } else { model.send(action) }
+                }
+                .task(id: model.session) { await model.observe() }
+                .onChange(of: scenePhase) { _, phase in
+                    // Until the app is active it is still opening, and the player cannot follow a move.
+                    if phase != .inactive { model.send(.setAway(phase == .background)) }
+                }
             } else {
                 cannotOpen
             }

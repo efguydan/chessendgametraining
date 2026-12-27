@@ -7,11 +7,14 @@ import dev.zacsweers.metro.createGraphFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import me.efedaniel.chessendgames.data.local.CloudStore
+import me.efedaniel.chessendgames.data.local.LessonCatalogException
 import me.efedaniel.chessendgames.data.local.NoCloudStore
 import me.efedaniel.chessendgames.data.local.PlatformEngine
 import me.efedaniel.chessendgames.data.local.PositionCatalogException
+import me.efedaniel.chessendgames.data.local.parseLessonCatalog
 import me.efedaniel.chessendgames.data.local.parsePositionCatalog
 import me.efedaniel.chessendgames.data.repository.AppUserAgent
+import me.efedaniel.chessendgames.domain.model.LessonCatalog
 import me.efedaniel.chessendgames.domain.model.PositionCatalog
 import me.efedaniel.chessendgames.persistence.PreferencesFiles
 import me.efedaniel.chessendgames.persistence.UbiquitousCloudStore
@@ -34,6 +37,7 @@ internal interface IosAppGraph : AppGraph {
         fun create(
             @Provides engine: PlatformEngine,
             @Provides catalog: PositionCatalog,
+            @Provides lessons: LessonCatalog,
             @Provides files: PreferencesFiles,
             @Provides cloud: CloudStore,
             @Provides userAgent: AppUserAgent,
@@ -47,16 +51,19 @@ internal interface IosAppGraph : AppGraph {
  *
  * @param endgamesJson The contents of `endgamedatabase.json`.
  * @param matePuzzlesJson The contents of `checkmate.json`.
+ * @param lessonsJson The contents of `lessons.json`.
  * @param userAgent How the app names itself to Lichess, such as `ChessEndgamesTraining/1.0`.
  */
-@Throws(PositionCatalogException::class)
+@Throws(PositionCatalogException::class, LessonCatalogException::class)
 public fun createIosAppGraph(
     engine: PlatformEngine,
     endgamesJson: String,
     matePuzzlesJson: String,
+    lessonsJson: String,
     userAgent: String,
 ): AppGraph = createGraph(
-    engine, endgamesJson, matePuzzlesJson, userAgent, ::applicationSupport, UbiquitousCloudStore(key = "progress"),
+    engine, endgamesJson, matePuzzlesJson, lessonsJson, userAgent, ::applicationSupport,
+    UbiquitousCloudStore(key = "progress"),
 )
 
 /**
@@ -65,27 +72,30 @@ public fun createIosAppGraph(
  *
  * @param storageDirectory The path of a folder that no other graph uses. An empty one gives a clean start.
  */
-@Throws(PositionCatalogException::class)
+@Throws(PositionCatalogException::class, LessonCatalogException::class)
 public fun createIosAppGraph(
     engine: PlatformEngine,
     endgamesJson: String,
     matePuzzlesJson: String,
+    lessonsJson: String,
     userAgent: String,
     storageDirectory: String,
 ): AppGraph = createGraph(
-    engine, endgamesJson, matePuzzlesJson, userAgent, { storageDirectory.toPath() }, NoCloudStore,
+    engine, endgamesJson, matePuzzlesJson, lessonsJson, userAgent, { storageDirectory.toPath() }, NoCloudStore,
 )
 
 internal fun createGraph(
     engine: PlatformEngine,
     endgamesJson: String,
     matePuzzlesJson: String,
+    lessonsJson: String,
     userAgent: String,
     directory: () -> Path,
     cloud: CloudStore,
 ): IosAppGraph = createGraphFactory<IosAppGraph.Factory>().create(
     engine,
     parsePositionCatalog(endgamesJson, matePuzzlesJson),
+    parseLessonCatalog(lessonsJson),
     PreferencesFiles(FileSystem.SYSTEM, CoroutineScope(SupervisorJob() + PlatformDispatchers.io), directory),
     cloud,
     AppUserAgent(userAgent),

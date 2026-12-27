@@ -6,7 +6,7 @@ struct PracticeScreenState: Equatable {
     var title: String
     var subtitle: String
     var goal: String
-    /// The player's result so far, and the moves to mate if they want to see them.
+    /// What a lesson calls the position, the moves to mate if the player wants to see them, and their result so far.
     var progress: String
     var player: Side
 
@@ -21,17 +21,25 @@ struct PracticeScreenState: Equatable {
 
     var status: PracticeStatus
     var activity: PracticeActivity
-    var isAskingToFinish: Bool
+    /// Whether to finish an easy win, in the place of the status and the tools. The game waits for the answer.
+    var isAskingToFinish = false
     var isManual: Bool
     /// Also while the opponent thinks, which it interrupts.
     var canSolve: Bool
     var canRequestHint: Bool
+    var hintTitle = PracticePresentation.hintTitle
     var canRestart: Bool
 
     var hasPrevious: Bool
     var hasNext: Bool
+    var isInLesson = false
     var analysisURL: URL?
     var result: PracticeResult?
+    /// Where the main button leads while the shown position is over and the player has closed the result.
+    var wayOn: WayOn?
+    /// The game has just ended, and the result shows or is about to. The tools wait for it: the system shows one thing
+    /// at a time, so the question before a restart and the sheet would push each other out.
+    var awaitsChoice = false
 
     /// Restarting would throw away moves, so ask first.
     var losesMovesOnRestart: Bool { !strip.isEmpty }
@@ -76,14 +84,15 @@ struct PracticeStatus: Equatable {
     var spokenTitle: String?
     var detail: String?
     var spokenDetail: String?
-    /// The title says something about the position too, and not only whose turn it is.
+    /// The title asks something or says something about the position, and not only whose turn it is.
     var isTitleNews = false
     /// The opponent waits to be asked for a move.
     var offersReply = false
 
     /// What VoiceOver says when it changes.
     var announcement: String? {
-        detail.map { (isTitleNews ? title + ". " : "") + (spokenDetail ?? $0) }
+        let news = [isTitleNews ? title : nil, spokenDetail ?? detail].compactMap(\.self)
+        return news.isEmpty ? nil : news.joined(separator: ". ")
     }
 }
 
@@ -96,16 +105,70 @@ struct PracticeResult: Equatable {
 
     var title: String
     var message: String
+    /// What the sheet on a phone says in place of `message` and the comparison. `nil` when `message` will do.
+    var brief: String?
     var comparison: Comparison?
     /// Leads to the next position rather than to another try.
     var isSuccess: Bool
+    /// Where a lesson goes on after a success. `nil` outside lessons.
+    var lessonStep: LessonStepAfterResult?
+}
+
+/// What the main button offers after a game.
+enum WayOn: Equatable {
+    case nextPosition
+    case randomPosition
+    case tryAgain
+    case lessonPosition(LessonPositionId)
+    /// A lesson by its id.
+    case nextLesson(String)
+    case allLessons
+
+    var action: PracticeAction {
+        switch self {
+        case .nextPosition: .nextPosition
+        case .randomPosition: .randomPosition
+        case .tryAgain: .tryAgain
+        case .lessonPosition(let id): .openLessonPosition(id)
+        case .nextLesson(let id): .openLesson(id)
+        case .allLessons: .openLessons
+        }
+    }
+}
+
+extension PracticeResult {
+    /// Leads on after a success, and otherwise to another try.
+    func wayOn(hasNext: Bool) -> WayOn {
+        guard isSuccess else { return .tryAgain }
+        return switch lessonStep {
+        case nil: hasNext ? .nextPosition : .randomPosition
+        case .position(let id): .lessonPosition(id)
+        case .samePosition: .tryAgain
+        case .nextLesson(let lesson): .nextLesson(lesson.id)
+        case .allFinished: .allLessons
+        }
+    }
+}
+
+enum LessonStepAfterResult: Equatable {
+    case position(LessonPositionId)
+    /// Only this position is left, because it was solved with help.
+    case samePosition
+    case nextLesson(NextLesson)
+    /// Every lesson is finished.
+    case allFinished
+}
+
+/// The lesson that follows a finished one.
+struct NextLesson: Equatable {
+    let id: String
+    let name: String
+    let board: BoardContent
 }
 
 enum PracticeAction {
     case board(BoardAction)
-    case stepBack
-    case stepForward
-    case goToMove(Int32)
+    case step(MoveStep)
     case removeMove(Int32)
 
     case hint
@@ -129,6 +192,13 @@ enum PracticeAction {
     case nextPosition
     case randomPosition
 
+    /// Leaves the board as it is.
+    case closeResult
+    /// Goes back to the start, to step through the game.
     case reviewMoves
     case tryAgain
+    /// Goes to another position of the lesson.
+    case openLessonPosition(LessonPositionId)
+    case openLesson(String)
+    case openLessons
 }

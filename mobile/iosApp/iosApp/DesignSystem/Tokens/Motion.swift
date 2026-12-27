@@ -22,4 +22,7 @@ nonisolated enum Motion {
     static let resultDelay: Duration = .milliseconds(700)
     /// How long a confirmation such as "Position copied" stays.
     static let messageTime: Duration = .seconds(2)
+    /// How long a button that has just got another meaning ignores taps, so it does not get the second half of a double
+    /// tap.
+    static let buttonRest: Duration = .milliseconds(600)
 }

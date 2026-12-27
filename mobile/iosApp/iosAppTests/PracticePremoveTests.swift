@@ -93,9 +93,11 @@ struct PracticePremoveTests {
         try await premoving { model in
             play("f4", "f5", in: model)
             engine.searches.last?.completion.found(move: "f8g8", centipawns: 0)
-            try await eventually("the reason shows") { model.state.status.detail != nil }
+            // The news about the reply comes first.
+            try await eventually("the reason shows") {
+                model.state.status.detail == "Premove cleared, f5 is not possible"
+            }
             #expect(model.state.status.title == "The win has slipped away")
-            #expect(model.state.status.detail == "Premove cleared, f5 is not possible")
             #expect(feedback.announcements.last
                 == "The win has slipped away. Premove cleared, pawn to f5 is not possible")
         }
@@ -105,9 +107,11 @@ struct PracticePremoveTests {
         try await premoving { model in
             play("f4", "f5", in: model)
             engine.searches.last?.completion.found(move: "f8g8", mateIn: -9)
-            try await eventually("the reason shows") { model.state.status.detail != nil }
+            // The news about the reply comes first.
+            try await eventually("the reason shows") {
+                model.state.status.detail == "Premove cleared, f5 is not possible"
+            }
             #expect(model.state.status.title == "You are in check. Your move")
-            #expect(model.state.status.detail == "Premove cleared, f5 is not possible")
         }
     }
 
@@ -129,7 +133,7 @@ struct PracticePremoveTests {
     @Test func premovesTakeThePlaceOfWhatWasPlayedBefore() async throws {
         try await premoving { model in
             try await reply("f8g8", in: model)
-            model.send(.stepBack)
+            model.send(.step(.back))
             #expect(model.state.strip.count == 2)
             model.send(.requestReply)
             play("g3", "f3", in: model)
@@ -278,7 +282,7 @@ struct PracticePremoveTests {
     }
 
     @Test func steppingBackAndSolvingInterruptTheOpponent() async throws {
-        for (action, activity) in [(PracticeAction.stepBack, PracticeActivity.idle), (.solve, .solving)] {
+        for (action, activity) in [(PracticeAction.step(.back), PracticeActivity.idle), (.solve, .solving)] {
             engine.reset()
             try await premoving { model in
                 play("g3", "f3", in: model)

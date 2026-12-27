@@ -2,6 +2,15 @@
 
 One short entry per merged pull request, newest first.
 
+## Lessons (December 2026)
+
+- **Landed:** 26 lessons on classic endgames with 103 positions, from the square of the pawn to the mate with bishop and knight. Each has a main line to step through, an explanation, the typical mistake, and positions to practise with a hint in words. Progress is kept and synced with the other results. On a phone held upright the result is now the system's sheet, and the board no longer moves. The version is 0.0.1.
+- **Decisions:** [the plan](plans/lessons.md) has them. Content and checker are in `mobile/content`: a script compares every goal, every main line, every hint and most sentences with the tablebase.
+- **Deviations:** the easy-win question is now read out by VoiceOver, and "A new best" no longer appears for the first win in a position.
+- **Follow-ups:** turning the phone while reading a lesson goes back to the top of the page. The sounds, haptics and VoiceOver on a real iPhone.
+- **Review (Opus, xhigh, in three parts):** the shared code had no findings. In the texts, six passages were wrong or misleading, and reading every hint against the tablebase found 20 more hints that could lead to a wrong move. All are rewritten, and the checker now covers hints. In the app, fixed: in nearly square iPad windows the board hid the move strip, a double tap on Hint or "Next lesson" skipped a step, a win with help in a finished lesson did not say so, and Restart tapped just as a game ended could swallow the result.
+- **Verified:** shared tests on the JVM and the iOS simulator, and app tests on iOS 27.2. An earlier version also passed them on 26.5 and 18.6. Every lesson position and main line against the live tablebase. The whole path through a lesson with real touches in the simulator, on phones from the SE to the 17 Pro and on iPads. Not verified: VoiceOver by ear, iOS 17, and real iPad windows.
+
 ## Website (December 2026)
 
 - **Landed:** the public website (`mobile/website`): what the app does, the privacy policy, support and a 404 page, in plain HTML and CSS for Cloudflare Workers. A test for it, and a CI job that runs the test. [ADR 0004](adrs/0004-website-on-cloudflare-workers.md) has the reasons for the hosting, and [Website](architecture/website.md) the settings for Cloudflare.

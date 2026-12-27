@@ -23,7 +23,7 @@ struct EndgamesApp: App {
     var body: some Scene {
         WindowGroup {
             if let services {
-                RootView(services: services, path: options.path(in: services.graph.positionCatalog))
+                RootView(services: services, path: options.path(in: services.graph))
             }
         }
     }
