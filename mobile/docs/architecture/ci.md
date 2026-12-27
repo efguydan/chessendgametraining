@@ -24,11 +24,15 @@ Actions are pinned to commits.
 
 ## Xcode
 
-CI uses the Xcode that [releases](release.md) are built with, which is 27.3. It is on the image `xcode-27`, which runs macOS 27. That image has no simulator with iOS 27.3 yet, so the tests run on 27.2.
+[Releases](release.md) are built with Xcode 27, but CI still uses 26.6, on the image `macos-26`. The code therefore has to build with both. Before an upload, `fastlane dry_run` builds it with the iOS 27 SDK.
 
-[Kotlin's compatibility guide](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html) says which Xcode a version of Kotlin is tested with. For 2.5.0 that is 27.0. Look there before raising either of them. SKIE and Metro are plugins of the compiler, so a new Kotlin also needs versions of them that support it.
+GitHub's image for Xcode 27, `xcode-27`, is not ready for us. In its version 20261216.0451, about 4 of 10 test jobs with a simulator [hang or lose their machine](https://github.com/actions/runner-images/issues/15374). A fix is merged, but not in an image yet. Its Xcode 27.3 is the release candidate, which [may be removed](https://github.com/actions/runner-images/pull/15551).
 
-On the image from 16 December 2026, a simulator can keep the Mac so busy that tests hang: [actions/runner-images#15553](https://github.com/actions/runner-images/issues/15553). GitHub has merged a fix, which comes with the next image. If the checks time out until then, start them again. The way back is `runs-on: macos-26` with `/Applications/Xcode_26.6.app`.
+**When to move:** once there is a newer image than 20261216.0451 and it still has Xcode 27.3. Its [list of software](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md) tells. Then set `runs-on: xcode-27`, and `DEVELOPER_DIR` to the path in that list. The step that picks a simulator works on both images. After that, nothing has to build with Xcode 26 any more, and the `#else` in `FloatingSurface.swift` can go.
+
+[Kotlin's compatibility guide](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html) says up to which Xcode a version of Kotlin is tested. For 2.5.0 that is 27.0. Look there before raising either of them. SKIE and Metro are plugins of the compiler, so a new Kotlin also needs versions of them that support it.
+
+With Xcode 27, the shared tests print hundreds of warnings that a file in `klib/cache` could not be opened. They are about debug information for Kotlin's own libraries, and do no harm.
 
 ## When GitHub has no Mac
 

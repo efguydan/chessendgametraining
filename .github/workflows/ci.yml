@@ -36,9 +36,9 @@ defaults:
     shell: bash
 
 env:
-  # The Xcode that releases are built with. Check Kotlin's compatibility guide
-  # before raising it.
-  DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+  # Releases are built with Xcode 27. GitHub's image for it makes tests hang, so
+  # this stays on 26 for now. When to move: mobile/docs/architecture/ci.md
+  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
 
 jobs:
   changes:
@@ -170,9 +170,8 @@ jobs:
     # waited 15 minutes: https://github.com/actions/runner-images/issues/15291
     # What to undo when that is over: mobile/docs/architecture/ci.md
     #
-    # Not macos-latest, which moves to a new image, with other Xcode versions, by
-    # itself. GitHub names this image after Xcode. It runs macOS 27.
-    runs-on: xcode-27
+    # Pinned: macos-latest moves to a new image, with other Xcode versions, by itself.
+    runs-on: macos-26
     # More than the limits of the steps below together, with time for the setup.
     timeout-minutes: 55
     steps:

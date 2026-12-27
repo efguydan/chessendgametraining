@@ -17,9 +17,9 @@ bundle exec fastlane store_pictures  # send the screenshots. Submits nothing
 
 `SDKROOT` is needed where the command line tools are newer than Xcode. The gems then do not compile without it. Ruby's version is in `.ruby-version`, and the one that comes with macOS is too old.
 
-Releases are built with Xcode 27, because from April 2027 Apple takes no builds from an older one. The lanes look for it in `/Applications`, and `xcode-select` may point to another Xcode. If it is elsewhere, name it: `DEVELOPER_DIR=…/Xcode.app/Contents/Developer bundle exec fastlane dry_run`.
+Releases are built with Xcode 27, because from April 2027 Apple takes no builds from an older one. The lanes take the selected one if it is 27, and otherwise the newest 27 in `/Applications`. They never take a beta. If it is elsewhere, name it: `DEVELOPER_DIR=…/Xcode.app/Contents/Developer bundle exec fastlane dry_run`.
 
-After every change of Xcode, Kotlin or fastlane, run `dry_run`. After a change of fastlane, run `account` too.
+Run `dry_run` before every upload, and after every change of Xcode, Kotlin or fastlane. Until [CI has Xcode 27](ci.md#xcode), nothing else builds the app with the iOS 27 SDK. After a change of fastlane, run `account` too.
 
 **Do not share the output of `beta`, or the files in `~/Library/Logs/gym`.** They have the team id and the ids of the key in them.
 
@@ -76,8 +76,8 @@ The screenshots come in three sets of six, as PNG or JPEG without an alpha chann
 
 | Set | Size upright, in pixels | Simulator |
 | --- | --- | --- |
-| `iphone-large` | 1320 x 2868 | iPhone 17 Pro Max |
-| `iphone-medium` | 1206 x 2622 | iPhone 17 Pro |
+| `iphone-large` | 1320 x 2868 | iPhone 18 Pro Max |
+| `iphone-medium` | 1206 x 2622 | iPhone 18 Pro |
 | `ipad` | 2064 x 2752 | iPad Pro 13-inch (M5) |
 
 - Names are like `iphone-large-02-lessons.png`. fastlane tells the devices apart by the size of a picture, and shows them in the order of their names.

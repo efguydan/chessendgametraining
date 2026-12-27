@@ -68,7 +68,7 @@ Six for each device, all in dark: practise, lessons, play it out to the end, hin
 4. takes the picture with `simctl io <device> screenshot --mask=ignored`,
 5. puts it into its layout, and saves it in the exact size without an alpha channel.
 
-For the iPhone Duo, step 4 needs to know which display to take. Only Device Hub, which comes with Xcode 27, can open and close that simulator.
+For the iPhone Duo, step 4 needs to know which display to take. Device Hub, which comes with Xcode 27, opens and closes that simulator. Xcode 27.3 also has `XCUIHinge` for UI tests, but a simulator with iOS 27.2 does not support it.
 
 The arguments open a screen, but play no moves. `-fen` gives a position from the middle of a game. The script waits for two things: the drawings in the lessons, and an argument that shows premoves.
 
