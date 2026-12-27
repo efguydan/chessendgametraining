@@ -36,9 +36,9 @@ defaults:
     shell: bash
 
 env:
-  # The newest Xcode that Kotlin 2.4.21 is tested with. It has the iOS 26 SDK.
-  # Check Kotlin's compatibility guide before raising it.
-  DEVELOPER_DIR: /Applications/Xcode_26.4.app/Contents/Developer
+  # The Xcode that releases are built with. Check Kotlin's compatibility guide
+  # before raising it.
+  DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
 
 jobs:
   changes:
@@ -170,8 +170,9 @@ jobs:
     # waited 15 minutes: https://github.com/actions/runner-images/issues/15291
     # What to undo when that is over: mobile/docs/architecture/ci.md
     #
-    # Pinned: macos-latest moves to a new image, with other Xcode versions, by itself.
-    runs-on: macos-26
+    # Not macos-latest, which moves to a new image, with other Xcode versions, by
+    # itself. GitHub names this image after Xcode. It runs macOS 27.
+    runs-on: xcode-27
     # More than the limits of the steps below together, with time for the setup.
     timeout-minutes: 55
     steps:
@@ -206,14 +207,17 @@ jobs:
       # after another one failed, so that one failure does not hide the next.
       - name: Pick an iPhone simulator
         id: simulator
-        # One with the same iOS version as the SDK. The image has several.
+        # One with the newest iOS on the image, which can be older than the SDK. The
+        # iPhone Duo has runtimes of its own, whose names end differently.
         run: |
           xcodebuild -version
-          sdk="$(xcrun --sdk iphonesimulator --show-sdk-version)"
-          id="$(xcrun simctl list devices available --json | jq -er \
-            --arg runtime "com.apple.CoreSimulator.SimRuntime.iOS-${sdk//./-}" \
-            '[.devices[$runtime][]? | select(.name | startswith("iPhone"))][0].udid')"
-          echo "id=$id" >> "$GITHUB_OUTPUT"
+          simulator="$(xcrun simctl list devices available --json | jq -er '
+            [.devices | to_entries[]
+              | (.key | capture("SimRuntime\\.iOS-(?<major>[0-9]+)-(?<minor>[0-9]+)$")) as $ios
+              | {ios: [$ios.major, $ios.minor] | map(tonumber)} + (.value[] | select(.name | startswith("iPhone")))]
+            | max_by(.ios) // error("no iPhone simulator") | "\(.udid) \(.name), iOS \(.ios | join("."))"')"
+          echo "$simulator"
+          echo "id=${simulator%% *}" >> "$GITHUB_OUTPUT"
 
       # The quickest check comes first. Each has a time limit of its own: a step that
       # hangs counts as failed, so its reports are uploaded and the next check runs.
