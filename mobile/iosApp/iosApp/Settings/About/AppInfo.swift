@@ -4,6 +4,8 @@ enum AppInfo {
     static let name = "Chess Endgames Training"
     static let source = URL(string: "https://github.com/efguydan/chessendgametraining")!
     static let issues = source.appending(path: "issues")
+    /// The app that this one is based on.
+    static let original = URL(string: "https://github.com/supertorpe/chessendgametraining")!
     /// The number App Store Connect gives the app, such as "1234567890". Empty until there is one, and then the app
     /// does not ask for a rating.
     static let appStoreID = ""

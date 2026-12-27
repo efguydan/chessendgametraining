@@ -46,6 +46,25 @@ struct BundledTextTests {
         for credit in Credit.all where credit.licence != nil { #expect(credit.text != nil) }
     }
 
+    @Test func theEndgamePositionsAreCredited() throws {
+        let credit = try #require(Credit.all.first { $0.name == "Endgame positions" })
+        let text = try #require(credit.text)
+        var words = "", links: [String] = []
+        for block in text() {
+            switch block {
+            case .text(let paragraph): words += paragraph
+            case .link(_, let url): links.append(url.absoluteString)
+            case .heading, .file: break
+            }
+        }
+        for name in ["M. Croitor", "D. Kofránek", "no licence text"] { #expect(words.contains(name)) }
+        #expect(links == [
+            "https://github.com/mcroitor/endgame.md",
+            "https://github.com/supertorpe/chessendgametraining/issues/102",
+            "https://github.com/efguydan/chessendgametraining/issues"
+        ])
+    }
+
     /// The Apache License asks for this notice, because Kotlin/Native has code from Apache Harmony.
     @Test func theHarmonyNoticeIsShown() throws {
         let harmony = try #require(KotlinPart.all.first { $0.name == "Apache Harmony" })
