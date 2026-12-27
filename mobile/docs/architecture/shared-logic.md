@@ -36,6 +36,7 @@ di/                   AppGraph, bindings, dispatchers; createIosAppGraph in iosM
 `PracticeStore` plays one challenge. An app makes one per visit, and calls `dispose()` when leaving.
 
 - **Main thread only.** An action has taken effect in `state` when `onAction` returns, so a dropped piece never jumps back. Searches wait in the background.
+- **Questions.** The store asks two: whether to finish an easy win, and in lessons whether to accept a draw. Each comes with one `Asked` event, after the event of the move before it. Nothing else can be done until the player answers.
 - **State before events.** When an event arrives, the state already shows its result. Events wait until they are collected, and each goes to one collector.
 - **Activity.** The store is idle, replying, finding a hint or solving. Moving needs it to be idle.
 - **Interrupting.** Going to another move and solving also work while the opponent thinks. Both stop the search. After going to another move, the opponent waits to be asked, except at the start of the game. After a solve that was stopped, the opponent replies without being asked.
@@ -66,7 +67,8 @@ While the opponent is replying, `Premove` queues a move for the player. `premove
 Against the best play a draw can take 50 to 85 moves, long after the player has understood it. In lessons the opponent therefore offers a draw. `Challenge.offersDraw` says so, and only a `Challenge` made from a `LessonPosition` with a draw as its goal sets it.
 
 - **When.** Right after a reply, once the player has made 15 moves in the current line and the tablebase says that the position after the reply is a draw. The engine's opinion is not enough, so there is no offer offline or with the tablebase switched off. The game then goes on to its real end.
-- **The question.** `drawOffer` is set until the player answers. Until then nothing else can be done, and premoves wait, as with the question about an easy win. That question goes first if both are due. Moving both sides withdraws the offer.
+- **The question.** `drawOffer` is set until the player answers. Premoves wait behind it, as behind the question about an easy win, which goes first if both are due. Moving both sides withdraws the offer.
+- **Resting.** For 600 ms after the offer has come, `canAccept` is false and accepting does nothing, because its button takes the place of Hint and of the button that clears the premoves. Declining works at once.
 - **Accepting** ends the game with `GameEnd.AGREEMENT`, which is recorded like any other draw. The end belongs to that place in the move tree, so it is still there after stepping back and forward again, and the PGN ends with `1/2-1/2`. Coming to that place again by playing, and not by stepping, takes the end back, and the offer comes again.
 - **Declining.** The next offer comes after 15 more moves by the player, whatever line they are in. Moves by the solver do not count.
 
