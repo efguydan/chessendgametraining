@@ -38,7 +38,7 @@ Before the App Store:
 8. **App Information** > License Agreement > Edit: the text of `licence_agreement.txt` with name and contact, for all countries.
 9. **App Information** > Age Ratings: look at the result after `store_texts`. We expect 4+.
 10. **Pricing and Availability:** free, in every country except China mainland and Vietnam.
-11. The contact for App Review: name, telephone number and email address.
+11. The contact for App Review: name, telephone number and email address, in the files that [Release](../architecture/release.md#the-store-page) names, or typed into App Store Connect.
 
 ## Screenshots
 
@@ -69,7 +69,7 @@ Made by the owner on 27 December 2026. [ADR 0005](../adrs/0005-releases-with-fas
 
 ## Problems to expect
 
-- **The GPL.** Apple's [minimum terms](https://www.apple.com/legal/internet-services/itunes/dev/minterms/) for a licence of our own limit the copy from the App Store to Apple devices. The GPL allows no such limit, and no wording resolves that fully. The [app's plan](ios-app.md#open-questions) says who has agreed and who was not asked.
+- **The GPL.** Apple's [minimum terms](https://www.apple.com/legal/internet-services/itunes/dev/minterms/) for a licence of our own limit the copy from the App Store to Apple devices. The GPL allows no such limit, and no wording resolves that fully. They also want the licence to be called non-transferable. Our text leaves that out on purpose, because it would contradict the GPL further. The [app's plan](ios-app.md#open-questions) says who has agreed and who was not asked.
 - **The name.** Apple's guideline 4.1 forbids another developer's product name without approval. The note for the reviewer explains it.
 - **iCloud.** The key-value store has no setting for a test environment, unlike CloudKit. Expect builds from Xcode, TestFlight and the App Store to share one player's results.
 - **Xcode.** Stay on 26 for now. Kotlin is not tested with 27 yet, and from April 2027 apps built with the iOS 27.1 SDK need [screenshots for one more iPhone](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications).

@@ -7,8 +7,8 @@ How the iOS app gets to TestFlight and to its page in the App Store, with fastla
 ```bash
 cd mobile/iosApp
 SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" bundle install   # once
-bundle exec fastlane check           # what is still missing. Talks to nobody
-bundle exec fastlane dry_run         # an unsigned release build. Talks to nobody
+bundle exec fastlane check           # what is still missing. Does not talk to Apple
+bundle exec fastlane dry_run         # an unsigned release build. Does not talk to Apple
 bundle exec fastlane account         # do the key, the team and the app belong together? Only reads
 bundle exec fastlane beta            # build, sign, upload to TestFlight, tag
 bundle exec fastlane store_texts     # send the texts. Submits nothing
@@ -19,21 +19,36 @@ bundle exec fastlane store_pictures  # send the screenshots. Submits nothing
 
 After every change of Xcode, Kotlin or fastlane, run `dry_run`. After a change of fastlane, run `account` too.
 
+**Do not share the output of `beta`, or the files in `~/Library/Logs/gym`.** They have the team id and the ids of the key in them.
+
 ## The right team, every time
 
 - The team and the key are in `~/.config/chess-endgames/release.conf`, outside the repository. Without that file no lane signs or uploads. `check` says what goes in.
 - With a key, Xcode does not use the accounts that are signed in on the Mac.
 - Before building, `beta` asks Apple whether this key's account has our app id, and whether the id belongs to the team in the settings. Another team's key fails here.
-- After building, it reads the signature: the team, a certificate for the App Store, the app id, and iCloud. Only then does it upload.
-- It refuses to run when variables from another project are set that fastlane would follow, and when a private id is found in a file of the repository. Xcode writes the team into the project when somebody chooses it there.
+- Xcode signs twice. The archive gets a development certificate from the Mac's keychain, and the export then gets the one for the App Store, which Apple keeps unless the keychain has one. Xcode takes only certificates of the team it is given, so it should use the work team's for neither.
+- The lane does not rely on that. After building, it reads the signature of what would be uploaded: the team, a certificate for the App Store, the app id, and iCloud. Only then does it upload.
+- No lane runs when a variable is set that would change what fastlane or Xcode does, such as one of another project. `XCODE_XCCONFIG_FILE` is among them, because it wins over the team we pass. The lanes that talk to Apple also stop when a private id is found in a file of the repository. Xcode writes the team into the project when somebody chooses it there.
 
 ## Versions
 
 - `MARKETING_VERSION` in `Config.xcconfig` is the version players see. It is raised by hand, in a pull request.
 - The build number is the newest upload in App Store Connect plus one, across all versions: 0.0.1 (7) is followed by 1.0.0 (8). In the repository it stays 1, for development builds.
-- After a failed upload, run the command again. Failed uploads count too, so no number comes twice.
+- Uploads that fail in Apple's checks count too, so no number comes twice.
 - Once a version is in the App Store, every upload needs a higher one. `beta` refuses anything else.
-- The commit has to be on GitHub, in `develop` or `master`, before a build starts. After the upload the lane tags it, such as `ios-0.0.1-3`, and pushes the tag. This is the source that the GPL asks for.
+
+## The tag
+
+Every upload gets a public tag on its commit, such as `ios-0.0.1-3`. This is the source that the GPL asks for.
+
+- **Before the build,** the commit has to be on GitHub, in `develop` or `master`. The tag must not exist yet, and `git push --dry-run` has to work for it.
+- **Right before the upload,** the lane checks again that nothing in the checkout has changed since the start.
+- **After the upload,** the lane makes the tag on GitHub. `git fetch --tags` brings it to the Mac.
+
+When something fails at the end, the lane says what to do:
+
+- **The build is uploaded, but the tag is missing.** Do not run `beta` again. That would upload another build and leave this one without a tag. Run the command that the lane shows: `git push origin <commit>:refs/tags/ios-0.0.1-3`.
+- **The upload failed.** Apple may have the build all the same. Wait a few minutes, and look under TestFlight in App Store Connect. If the build is there, tag it with that command. If it is not, run `beta` again.
 
 ## The build
 
@@ -48,12 +63,12 @@ After every change of Xcode, Kotlin or fastlane, run `dry_run`. After a change o
 | --- | --- |
 | `metadata/en-GB/*.txt` | Name, subtitle, description, keywords and addresses, in UK English |
 | `metadata/*.txt` | Categories and copyright |
-| `metadata/review_information/notes.txt` | What App Review should know |
+| `metadata/review_information/notes.txt` | What App Review should know. The contact goes beside it, in `first_name.txt`, `last_name.txt`, `phone_number.txt` and `email_address.txt`, which git ignores |
 | `age_rating.json` | The answers about the content |
 | `licence_agreement.txt` | Our own licence text. fastlane cannot send it |
 | `screenshots/en-GB/` | The screenshots |
 
-Both store lanes give the page the version from `Config.xcconfig`. Every version after the first also needs `metadata/en-GB/release_notes.txt`.
+Both store lanes first give the page the version from `Config.xcconfig`, which makes or renames it there. Then they show a preview, and ask before they send the rest. The preview has no categories, no age rating and no note for the reviewer. A version is never released by itself after its review. Every version after the first also needs `metadata/en-GB/release_notes.txt`.
 
 The screenshots come in three sets of six, as PNG or JPEG without an alpha channel, upright or sideways:
 
@@ -68,4 +83,4 @@ The screenshots come in three sets of six, as PNG or JPEG without an alpha chann
 
 ## Tests
 
-`ruby fastlane/tests/checks_test.rb`, from `mobile/iosApp`, covers the settings, the signature, the store texts and the screenshots, with made-up ids and pictures. It needs no gems and no Mac, and [CI](ci.md) runs it on Linux. Nothing checks whether the texts are true, so read them again when the app changes.
+`ruby fastlane/tests/checks_test.rb`, from `mobile/iosApp`, covers the settings, the variables, the tag, the signature, the store texts and the screenshots, and that nothing private is in git. Ids and pictures are made up, and a folder stands in for GitHub. It needs no gems and no Mac, and [CI](ci.md) runs it on Linux. Nothing checks whether the texts are true, so read them again when the app changes.

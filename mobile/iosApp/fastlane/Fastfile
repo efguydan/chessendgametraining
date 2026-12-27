@@ -108,7 +108,7 @@ platform :ios do
     UI.success("#{name} is uploaded and tagged #{tag}. Apple writes an email when it is ready, or when something is wrong.")
   end
 
-  desc "Gives the store page our version, then shows the texts, the categories and the age rating, and asks before it sends them. Submits nothing"
+  desc "Gives the store page our version, then shows the texts, and asks before it sends them, the categories and the age rating. Submits nothing"
   lane :store_texts do
     settings = owner_settings
     stop_for(texts.problems)
