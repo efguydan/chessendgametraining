@@ -127,6 +127,52 @@ class PositionCatalogTest {
         )
     }
 
+    /** A black pawn has just gone past a white one, from c7 to c5. */
+    private val pawns = "4k3/8/8/2pP4/8/8/8/4K3 w - - 0 1"
+
+    private fun withFen(new: String, original: String = pawns): EndgamePosition = parsePositionCatalog(
+        """{"categories": [{"name": "Pawn", "subcategories": [
+            {"name": "Pawn", "games": [{"fen": "$original", "target": "checkmate", "mateIn": 9}]}
+        ]}]}""",
+        "[]",
+        """{"version": 1, "composers": {"$original": {"name": "R. Réti", "year": 1921}}}""",
+        """{"version": 1, "corrections": {"$original": {"fen": "$new", "reason": "incomplete"}}}""",
+    )[PositionId(0, 0, 0)]
+
+    @Test
+    fun addsAnEnPassantSquare() {
+        val new = pawns.replace("- 0", "c6 0")
+        assertEquals(EndgamePosition(new, Goal.CHECKMATE, mateIn = null, Composer("R. Réti", 1921)), withFen(new))
+
+        val black = "4k3/8/8/8/2pP4/8/8/4K3 b - - 0 1"
+        assertEquals(black.replace("- 0", "d3 0"), withFen(black.replace("- 0", "d3 0"), black).fen)
+    }
+
+    @Test
+    fun refusesAnImpossibleEnPassantSquare() {
+        fun refuses(new: String, original: String = pawns, reason: String = "no pawn can have made the step") {
+            val error = assertFailsWith<PositionCatalogException>(new) { withFen(new, original) }
+            assertContains(error.message.orEmpty(), reason)
+        }
+        fun refusesSquare(square: String, original: String) = refuses(original.replace("- 0", "$square 0"), original)
+        refuses(pawns)
+        for (square in listOf("d6", "c5", "c3", "x")) refusesSquare(square, pawns)
+        // White takes en passant only on the sixth rank.
+        refusesSquare("c3", "4k3/8/8/8/8/8/2pP4/4K3 w - - 0 1")
+        // Something stands where the pawn came from, or no pawn is there.
+        refusesSquare("c6", pawns.replace("4k3/8", "4k3/2n5"))
+        refusesSquare("c6", pawns.replace("2pP4", "2nP4"))
+        // Before the step, the pawn on g7 would have given check with Black to move, or the bishop on a7.
+        refusesSquare("g6", "8/8/4k2K/6pP/5Pp1/8/8/8 w - - 0 1")
+        refusesSquare("c6", "4k3/b7/8/2pP4/8/4K3/8/8 w - - 0 1")
+        // Nothing else may change.
+        val more = "more than an en passant square"
+        refuses("4k3/8/8/2pP4/8/8/8/3K4 w - c6 0 1", reason = more)
+        refuses("4k3/8/8/2pP4/8/8/8/4K3 b - c6 0 1", reason = more)
+        refuses("4k3/8/8/2pP4/8/8/8/4K3 w - c6 5 1", reason = more)
+        refuses("", reason = more)
+    }
+
     @Test
     fun refusesCorrectionsWithMistakes() {
         fun refuses(corrections: String, reason: String) {
@@ -139,6 +185,7 @@ class PositionCatalogTest {
         refuses(""""a": {"reason": "lost"}""", reason = "not one correction for a")
         refuses(""""a": {"hide": false, "reason": "lost"}""", reason = "not one correction for a")
         refuses(""""a": {"hide": true, "goal": "draw", "reason": "drawn"}""", reason = "not one correction for a")
+        refuses(""""a": {"goal": "draw", "fen": "b", "reason": "drawn"}""", reason = "not one correction for a")
         refuses(""""a": {"hide": true, "mateIn": 3, "reason": "lost"}""", reason = "moves to mate for a")
         refuses(""""a": {"goal": "win", "reason": "won"}""", reason = "the same goal for a")
         refuses(""""a": {"goal": "checkmate", "reason": "won"}""", reason = "checkmate")

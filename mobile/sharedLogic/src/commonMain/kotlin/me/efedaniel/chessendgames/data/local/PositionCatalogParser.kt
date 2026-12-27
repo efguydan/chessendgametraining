@@ -3,10 +3,12 @@ package me.efedaniel.chessendgames.data.local
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import me.efedaniel.chessendgames.domain.model.Board
 import me.efedaniel.chessendgames.domain.model.Composer
 import me.efedaniel.chessendgames.domain.model.EndgameCategory
 import me.efedaniel.chessendgames.domain.model.EndgamePosition
 import me.efedaniel.chessendgames.domain.model.EndgameSubcategory
+import me.efedaniel.chessendgames.domain.model.FenException
 import me.efedaniel.chessendgames.domain.model.Goal
 import me.efedaniel.chessendgames.domain.model.PositionCatalog
 
@@ -18,7 +20,7 @@ public class PositionCatalogException internal constructor(cause: Exception) :
  * Reads upstream's position files, and our own with the composers and the corrections. Upstream may add to its files,
  * but anything unexpected in ours is a mistake.
  *
- * The catalogue has the corrected positions only.
+ * The catalogue has the corrected positions only. Both of our files name a position by the FEN it has upstream.
  *
  * @param endgamesJson The contents of `endgamedatabase.json`.
  * @param matePuzzlesJson The contents of `checkmate.json`.
@@ -81,25 +83,43 @@ private class CorrectionsJson(val version: Int, val corrections: Map<String, Cor
     }
 }
 
-/** Hides a position, or gives it another goal. The reason is for people who read the file. */
+/** Hides a position, or gives it another goal or an en passant square. The reason is for people who read the file. */
 @Serializable
 private class CorrectionJson(
     val hide: Boolean = false,
     val goal: GoalJson? = null,
+    val fen: String? = null,
     val mateIn: Int? = null,
     val reason: String,
 ) {
-    fun check(fen: String) {
-        require(hide == (goal == null)) { "not one correction for $fen" }
-        require(reason.isNotBlank()) { "no reason to correct $fen" }
-        require(!hide || mateIn == null) { "moves to mate for $fen, which is hidden" }
+    fun check(original: String) {
+        require(listOf(hide, goal != null, fen != null).count { it } == 1) { "not one correction for $original" }
+        require(reason.isNotBlank()) { "no reason to correct $original" }
+        require(!hide || mateIn == null) { "moves to mate for $original, which is hidden" }
+        fen?.let { checkEnPassant(original, it) }
     }
 
-    /** `null` when the position is hidden. Upstream's moves to mate belong to the wrong goal. */
+    private fun checkEnPassant(original: String, fen: String) {
+        val fields = fen.split(' ')
+        val without = fields.mapIndexed { index, field -> if (index == EN_PASSANT_FIELD) "-" else field }
+        require(without.joinToString(" ") == original) { "more than an en passant square is new in $fen" }
+        val board = try {
+            Board(fen)
+        } catch (error: FenException) {
+            throw IllegalArgumentException("${error.message}: $fen", error)
+        }
+        require(board.isEnPassantPossible) { "no pawn can have made the step for en passant in $fen" }
+    }
+
+    /** `null` when the position is hidden. Upstream's moves to mate belong to what was wrong. */
     fun applied(position: EndgamePosition): EndgamePosition? {
-        val goal = goal?.goal ?: return null
-        require(goal != position.goal) { "the same goal for ${position.fen}" }
-        return position.copy(goal = goal, mateIn = mateIn)
+        if (hide) return null
+        require(goal?.goal != position.goal) { "the same goal for ${position.fen}" }
+        return position.copy(fen = fen ?: position.fen, goal = goal?.goal ?: position.goal, mateIn = mateIn)
+    }
+
+    private companion object {
+        const val EN_PASSANT_FIELD = 3
     }
 }
 

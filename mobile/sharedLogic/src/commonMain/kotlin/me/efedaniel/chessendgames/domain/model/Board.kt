@@ -332,6 +332,26 @@ public class Board private constructor(
         return if (isUsable) this else Board(squares, sideToMove, castling, null, halfmoveClock, fullmoveNumber)
     }
 
+    /**
+     * Whether the last move can have been the double step that [enPassant] stands for. The pawn came past two squares
+     * that are empty now, and before it moved, the king of the side to move now was not in check.
+     */
+    internal val isEnPassantPossible: Boolean
+        get() {
+            val passed = enPassant?.takeIf { it.rank == if (sideToMove == Side.WHITE) 5 else 2 } ?: return false
+            val from = passed.offset(0, sideToMove.forward) ?: return false
+            val to = passed.offset(0, -sideToMove.forward) ?: return false
+            val pawn = this[to]
+            if (this[passed] != null || this[from] != null || pawn != Piece(PieceKind.PAWN, sideToMove.opposite)) {
+                return false
+            }
+            val before = squares.copyOf()
+            before[from.index] = pawn
+            before[to.index] = null
+            return !Board(before, sideToMove.opposite, castling, null, halfmoveClock, fullmoveNumber)
+                .isInCheck(sideToMove)
+        }
+
     // endregion
 
     // region Notation and material
