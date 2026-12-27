@@ -1,7 +1,7 @@
 # Releases the app from the owner's Mac. How it works: mobile/docs/architecture/release.md
 #
-#   bundle exec fastlane check           what is still missing. Talks to nobody
-#   bundle exec fastlane dry_run         builds the app as for a release, but unsigned. Talks to nobody
+#   bundle exec fastlane check           what is still missing. Does not talk to Apple
+#   bundle exec fastlane dry_run         builds the app as for a release, but unsigned. Does not talk to Apple
 #   bundle exec fastlane account         whether the key, the team and the app belong together. Only reads
 #   bundle exec fastlane beta            builds, signs and uploads to TestFlight, then tags the commit
 #   bundle exec fastlane store_texts     sends the texts for the App Store. Submits nothing
@@ -11,12 +11,7 @@ require "open3"
 require "shellwords"
 
 FOLDER = File.expand_path(__dir__)
-%w[owner_settings built_app store_texts store_pictures].each { |file| require File.join(FOLDER, "checks", file) }
-
-opt_out_usage
-skip_docs
-ENV["FASTLANE_SKIP_UPDATE_CHECK"] = "1" # Gemfile.lock has the version.
-ENV["FASTLANE_HIDE_GITHUB_ISSUES"] = "1" # Otherwise the text of an error is searched for on GitHub.
+%w[owner_settings foreign_variables built_app store_texts store_pictures].each { |file| require File.join(FOLDER, "checks", file) }
 
 APP_FOLDER = File.dirname(FOLDER)
 REPOSITORY = File.expand_path("../..", APP_FOLDER)
@@ -29,24 +24,24 @@ VERSION = File.read(File.join(APP_FOLDER, "Configuration", "Config.xcconfig"))[/
 # Kotlin is not tested with 27 yet, and the iOS 27.1 SDK brings more screenshots. mobile/docs/plans/release.md has more.
 XCODE = 26
 BRANCHES = %w[develop master].freeze
-# Variables that fastlane reads by itself. One from another project could change the team or the account.
-FOREIGN = /\A(APP_?STORE_?CONNECT|CERT|DELIVER|FASTLANE_(APPLE|ITC|ITUNES|PASSWORD|SESSION|TEAM|USER)|FL|GYM|MATCH|PILOT|SIGH|SPACESHIP|TESTFLIGHT)_/
+# What we use of fastlane.
+ACTIONS = %i[app_store_connect_api_key latest_testflight_build_number build_app upload_to_testflight upload_to_app_store precheck].freeze
 
 default_platform(:ios)
 
 platform :ios do
-  desc "Says what is still missing for a release. Talks to nobody"
+  desc "Says what is still missing for a release. Does not talk to Apple"
   lane :check do
     later = texts.problems + pictures.problems
     UI.important("For the App Store, but not for TestFlight:\n#{list(later)}") if later.any?
     settings = OwnerSettings.new(repository: REPOSITORY)
-    stop_for(settings.problems + mac_problems + checkout_problems)
+    stop_for(settings.problems + variable_problems + xcode_problems + checkout_problems)
     UI.success("Everything for TestFlight that can be checked without Apple is ready. Next: bundle exec fastlane account")
   end
 
-  desc "Builds the app as for a release, but unsigned, and looks into it. Talks to nobody"
+  desc "Builds the app as for a release, but unsigned, and looks into it. Does not talk to Apple"
   lane :dry_run do
-    stop_for(mac_problems)
+    stop_for(variable_problems + xcode_problems)
     build = 999 # Not the project's own number, to see that ours reaches the app.
     archive = File.join(OUTPUT, "Endgames.xcarchive")
     archive_app(build: build, archive_path: archive, skip_codesigning: true, skip_package_ipa: true)
@@ -65,7 +60,7 @@ platform :ios do
   desc "Builds, signs and uploads the app to TestFlight for the internal testers, then tags the commit"
   lane :beta do
     settings = owner_settings
-    stop_for(mac_problems + checkout_problems)
+    stop_for(xcode_problems + checkout_problems)
     stop_for(unpublished_problems)
     commit = git("rev-parse", "HEAD")
     account = connect(settings)
@@ -135,8 +130,9 @@ end
 
 def list(problems) = problems.map { |problem| "  • #{problem}" }.join("\n")
 
+# Every lane that talks to Apple starts here.
 def owner_settings
-  OwnerSettings.new(repository: REPOSITORY).tap { |settings| stop_for(settings.problems) }
+  OwnerSettings.new(repository: REPOSITORY).tap { |settings| stop_for(settings.problems + variable_problems) }
 end
 
 def texts = StoreTexts.new(File.join(FOLDER, "metadata"))
@@ -151,11 +147,15 @@ def git(*arguments)
   output.strip
 end
 
-def mac_problems
-  found = ENV.keys.grep(FOREIGN).map { |name| "The variable #{name} is set, and fastlane would follow it. Run: unset #{name}" }
+def variable_problems
+  ForeignVariables.problems(ACTIONS.flat_map { |name| Actions.action_class_ref(name).available_options }.flat_map(&:env_names))
+end
+
+def xcode_problems
   xcode = Open3.capture2e("xcodebuild", "-version").first[/^Xcode (\d+)/, 1]
-  found << "This needs Xcode #{XCODE}, and #{xcode ? "Xcode #{xcode}" : 'no Xcode'} is selected. Choose it with xcode-select or DEVELOPER_DIR." if xcode.to_i != XCODE
-  found
+  return [] if xcode.to_i == XCODE
+
+  ["This needs Xcode #{XCODE}, and #{xcode ? "Xcode #{xcode}" : 'no Xcode'} is selected. Choose it with xcode-select or DEVELOPER_DIR."]
 end
 
 def checkout_problems
@@ -202,7 +202,8 @@ def archive_app(build:, team_id: nil, **options)
   # the core's build folder goes: with only a part of it gone, some debug information is missing.
   FileUtils.rm_rf([OUTPUT, File.join(APP_FOLDER, "..", "sharedLogic", "build")])
   FileUtils.mkdir_p(OUTPUT)
-  # Wins over the project's own settings, and keeps the team out of the project.
+  # Wins over the project's own settings, and keeps the team out of the project. Only XCODE_XCCONFIG_FILE would win
+  # over this, so ForeignVariables does not let it through.
   overrides = File.join(OUTPUT, "release.xcconfig")
   File.write(overrides, ["CURRENT_PROJECT_VERSION = #{build}", ("DEVELOPMENT_TEAM = #{team_id}" if team_id)].compact.join("\n"))
   build_app(

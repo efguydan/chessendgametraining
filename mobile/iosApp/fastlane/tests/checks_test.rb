@@ -4,7 +4,7 @@ require "fileutils"
 require "minitest/autorun"
 require "tmpdir"
 require "zlib"
-%w[owner_settings built_app store_texts store_pictures].each { |file| require_relative "../checks/#{file}" }
+%w[owner_settings foreign_variables built_app store_texts store_pictures].each { |file| require_relative "../checks/#{file}" }
 
 module Folders
   def setup
@@ -90,6 +90,31 @@ class OwnerSettingsTest < Minitest::Test
     assert_equal 1, found.size, found.join("\n")
     assert_match pattern, found.first
   end
+end
+
+class ForeignVariablesTest < Minitest::Test
+  def test_a_usual_shell_is_fine
+    assert_empty problems("PATH", "HOME", "DEVELOPER_DIR", "FASTLANE_SKIP_UPDATE_CHECK", "XCODE_VERSION")
+  end
+
+  def test_the_option_of_an_action_is_found
+    assert_equal 1, problems("LATEST_VERSION").size
+  end
+
+  def test_variables_that_no_action_lists_are_found
+    names = %w[XCODE_XCCONFIG_FILE FASTLANE_USER FASTLANE_PASSWORD FASTLANE_SESSION FASTLANE_TEAM_ID FASTLANE_ITC_TEAM_ID
+               DELIVER_USER SPACESHIP_CONNECT_API_KEY]
+    assert_equal names.size, problems(*names).size
+  end
+
+  def test_the_message_names_the_variable_but_not_its_value
+    assert_match(/XCODE_XCCONFIG_FILE.*unset XCODE_XCCONFIG_FILE.*\.env/, problems("XCODE_XCCONFIG_FILE").first)
+    refute_includes problems("FASTLANE_PASSWORD").first, "a secret"
+  end
+
+  private
+
+  def problems(*names) = ForeignVariables.problems(%w[LATEST_VERSION DELIVER_FORCE], names.to_h { |name| [name, "a secret"] })
 end
 
 class SignatureTest < Minitest::Test

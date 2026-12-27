@@ -4,6 +4,7 @@
 *.cer
 *.mobileprovision
 .env*
+!/fastlane/.env.default
 *.conf
 
 # Made by the release tools.
