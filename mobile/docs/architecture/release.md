@@ -11,6 +11,7 @@ bundle exec fastlane check           # what is still missing. Does not talk to A
 bundle exec fastlane dry_run         # an unsigned release build. Does not talk to Apple
 bundle exec fastlane account         # do the key, the team and the app belong together? Only reads
 bundle exec fastlane beta            # build, sign, upload to TestFlight, tag
+bundle exec fastlane testers         # send our version to Apple's review, then to testers from outside
 bundle exec fastlane store_texts     # send the texts. Submits nothing
 bundle exec fastlane store_pictures  # send the screenshots. Submits nothing
 ```
