@@ -56,6 +56,45 @@ struct PracticeViewModelTests {
         }
     }
 
+    @Test(arguments: [true, false])
+    func aStartWithEnPassantShowsTheStepBeforeIt(isPuzzle: Bool) async throws {
+        let fen = "8/8/p6p/PpkP3P/2Pp4/8/2K5/8 w - b6 0 1"
+        let words = "Black has just played b7-b5", step = Move(from: Square("b7"), to: Square("b5"), promotion: nil)
+        engine.replies = ["c5b6"]
+        let start = isPuzzle ? PracticeStart.matePuzzle(fen: fen, mateIn: 9) : .custom(fen: fen, goal: .checkmate)
+        try await practise(start) { model, _ in
+            @MainActor func expectTheStart() {
+                #expect(model.state.board.lastMove == step)
+                #expect(model.state.status.title == words)
+                #expect(model.state.board.spoken.hasSuffix("pawn h6. Black has just played b7 to b5"))
+                #expect(model.state.currentMove == nil)
+                #expect(!model.state.canStepBack)
+            }
+            expectTheStart()
+            #expect(model.state.strip.isEmpty)
+
+            play("a5", "b6", in: model)
+            #expect(model.state.board.spokenStepBefore == nil)
+            try await eventually("the reply arrives") { model.state.strip.count == 2 }
+            #expect(model.state.strip.map(\.san) == ["axb6", "Kxb6"])
+            #expect(model.state.status.title == "Your move")
+            #expect(!model.state.board.spoken.contains("just played"))
+
+            model.send(.step(.back))
+            model.send(.step(.back))
+            expectTheStart()
+            #expect(model.state.strip.count == 2)
+
+            model.send(.restart)
+            #expect(model.state.board.lastMove == step)
+            engine.replies = ["a5b6"]
+            model.send(.hint)
+            try await eventually("the hint arrives") { model.state.board.hint != nil }
+            #expect(model.state.status.title == "Try axb6")
+            #expect(model.state.board.lastMove == step)
+        }
+    }
+
     @Test func onlyTheCatalogueSaysWhoComposedAPosition() async throws {
         // King and pawns, by L. Prokeš.
         try await practise(.position(PositionId(category: 1, subcategory: 1, index: 6))) { model, services in

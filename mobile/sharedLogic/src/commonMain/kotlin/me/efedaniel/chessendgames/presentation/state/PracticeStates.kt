@@ -85,7 +85,14 @@ public data class PracticeUiState(
     /** Not right after the last premove has gone, so that a late tap on a button to clear it asks for no hint. */
     val canRequestHint: Boolean,
 ) {
-    val lastMove: Move? get() = line.getOrNull(currentIndex)?.played?.move
+    /**
+     * At the start, the opponent's double step before it, if the player can answer it by taking en passant. It is no
+     * move of the game, so [line] does not have it.
+     */
+    val stepBeforeStart: Move? get() = if (currentIndex < 0) board.doubleStep else null
+
+    /** What to mark on the board: the move that led to the shown position, or [stepBeforeStart]. */
+    val lastMove: Move? get() = line.getOrNull(currentIndex)?.played?.move ?: stepBeforeStart
 
     /** [hint] in chess notation, such as `Kg4`. */
     val hintSan: String? get() = hint?.let(board::san)
