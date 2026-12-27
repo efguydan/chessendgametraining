@@ -182,7 +182,7 @@ def connect(settings)
     app = Spaceship::ConnectAPI::App.find(BUNDLE_ID)
     released = app&.get_live_app_store_version&.version_string
   rescue StandardError => e
-    UI.user_error!("App Store Connect did not answer as expected. Check the connection, and that the key is still active and has the Admin role. #{e.class}")
+    UI.user_error!("App Store Connect did not answer as expected. Check the connection, and that the key file is the right one, still active and an Admin key. (#{e.class})")
   end
   stop_for(["#{BUNDLE_ID} is not in the account of this key. It is probably the key of another team."]) unless app_id
   stop_for(["#{BUNDLE_ID} belongs to another team than team_id says."]) unless app_id.seed_id == settings.team_id
