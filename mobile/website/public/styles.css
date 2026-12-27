@@ -311,6 +311,8 @@ p a { padding-block: 13px; }
   border-radius: 15px;
 }
 
+.hero-copy .main-button { margin-top: 28px; }
+
 .board {
   width: 100%;
   aspect-ratio: 1;
@@ -626,6 +628,7 @@ p a { padding-block: 13px; }
 
   .asked p { padding-right: 0; }
 
+  .hero-copy .main-button,
   .steps .main-button,
   .report .main-button,
   .lost-copy .main-button { width: 100%; }
