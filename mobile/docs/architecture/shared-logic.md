@@ -19,7 +19,7 @@ di/                   AppGraph, bindings, dispatchers; createIosAppGraph in iosM
 
 ## The catalogue
 
-`PositionCatalog` holds upstream's categories with their positions, and the mate puzzles. `parsePositionCatalog` reads them from upstream's two files, and the composers from our own `composers.json`. An `EndgamePosition` has a `composer` where that file names one. Fields that upstream adds are ignored, but our file is refused when it has anything unexpected, or names the composer of a position that is not in the catalogue. The positions of lessons and the mate puzzles never have a composer.
+`PositionCatalog` holds upstream's categories with their positions, and the mate puzzles. `parsePositionCatalog` reads them from upstream's two files, and adds what our own files say about them. An `EndgamePosition` has a `composer` where `composers.json` names one. `corrections.json` hides positions and changes the goal or the FEN of others. That happens before the catalogue exists, so nothing else in the app knows the wrong positions, and a subcategory with none left is not there. Both files name a position by the FEN it has upstream, so a corrected one keeps its composer. Fields that upstream adds are ignored, but our files are refused when they have anything unexpected, name a position that upstream does not have, or correct nothing. The positions of lessons and the mate puzzles never have a composer.
 
 ## Choosing a move
 

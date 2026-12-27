@@ -1,6 +1,6 @@
 # Persistence
 
-The shared code stores two small things: progress and settings. Both live in DataStore preferences files. There is no database, because nothing needs queries. Positions, their composers and lessons are read-only JSON that ships with the app.
+The shared code stores two small things: progress and settings. Both live in DataStore preferences files. There is no database, because nothing needs queries. Positions, their composers and corrections, and lessons are read-only JSON that ships with the app.
 
 | What | Where | Shared between devices |
 | --- | --- | --- |
@@ -8,7 +8,7 @@ The shared code stores two small things: progress and settings. Both live in Dat
 | Settings | `Application Support/datastore/settings.preferences_pb` | No |
 | The position opened last in each category, on iOS | `Application Support/last-positions.json` | No |
 
-The iOS app keeps the last positions itself, in `LastPositions`. Each has its FEN, so it is found again when upstream moves it. Explored lines and the game in progress are not saved.
+The iOS app keeps the last positions itself, in `LastPositions`. Each has its FEN, so it is found again when upstream moves it. One that is no longer there is skipped. Explored lines and the game in progress are not saved.
 
 ## How changes are saved
 
@@ -23,7 +23,7 @@ Both repositories hold their value in a `SavedState`. A change shows in memory a
 
 ## Progress
 
-`PlayerProgress` maps a position's FEN to the best result. Its generation and lineage decide what a reset applies to, as [ADR 0003](../adrs/0003-progress-sync-by-merging-through-icloud.md) explains. Positions are keyed by FEN so that progress survives upstream reordering its files. Lessons store nothing of their own: their positions are in the same map, and one that is also in the main catalogue shares its result there.
+`PlayerProgress` maps a position's FEN to the best result. Its generation and lineage decide what a reset applies to, as [ADR 0003](../adrs/0003-progress-sync-by-merging-through-icloud.md) explains. Positions are keyed by FEN so that progress survives upstream reordering its files. A result stays when its position is hidden or gets another FEN, but it no longer counts anywhere. Lessons store nothing of their own: their positions are in the same map, and one that is also in the main catalogue shares its result there.
 
 ```json
 {"generation": 0, "results": {"8/3k4/8/8/8/8/2K5/2Q5 w - - 0 1": 17, "...": -1}, "lineage": "1f0c9a7be254"}
