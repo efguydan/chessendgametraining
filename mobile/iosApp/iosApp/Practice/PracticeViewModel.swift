@@ -356,7 +356,7 @@ final class PracticeViewModel {
             canRestart: false,
             hasPrevious: false,
             hasNext: false,
-            offersRandom: !start.isInLesson
+            isInLesson: start.isInLesson
         )
     }
 

@@ -23,6 +23,8 @@ nonisolated struct PracticeLayout: Layout {
     let viewport: CGSize
     /// How much of it the result covers, from the bottom. Only for the phone arrangement: the others have room for both.
     var covered: CGFloat = 0
+    /// What a phone keeps free for the status. Two lines need 40.
+    var statusRoom: CGFloat = 40
 
     private struct Parts {
         let goal, board, strip, status, tools: LayoutSubview
@@ -77,9 +79,8 @@ nonisolated struct PracticeLayout: Layout {
         let status = height(parts.status, width: textWidth)
         let tools = height(parts.tools, width: textWidth)
 
-        // Everything above the status is placed as if the status always had two lines, so the board stays
+        // Everything above the status is placed as if the status always filled its room, so the board stays
         // where it is whatever the status says.
-        let statusRoom: CGFloat = 40
         let bars = strip + tools + Spacing.medium + Spacing.small
         let board = min(width, max(260, viewport.height - bars - goal - statusRoom))
         let aroundGoal = max(0, viewport.height - bars - board - goal - statusRoom) * 0.42

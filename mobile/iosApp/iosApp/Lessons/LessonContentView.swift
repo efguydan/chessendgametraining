@@ -36,11 +36,16 @@ private struct LessonPage: View {
         // On an iPad the column has its own width, and the board rounded corners as in practice.
         let isPhone = PracticeArrangement(viewport) == .phone
         let width = isPhone ? viewport.width : min(600, viewport.width - 2 * Spacing.large)
+        // The line, its note and the button need 216 below the board. A low window gets a smaller board for that.
+        let room = viewport.height - 216
+        let fillsWidth = isPhone && room >= width
+        let board = fillsWidth ? width : min(width, max(160, room - Spacing.medium))
         ScrollView {
             VStack(spacing: 0) {
                 LessonBoard(content: state.board)
-                    .clipShape(.rect(cornerRadius: isPhone ? 0 : Radius.board))
-                    .padding(.top, isPhone ? 0 : Spacing.medium)
+                    .clipShape(.rect(cornerRadius: fillsWidth ? 0 : Radius.board))
+                    .frame(width: board, height: board)
+                    .padding(.top, fillsWidth ? 0 : Spacing.medium)
                 LessonSteps(state: state, onAction: onAction)
                     .padding(.top, Spacing.medium)
                     .padding(.horizontal, isPhone ? Spacing.medium : 0)

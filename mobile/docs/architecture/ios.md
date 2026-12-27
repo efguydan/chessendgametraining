@@ -57,7 +57,7 @@ Screens use tokens and components from `DesignSystem`, never raw colours, fonts 
 
 - **Tokens:** `Palette`, `TextStyle` (Figtree, growing with the player's text size), `Spacing`, `Radius`, `ControlSize` and `Motion`. [Animations](animations.md) explains the last one. Anything to tap is at least 44 points high.
 - **Themes:** Slate, Green, Plum and Terracotta, each with a dark and a light palette in `ThemePalettes.swift`. A theme colours the app and the board together. `RootView` puts the palette and the piece style in the environment. Tests check that text is readable in every theme.
-- **Layouts** follow the space there is, not the device: `PracticeArrangement` and `HomeArrangement` choose one from the size. A lesson uses the sides of practice where the board is beside the text. The list of lessons has as many columns as fit.
+- **Layouts** follow the space there is, not the device: `PracticeArrangement` and `HomeArrangement` choose one from the size. A lesson uses the sides of practice where the board is beside the text. Where it is above the text, it leaves room for the move strip and the note. The list of lessons has as many columns as fit.
 
 ### Liquid Glass
 

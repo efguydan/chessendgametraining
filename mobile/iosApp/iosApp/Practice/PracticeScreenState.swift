@@ -31,8 +31,7 @@ struct PracticeScreenState: Equatable {
 
     var hasPrevious: Bool
     var hasNext: Bool
-    /// Not in a lesson, which it would leave.
-    var offersRandom = true
+    var isInLesson = false
     var analysisURL: URL?
     var result: PracticeResult?
 

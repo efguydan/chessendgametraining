@@ -124,7 +124,7 @@ struct LessonViewModelTests {
             #expect(model.state.title == "The Lucena position")
             #expect(model.state.subtitle == "Position 2 of 5")
             #expect(model.state.progress == "A bishop's pawn, not solved yet")
-            #expect(!model.state.offersRandom)
+            #expect(model.state.isInLesson)
             model.send(.nextPosition)
             #expect(model.state.subtitle == "Position 3 of 5")
             model.send(.previousPosition)

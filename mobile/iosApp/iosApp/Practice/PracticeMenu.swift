@@ -17,7 +17,8 @@ struct PracticeMenu: View {
                     .disabled(!state.hasNext)
                 Button("Previous position", systemImage: "arrow.left") { onAction(.previousPosition) }
                     .disabled(!state.hasPrevious)
-                if state.offersRandom {
+                // It would leave a lesson.
+                if !state.isInLesson {
                     Button("Random position", systemImage: "shuffle") { onAction(.randomPosition) }
                 }
             }

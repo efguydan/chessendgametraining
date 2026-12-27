@@ -24,7 +24,8 @@ struct PracticeContentView: View {
             let covered = arrangement == .phone && givesWay
                 ? resultHeight + Spacing.small - proxy.safeAreaInsets.bottom : 0
             ScrollView {
-                PracticeLayout(viewport: size, covered: covered) {
+                // In a lesson the status is often a sentence of two lines, which needs some air.
+                PracticeLayout(viewport: size, covered: covered, statusRoom: state.isInLesson ? 52 : 40) {
                     GoalLabel(goal: state.goal, progress: state.progress, player: state.player)
                         .modifier(HiddenByResult(isHidden: givesWay && sides?.isRoomy != true))
                     BoardView(content: state.board, onTouch: { isTouchingBoard = $0 }) { onAction(.board($0)) }
