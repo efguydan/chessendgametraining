@@ -25,7 +25,7 @@ Get the [iOS app](ios-app.md) to TestFlight, and later to the App Store, with on
 
 **On the owner's Mac, by a command.** Not in GitHub Actions: a job can wait hours for a Mac, and the key that signs cannot be limited to one app, so it should not be in the settings of a public repository. A tag or a merge starts nothing. If the Mac becomes a problem, look at Xcode Cloud first: [25 hours a month](https://developer.apple.com/news?id=ik9z4ll6) are included, and Apple signs without a key of ours. It would need a JDK installed for every build.
 
-**Signing with an App Store Connect key,** not with an Apple Account. Xcode makes the certificate and the profile, and [Apple keeps the certificate](https://developer.apple.com/help/account/certificates/cloud-managed-certificates). It has to be a team key with the Admin role: people report that signing fails with a lesser one.
+**Signing with an App Store Connect key,** not with an Apple Account. Xcode makes the certificate and the profile, and [Apple keeps the certificate](https://developer.apple.com/help/account/certificates/cloud-managed-certificates). It has to be a team key with the Admin role: people [report](https://developer.apple.com/forums/thread/698117) that signing fails with a lesser one.
 
 ### The right team, every time
 
