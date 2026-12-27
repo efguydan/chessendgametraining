@@ -6,7 +6,7 @@ A small public site at `chessendgames.efedaniel.me` that the App Store listing c
 
 ## Current state
 
-- The site is built, in `mobile/website`, but not online. The subdomain has no DNS records yet, and the rest of `efedaniel.me` is used for other things.
+- The site is built, in `mobile/website`, and online. The rest of `efedaniel.me` is used for other things.
 - The app has a privacy policy (`PrivacyPolicy.swift`), and "Report a problem" opens the repository's GitHub issues.
 - The app's look is settled: see [the iOS app plan](ios-app.md).
 
@@ -27,7 +27,7 @@ A small public site at `chessendgames.efedaniel.me` that the App Store listing c
 
 1. Mockups for desktop and phone, light and dark, reviewed by the owner before anything is built. Done.
 2. The pages, [an ADR for the hosting](../adrs/0004-website-on-cloudflare-workers.md), and [the Cloudflare settings](../architecture/website.md#deployment). Done.
-3. Connected in the Cloudflare dashboard by the owner, then checked at the real address.
+3. Connected in the Cloudflare dashboard by the owner, then checked at the real address. Done.
 
 ## Testing
 

@@ -2,6 +2,14 @@
 
 One short entry per merged pull request, newest first.
 
+## Privacy of beta testers (December 2026)
+
+- **Landed:** the privacy policy, in the app and on the website, says what TestFlight shares with the developer, how long it is kept, that it is passed on to nobody, and how to have it deleted. The opening no longer says that nothing is ever collected. Version 0.0.2 has to have this before testers from outside join.
+- **Decisions:** the contact is the address that TestFlight shows, so none is in the repository. [The release plan](plans/release.md) says how the promises are kept.
+- **Follow-ups:** the page for joining the beta waits for TestFlight's invitation link.
+- **Review (Opus, xhigh):** the first version did not say how long data is kept, who else gets it, or how to have it deleted, which Apple asks for. It also left out the identifier of the device, and the name and address of testers invited by email.
+- **Verified:** every statement against Apple's pages. The test that compares app and website, app tests on iOS 27.2, and the page in the app. Not verified: TestFlight itself.
+
 ## Shorter release tags (December 2026)
 
 - **Landed:** the tag of an upload is only its version, such as `0.0.1`. Every upload is a release with a version of its own, so the next one is 0.0.2. `beta` refuses a version that has a tag.
