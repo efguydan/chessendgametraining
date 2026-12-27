@@ -37,7 +37,7 @@ After every change of Xcode, Kotlin or fastlane, run `dry_run`. After a change o
 
 ## The build
 
-- Every release starts without the build folders of the app and of the core. Swift modules from another Xcode version are not always built again, and with only a part of the core's folder removed, debug information was missing. It takes about two minutes.
+- Every release starts without the build folders of the app and of the core. Swift modules from another Xcode version are not always built again, and with only a part of the core's folder removed, debug information was missing. It takes two to five minutes.
 - Kotlin is linked into the app, so there is one file with symbols for everything. Keep the archives in Xcode's Organizer, because crash reports need them.
 - An unsigned archive cannot be signed later. It has lost the entitlement, and the app would ship without iCloud sync.
 - `ITSAppUsesNonExemptEncryption` is false, because the app only uses the system's HTTPS. Apple then does not ask about encryption at every upload.
