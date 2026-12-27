@@ -188,7 +188,7 @@ private struct GoalLabel: View {
                 ForEach(progress.lines, id: \.self) { Text($0).lineLimit(1) }
                 if let names = progress.composer.last, dynamicTypeSize <= .large {
                     HStack(spacing: Spacing.tight) {
-                        Text(names)
+                        Text("\(names).")
                         Text(progress.result).layoutPriority(1)
                     }
                     .lineLimit(1)
