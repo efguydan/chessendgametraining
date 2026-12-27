@@ -123,11 +123,11 @@ struct PracticePresentationTests {
 
     /// White has just replied, and Black is the player.
     private func state(
-        isEasyWin: Bool = false, offer: DrawOffer? = nil, end: GameEnd? = nil
+        isEasyWin: Bool = false, offer: DrawOffer? = nil, end: GameEnd? = nil, isAssisted: Bool = false
     ) throws -> PracticeUiState {
         PracticeUiState(
             board: try Board(fen: "8/3k4/1K6/P7/8/8/8/8 b - - 0 1"), legalMoves: [], activity: .idle, hint: nil,
-            outcome: nil, end: end, line: [], currentIndex: -1, isAssisted: false, isManual: false,
+            outcome: nil, end: end, line: [], currentIndex: -1, isAssisted: isAssisted, isManual: false,
             isAskingToSolveTrivialPosition: isEasyWin, drawOffer: offer, canMove: false, canRequestReply: false,
             canStepBack: true, canStepForward: false, premoves: [], possiblePremoves: [], canRequestHint: false
         )
@@ -148,6 +148,9 @@ struct PracticePresentationTests {
             #expect(status(offered).announcement
                 == "White offers a draw. You have held it for 15 moves, and it is still a draw")
         }
+        // The solver made some of the moves.
+        let helped = try state(offer: DrawOffer(moves: 31, canAccept: true), isAssisted: true)
+        #expect(status(helped).detail == "It is still a draw")
 
         let easyWin = try state(isEasyWin: true)
         #expect(PracticePresentation.question(in: easyWin) == .easyWin)

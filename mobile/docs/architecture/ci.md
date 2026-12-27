@@ -4,6 +4,7 @@
 
 | Job | Runner | Checks |
 | --- | --- | --- |
+| Website | Linux | [The website's test](website.md#test), which also compares its privacy page with the app's policy |
 | Shared core (JVM) | Linux | Shared tests on the JVM |
 | macOS checks | macOS | See below |
 | All checks | Linux | Passes only if the others did |
@@ -14,7 +15,7 @@
 2. **Core:** the shared tests on the simulator, and the release framework links.
 3. **App:** it builds, and its tests pass on an iPhone simulator with the SDK's iOS version.
 
-The job is skipped when nothing it reads has changed, for example in a merge of upstream's web app. **All checks** always reports, so make it the only required check.
+A job is skipped when nothing it reads has changed. A change to the website alone starts only the website job, and a change to upstream's web app or to these documents starts none. The core and macOS jobs share one list of what they read. The lists are in the job "Find what changed". **All checks** always reports, so make it the only required check.
 
 When tests fail, the log says which and why. The run has the reports as an artifact, named after the check that failed: `core-jvm-reports`, `engine-reports`, `core-ios-reports` or `app-reports`.
 
@@ -36,6 +37,8 @@ GitHub runs that second workflow from the default branch only, so it works, and 
 ## Running it locally
 
 ```bash
+python3 mobile/website/test_site.py
+
 cd mobile
 ./gradlew :sharedLogic:jvmTest
 ./gradlew :sharedLogic:iosSimulatorArm64Test :sharedLogic:linkReleaseFrameworkIosArm64

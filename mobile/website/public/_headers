@@ -1,0 +1,13 @@
+# The headers Cloudflare sends with the files in this folder. The format:
+# https://developers.cloudflare.com/workers/static-assets/headers/
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+
+# Only a file whose name changes with its content. By default a browser asks each
+# time whether a file has changed. The whole path, so that a missing font is not kept.
+/fonts/figtree-2.002-latin.woff2
+  Cache-Control: public, max-age=31536000, immutable

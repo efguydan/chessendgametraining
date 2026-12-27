@@ -144,7 +144,7 @@ struct PracticeViewModelTests {
             try await eventually("the result shows") { model.state.result != nil }
 
             #expect(model.state.result == PracticeResult(
-                title: "Checkmate", message: "A new best for this position",
+                title: "Checkmate", message: "Solved in 2 moves",
                 brief: "Solved in 2 moves, as fast as possible", comparison: .init(moves: 2, fastest: 2),
                 isSuccess: true
             ))
@@ -169,14 +169,18 @@ struct PracticeViewModelTests {
             play("e2", "g3", in: model)
             #expect(model.state.strip.count == 3)
             #expect(model.state.wayOn == nil, "not before the result")
+            // Restart would ask its question where the result is about to come.
+            #expect(model.state.awaitsChoice)
             try await eventually("the result shows") { model.state.result != nil }
             #expect(model.state.wayOn == nil, "the result has it")
+            #expect(model.state.awaitsChoice)
 
             // The final position stays.
             model.send(.closeResult)
             #expect(model.state.result == nil)
             #expect(model.state.currentMove == model.state.strip.last?.id)
             #expect(model.state.wayOn == .nextPosition)
+            #expect(!model.state.awaitsChoice)
 
             // Back at the start.
             model.send(.reviewMoves)

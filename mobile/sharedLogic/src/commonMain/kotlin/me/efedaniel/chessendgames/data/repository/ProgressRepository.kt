@@ -27,7 +27,7 @@ public interface ProgressRepository {
 }
 
 internal fun interface ResultRecorder {
-    /** Stores a result and returns whether it is a new personal best. */
+    /** Stores a result and returns whether it beats an earlier one. The first time a position is solved, it does not. */
     fun record(attempt: Attempt, fen: String): Boolean
 }
 
@@ -61,7 +61,7 @@ internal class SyncedProgressRepository(
 
     override fun record(attempt: Attempt, fen: String): Boolean {
         val before = saved.update { it.recording(attempt, fen) }
-        return attempt is Attempt.Solved && before.recording(attempt, fen) != before
+        return before[fen] is Attempt.Solved && before.recording(attempt, fen) != before
     }
 
     override fun reset() {

@@ -50,7 +50,8 @@ class ProgressRepositoryTest {
         val results = listOf(
             Attempt.Failed, Attempt.Solved(21), Attempt.Solved(25), Attempt.Failed, Attempt.Solved(17),
         ).map { phone.record(it, "a") }
-        assertEquals(listOf(false, true, false, false, true), results)
+        // The first win beats nothing.
+        assertEquals(listOf(false, false, false, false, true), results)
         assertEquals(solved("a" to 17), phone.results)
     }
 

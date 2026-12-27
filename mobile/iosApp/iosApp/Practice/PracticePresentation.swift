@@ -115,7 +115,10 @@ enum PracticePresentation {
         return state.drawOffer.map { offer in
             PracticeStatus(
                 title: "\(player.opposite.name) offers a draw",
-                detail: "You have held it for \(moves(Int(offer.moves))), and it is still a draw", isTitleNews: true
+                // With help, some of the moves were not the player's own.
+                detail: state.isAssisted ? "It is still a draw"
+                    : "You have held it for \(moves(Int(offer.moves))), and it is still a draw",
+                isTitleNews: true
             )
         }
     }
@@ -335,7 +338,7 @@ enum PracticePresentation {
         case .stalemate: "Stalemate"
         case .insufficientMaterial: "Not enough pieces"
         case .threefoldRepetition: "Draw by repetition"
-        case .fiftyMoves: "Draw by the fifty-move rule"
+        case .fiftyMoves: "Draw by fifty moves"
         case .agreement: "Draw by agreement"
         }
     }

@@ -35,6 +35,9 @@ struct PracticeScreenState: Equatable {
     var result: PracticeResult?
     /// Where the main button leads while the shown position is over and the player has closed the result.
     var wayOn: WayOn?
+    /// The game has just ended, and the result shows or is about to. The tools wait for it: the system shows one thing
+    /// at a time, so the question before a restart and the sheet would push each other out.
+    var awaitsChoice = false
 
     /// Restarting would throw away moves, so ask first.
     var losesMovesOnRestart: Bool { !strip.isEmpty }

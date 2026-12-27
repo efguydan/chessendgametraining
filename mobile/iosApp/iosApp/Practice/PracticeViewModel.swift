@@ -460,6 +460,7 @@ final class PracticeViewModel {
             result(of: $0, sideToMove: shared.board.sideToMove, best: best)
         } : nil
         if let outcome = shared.outcome, let move = next.currentMove { endings[move] = outcome }
+        next.awaitsChoice = shared.outcome != nil && !hasClosedResult
         // Not in the moment before the result shows.
         let leadsOn = shared.end != nil && (shared.outcome == nil || hasClosedResult)
         next.wayOn = leadsOn ? next.currentMove.flatMap { endings[$0] }.map {

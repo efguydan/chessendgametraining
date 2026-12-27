@@ -10,9 +10,10 @@ Chess Endgames Training is a Kotlin Multiplatform app with a native UI on each p
 | `mobile/engine` | Stockfish behind a C interface, and `StockfishKit`, its Swift wrapper | C++, C, Swift |
 | `mobile/iosApp` | [The iOS app](ios.md): screens, sound, haptics, and the adapter that connects the other two | Swift |
 | `mobile/content` | The lessons, with a check of them against the tablebase, and the composers of the positions. See [the README](../../content/README.md) | JSON, Python |
+| `mobile/website` | [The public website](website.md): its pages and its settings for Cloudflare | HTML, CSS |
 | `code/src/static` | Upstream's position files, read in place and never copied | JSON |
 
-`sharedLogic` and `engine` do not know each other. The app connects them.
+`sharedLogic` and `engine` do not know each other. The app connects them. The website shares no code with the rest, and a test compares its privacy page with the policy in the app.
 
 ## Flow
 
@@ -51,5 +52,5 @@ cd mobile
 
 ## More
 
-- [iOS app](ios.md), [animations](animations.md), [shared logic](shared-logic.md), [persistence](persistence.md), [CI](ci.md), [project assumptions](project-assumptions.md)
-- Decisions: [Kotlin with native UI](../adrs/0001-kotlin-multiplatform-with-native-ui.md), [Stockfish in-process](../adrs/0002-stockfish-in-process-with-small-network.md), [progress sync](../adrs/0003-progress-sync-by-merging-through-icloud.md)
+- [iOS app](ios.md), [animations](animations.md), [shared logic](shared-logic.md), [persistence](persistence.md), [website](website.md), [CI](ci.md), [project assumptions](project-assumptions.md)
+- Decisions: [Kotlin with native UI](../adrs/0001-kotlin-multiplatform-with-native-ui.md), [Stockfish in-process](../adrs/0002-stockfish-in-process-with-small-network.md), [progress sync](../adrs/0003-progress-sync-by-merging-through-icloud.md), [website hosting](../adrs/0004-website-on-cloudflare-workers.md)

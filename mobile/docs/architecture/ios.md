@@ -46,7 +46,7 @@ It names the composer of a position from the catalogue, if known, and then the r
 The sheet does not dim the board, so the screen behind it stays in use. The system does not expect that everywhere, so the app takes care of a few things:
 
 - **Closing.** Swiping the sheet down leaves the final position on the board, and the main button offers what the result offered. "Review moves" goes back to the start. When something else takes the result away, the sheet goes without either.
-- **Waiting.** The system forgets a sheet that comes while something else is presented, such as the question before a restart. The result waits until that is gone.
+- **Waiting.** The system forgets a sheet that comes while something else is presented, such as the question before a restart. The result waits until that is gone. The other way round, the tools take no taps from the end of the game until the result is closed, so that the question before a restart cannot come in its way.
 - **Leaving.** The sheet belongs to the window and not to the screen. It goes when the player leaves the screen, and does not come up while they are swiping back.
 - **Sharing.** `ShareLink` cannot present anything while the sheet is up. The menu then shares through `UIApplication.share`, which presents from the sheet.
 - **VoiceOver** reads only the sheet while it is up, and starts at its title.
