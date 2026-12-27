@@ -12,6 +12,16 @@ One short entry per merged pull request, newest first.
 - **Review (Opus, xhigh):** the shared core had no findings in 55,000 random games with 136,000 premoves. Two must-fix findings in the app, both fixed: a new premove could be out of view in the strip, and a premove was never played when the easy-win question came while a finger rested on Clear. Also fixed: that button was cut off in narrow windows, the contrast of the dots, a dragged piece that blinked when the reply arrived, a refused premove that hid "The win has slipped away", the time to see a reply after coming back, and a wrong sentence in the docs. On iOS 27 the strip stopped a point or two before its end, which is fixed as well.
 - **Verified:** 159 core tests on the JVM and 164 on the iOS simulator, and 112 app tests, on iPhones with iOS 27.2, 26.5 and 18.6 and an iPad with 26.5. An unsigned release build. In the simulator, with real touches: queueing, dragging and choosing a promotion while the reply arrives, holding and clearing, castling, and leaving the app. Also large text, Reduce Motion, landscape and what VoiceOver reads. Not verified by us: haptics and VoiceOver on a real iPhone.
 
+## CI that copes with too few Macs (December 2026)
+
+- **Landed:** one macOS job instead of three, and a workflow that starts a run again when GitHub had no Mac for it. [CI](architecture/ci.md) has the reason, and what to undo when the shortage is over.
+- **Decisions in flight:** none.
+- **Deviations:** the checks on macOS run one after the other, so a run that gets a Mac takes longer than before.
+- **Follow-ups:** watch the first automatic rerun after the merge. GitHub runs that workflow from `develop` only, so it could not be tried before.
+- **Review (Opus, xhigh):** the design is sound, and a stranger cannot misuse the workflow that starts runs again. Fixed: it asks for every permission it uses, and it fails on an API error instead of reporting a wrong reason. Each check has a time limit, so one that hangs does not cost the others. Starting an old run again no longer cancels a newer one.
+- **First run on GitHub:** the engine and core checks passed. Nine app tests failed, because all tests ran at once on a slow machine and waited only five seconds for a reply. They now run one after the other and wait up to a minute.
+- **Verified:** the rerun logic on ten real attempts of two runs, and on made-up ones: a real failure, a cancelled job, a newer commit, a closed pull request and the last attempt. The rerun itself was left out. The commands of the macOS job on a Mac, with Xcode 26.6 instead of 26.4.
+
 ## iOS app (December 2026)
 
 - **Landed:** the SwiftUI app (`mobile/iosApp`) with Home, categories, practice, settings, tips and credits, on iPhone and iPad from iOS 17. Four themes, Liquid Glass on iOS 26, and a CI job that builds and tests it.
