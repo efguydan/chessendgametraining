@@ -8,8 +8,7 @@ Get the [iOS app](ios-app.md) to TestFlight, and later to the App Store, with on
 
 - The lanes for TestFlight and for the store page are ready. [Release](../architecture/release.md) describes them. Their checks and the unsigned release build are tried.
 - The app has its record in App Store Connect since 27 December 2026, so the name is ours. `account` confirms that the key, the team and the app belong together.
-- 0.0.1 (1) is uploaded to TestFlight and tagged, so signing and uploading work. The store page is not tried.
-- It was built with Xcode 26. From 0.0.2 on we build with Xcode 27.
+- Version 0.0.1 was uploaded on 27 December 2026, still built with Xcode 26. Signing, the upload and the tag worked. The store page is not tried. From 0.0.2 on we build with Xcode 27.
 - The website is online. The screenshots are designed, but not made from the finished app.
 
 ## Stages
@@ -21,7 +20,19 @@ Get the [iOS app](ios-app.md) to TestFlight, and later to the App Store, with on
 5. **App Store candidate:** when the app has everything version 1 should have, a pull request raises `MARKETING_VERSION` to 1.0.0. `beta` uploads it, and it is tested on TestFlight like any other build. Then `store_texts` and `store_pictures` give the page its version.
 6. **App Store:** a new lane submits that same build. It refuses one whose tag is not in `master`. If something has to be fixed first, the next one is 1.0.1. The owner releases it by hand once Apple approves.
 
-External testers are possible after stage 3. They need a review, a description, an email address for feedback and a contact.
+### Testers from outside
+
+They are possible after stage 3, and can join with a public link. The owner does this in App Store Connect, by [Apple's guide](https://developer.apple.com/help/app-store-connect/test-a-beta-version/invite-external-testers/):
+
+1. **TestFlight** > Test Information: a description, an email address for feedback, and a contact for the review. Testers can see the feedback address in TestFlight. It is typed in there, and stays out of this repository.
+2. **TestFlight** > **+** next to External Testing: a group. Add a build to it and submit it. Apple reviews it first. Every upload of ours is a new version, so expect a review for each one.
+3. In the group, **Create Public Link**, open to anyone.
+
+The privacy policy has a part about TestFlight, in the app from the version after 0.0.1 on. So give testers from outside a later one, and keep what the policy promises:
+
+- What they send is passed on to nobody. Never put a crash report, a screenshot or a comment into an issue, a pull request or a service of somebody else.
+- Whoever writes to the feedback address can have their data deleted. In App Store Connect, open the feedback and choose Delete, or Delete Tester & Feedback.
+- No copy is kept for longer than Apple keeps the original: one year for feedback, and for a crash report until the bug is fixed.
 
 ## What only the owner can do
 

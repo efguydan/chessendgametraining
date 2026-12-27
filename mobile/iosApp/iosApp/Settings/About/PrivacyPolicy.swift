@@ -3,9 +3,10 @@ import Foundation
 /// What the app does with the player's data. Change it together with the code it describes.
 enum PrivacyPolicy {
     static let blocks: [TextPage.Block] = [
-        .text("Last updated on 26 December 2026"),
+        .text("Last updated on 27 December 2026"),
         .text(
-            "The app has no accounts, no ads and no analytics. Its developer does not collect any data about you."
+            "The app has no accounts, no ads and no analytics. Its developer does not collect any data about you, "
+                + "unless you test a beta version with TestFlight."
         ),
 
         .heading("On your device"),
@@ -43,6 +44,31 @@ enum PrivacyPolicy {
             "The app does not send any. If you chose in the settings of your device to share data with app developers, "
                 + "Apple passes on its own crash reports and combined usage statistics, without your name."
         ),
+
+        .heading("TestFlight"),
+        .text(
+            "TestFlight is Apple's app for testing beta versions. While you test, Apple collects crash reports and "
+                + "usage information and shares them with the developer. This includes your device model, an "
+                + "identifier for your device, your system version and language, and how often you use the app. You "
+                + "cannot turn this off, whatever you chose in the settings of your device."
+        ),
+        .text(
+            "If you send feedback, Apple and the developer also get your comments, your screenshots and more details "
+                + "about your device, such as its time zone and battery level. If you were invited by email, the "
+                + "developer sees your name and that address. If you joined through a public link, the developer sees "
+                + "neither, unless you add an email address to your feedback."
+        ),
+        .text(
+            "The developer uses all of this only to improve the app and to answer you, and passes it on to nobody. "
+                + "Apple keeps feedback for one year, and may keep crash reports and usage information until bugs are "
+                + "fixed. The developer keeps none of it for longer."
+        ),
+        .text(
+            "To have your data deleted, write to the developer. TestFlight shows the email address on the app's page, "
+                + "under App Details. If you joined through a public link, say which feedback is yours, because your "
+                + "name is not on it."
+        ),
+        .link("Privacy in TestFlight", URL(string: "https://www.apple.com/legal/privacy/data/en/test-flight/")!),
 
         .heading("Questions"),
         .text("Ask them on GitHub, where everybody can read them. Please leave out anything personal."),
