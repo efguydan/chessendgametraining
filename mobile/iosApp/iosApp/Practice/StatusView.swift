@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// Says what is happening, or asks whether to finish an easy win, always in the same place.
+/// Says what is happening, or asks the player a question, always in the same place.
 struct StatusView: View {
     let status: PracticeStatus
-    let isAsking: Bool
+    /// The question comes with a box to tick, so that it is not asked again.
+    let canRememberAnswer: Bool
     /// Centred under a board, or lined up with the goal above it.
     var alignment = HorizontalAlignment.center
     @Binding var remembersAnswer: Bool
@@ -26,7 +27,7 @@ struct StatusView: View {
                     .accessibilityLabel(status.spokenDetail ?? detail)
                     .transition(.opacity)
             }
-            if isAsking {
+            if canRememberAnswer {
                 smallButton("Remember my answer", systemImage: remembersAnswer ? "checkmark.square.fill" : "square") {
                     remembersAnswer.toggle()
                 }
@@ -41,7 +42,7 @@ struct StatusView: View {
             maxWidth: .infinity, maxHeight: .infinity, alignment: Alignment(horizontal: alignment, vertical: .center)
         )
         .animation(Motion.change, value: status)
-        .animation(Motion.change, value: isAsking)
+        .animation(Motion.change, value: canRememberAnswer)
         .accessibilityElement(children: .contain)
     }
 

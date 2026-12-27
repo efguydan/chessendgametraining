@@ -82,11 +82,11 @@ struct PracticeViewModelTests {
             play("h7", "h8", in: model)
             model.send(.board(.promote(.queen)))
             #expect(model.state.strip.map(\.san) == ["h8=Q"])
-            #expect(model.state.isAskingToFinish)
+            #expect(model.state.question == .easyWin)
             #expect(!model.state.canStepBack)
 
             model.send(.answerFinish(accepted: false, remember: true))
-            #expect(!model.state.isAskingToFinish)
+            #expect(model.state.question == nil)
             #expect(services.graph.settingsRepository.settings.value.practice.trivialPositions == .playOn)
             try await eventually("the opponent replies") { model.state.strip.count == 2 }
         }

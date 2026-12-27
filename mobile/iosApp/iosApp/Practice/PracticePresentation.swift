@@ -81,6 +81,10 @@ enum PracticePresentation {
 
     // MARK: Status
 
+    static func question(in state: PracticeUiState) -> PracticeQuestion? {
+        if state.isAskingToSolveTrivialPosition { .easyWin } else if state.drawOffer != nil { .draw } else { nil }
+    }
+
     static let hintTitle = "Hint"
     /// Once the player has read the lesson's sentence.
     static let moveHintTitle = "Show move"
@@ -93,6 +97,12 @@ enum PracticePresentation {
         showsMovesToMate: Bool, sentence: String? = nil
     ) -> PracticeStatus {
         if state.isAskingToSolveTrivialPosition { return PracticeStatus(title: "Finish this win for you?") }
+        if let offer = state.drawOffer {
+            return PracticeStatus(
+                title: "\(player.opposite.name) offers a draw",
+                detail: "You have held it for \(moves(Int(offer.moves))), and it is still a draw"
+            )
+        }
 
         let mover = state.board.sideToMove
         switch state.activity {
@@ -248,6 +258,7 @@ enum PracticePresentation {
         case .insufficientMaterial: "Neither side has enough pieces left to give mate"
         case .threefoldRepetition: "The same position came up three times"
         case .fiftyMoves: "Fifty moves went by without a capture or a pawn move"
+        case .agreement: "Both sides agreed to a draw"
         }
     }
 
@@ -258,6 +269,7 @@ enum PracticePresentation {
         case .insufficientMaterial: "Not enough pieces"
         case .threefoldRepetition: "Draw by repetition"
         case .fiftyMoves: "Draw by the fifty-move rule"
+        case .agreement: "Draw by agreement"
         }
     }
 
