@@ -1,11 +1,13 @@
 # Everything here belongs on the owner's Mac only. This repository is public.
-*.p8
 *.p12
 *.cer
 *.mobileprovision
 .env*
 !/fastlane/.env.default
 *.conf
+# The contact for App Review: first_name.txt, last_name.txt, phone_number.txt and email_address.txt.
+/fastlane/metadata/review_information/*
+!/fastlane/metadata/review_information/notes.txt
 
 # Made by the release tools.
 /vendor/

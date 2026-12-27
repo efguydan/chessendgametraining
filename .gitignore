@@ -7,3 +7,4 @@ dev-dist/
 /docs/
 twa/app/build/
 twa/*.apk
+*.p8

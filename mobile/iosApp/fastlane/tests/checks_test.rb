@@ -217,6 +217,31 @@ class CheckoutTest < Minitest::Test
   end
 end
 
+# What must never be in this public repository.
+class PrivateFilesTest < Minitest::Test
+  FASTLANE = File.expand_path("..", __dir__)
+
+  def test_git_has_nothing_about_the_contact_for_app_review
+    assert_equal ["notes.txt"], git("ls-files", "metadata/review_information").lines(chomp: true).map { |file| File.basename(file) }
+  end
+
+  def test_git_ignores_private_files
+    contact = %w[first_name last_name phone_number email_address].map { |name| "metadata/review_information/#{name}.txt" }
+    files = contact + %w[AuthKey_MADEUPKEY1.p8 ../../../AuthKey_MADEUPKEY1.p8 .env .env.local release.conf ../build/release/release.xcconfig]
+    assert_equal files, git("check-ignore", "--no-index", *files).lines(chomp: true)
+  end
+
+  def test_the_licence_has_no_contact_details
+    contact = File.read(File.join(FASTLANE, "licence_agreement.txt"), encoding: "UTF-8")[/^7\. Contact\n(.*)\z/m, 1]
+    assert_equal "[The developer's name, address, telephone number and email address. Apple asks for them here. " \
+                 "They go into App Store Connect only, never into this repository.]\n", contact
+  end
+
+  private
+
+  def git(*arguments) = Open3.capture2("git", "-C", FASTLANE, *arguments).first
+end
+
 class SignatureTest < Minitest::Test
   TEAM = "MADEUPTEAM"
   APP = "me.example.app"
