@@ -2,6 +2,13 @@
 
 One short entry per merged pull request, newest first.
 
+## Sending a build to testers from outside (December 2026)
+
+- **Landed:** the lane `testers` sends the uploaded build of our version to Apple's review, with what to test and a note for the reviewer, and gives it to the group with the public link. Apple reviews every new version, so this follows each `beta`.
+- **Decisions:** the contact for the review is not in the repository. It stays as it was typed into App Store Connect.
+- **Follow-ups:** none.
+- **Verified:** with 0.0.2, which waits for Apple's review since 28 December 2026. A small change, so without a review of its own.
+
 ## A page for testing the beta (December 2026)
 
 - **Landed:** `/iosbeta` on the website leads through joining the beta in TestFlight in three steps, and says how to send feedback. A button on Home leads there. Printed buttons are dark on white now.
