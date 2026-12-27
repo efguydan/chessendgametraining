@@ -57,5 +57,5 @@ Decorative motion stops, and motion that informs stays:
 - Pieces fade out of one square and into the next instead of sliding.
 - The result fades in without rising in its panel. The sheet on a phone moves as every sheet of the system does.
 - Rows open at once.
-- The marks of a lesson change at once.
-- Bars and rings still fill up, because that shows progress. Fades stay too.
+- Bars and rings still fill up, because that shows progress.
+- Fades stay too, with one exception: the marks of a lesson neither glide nor fade, but change at once.
