@@ -51,7 +51,6 @@ struct PracticeContentView: View {
             }
             .scrollIndicators(.hidden)
             .scrollDisabled(isTouchingBoard || contentHeight <= size.height + 1)
-            .softScrollEdges()
             .accessibilityHidden(state.result != nil)
             .overlay(alignment: arrangement == .wide ? .bottomTrailing : .bottom) {
                 ZStack(alignment: .bottom) {

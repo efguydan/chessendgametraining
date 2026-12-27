@@ -24,7 +24,8 @@ extension View {
         }
     }
 
-    /// Lets content fade out under floating controls while it scrolls. Does nothing before iOS 26.
+    /// Lets content fade out under the navigation bar while it scrolls, on every screen inside. By itself iOS 27 ends it
+    /// with a hard line. Does nothing before iOS 26.
     @ViewBuilder func softScrollEdges() -> some View {
         if #available(iOS 26, *) {
             scrollEdgeEffectStyle(.soft, for: .all)
