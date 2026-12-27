@@ -94,11 +94,7 @@ final class LessonViewModel: ObservableObject {
 
     private func main(_ progress: PlayerProgress) -> LessonMainStep {
         if let unsolved = progress.firstUnsolvedPosition(in: lesson) { return .position(Int(unsolved.index)) }
-        let last = LessonPositionId(lesson: lesson.id, index: Int32(lesson.positions.count - 1))
-        let next = services.graph.lessonCatalog.next(after: last, progress: progress, wasFinished: true)
-        guard case .lessonFinished(let finished) = onEnum(of: next), let lesson = finished.nextLesson else {
-            return .position(0)
-        }
-        return .nextLesson(lesson.id)
+        let next = services.graph.lessonCatalog.unfinishedLesson(after: lesson, progress: progress)
+        return next.map { .nextLesson($0.id) } ?? .position(0)
     }
 }

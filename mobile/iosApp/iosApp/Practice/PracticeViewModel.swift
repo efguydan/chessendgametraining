@@ -290,10 +290,8 @@ final class PracticeViewModel {
         case .position(let id):
             return (before ? catalog.position(before: id) : catalog.position(after: id)).map(PracticeStart.position)
         case .lesson(let id):
-            let index = id.index + (before ? -1 : 1)
-            let positions = services.graph.lessonCatalog[id.lesson].positions
-            guard positions.indices.contains(Int(index)) else { return nil }
-            return .lesson(LessonPositionId(lesson: id.lesson, index: index))
+            let lessons = services.graph.lessonCatalog
+            return (before ? lessons.position(before: id) : lessons.position(after: id)).map(PracticeStart.lesson)
         case .matePuzzle(_, let mateIn):
             guard !before else { return nil }
             return catalog.randomMatePuzzle(mateIn: Int32(mateIn)).map { .matePuzzle(fen: $0, mateIn: mateIn) }

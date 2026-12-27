@@ -41,7 +41,7 @@ A lesson's position is played by `PracticeViewModel`, as `PracticeStart.lesson`.
 
 - **The hint sentence.** Until a move is played, the first tap on Hint shows the lesson's sentence without telling the store, so the attempt stays clean. The next tap asks the store for a move.
 - **Where the lesson goes on.** When an attempt begins, the view model remembers whether the lesson was finished. After a success it asks `LessonCatalog.next`, and the result has the answer in `lessonStep`.
-- **Staying in the lesson.** Next and Previous in the menu go through the lesson's positions, and Random is left out. `LastPositions` remembers only positions from the catalogue, so Continue on Home does not change.
+- **Staying in the lesson.** Next and Previous in the menu go through the lesson's positions, which `LessonCatalog` knows, and Random is left out. `LastPositions` remembers only positions from the catalogue, so Continue on Home does not change.
 
 ## Navigation
 

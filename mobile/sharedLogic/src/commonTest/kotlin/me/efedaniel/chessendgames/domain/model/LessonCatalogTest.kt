@@ -100,6 +100,24 @@ class LessonCatalogTest {
     }
 
     @Test
+    fun neighboursStayInTheLesson() {
+        assertEquals(id(1), catalog.positionAfter(id(0)))
+        assertEquals(id(2), catalog.positionBefore(id(3)))
+        assertNull(catalog.positionAfter(id(3)))
+        assertNull(catalog.positionBefore(id(0)))
+    }
+
+    @Test
+    fun anUnfinishedLessonIsLookedForAllAround() {
+        val (a, b, c) = catalog.lessons
+        assertEquals(b, catalog.unfinishedLessonAfter(a, solved()))
+        assertEquals(c, catalog.unfinishedLessonAfter(a, solved("b0")))
+        assertEquals(a, catalog.unfinishedLessonAfter(b, solved("a0", "c0")))
+        // Not the lesson itself, finished or not.
+        assertNull(catalog.unfinishedLessonAfter(a, solved("b0", "c0")))
+    }
+
+    @Test
     fun nextIsTheNextUnsolvedPosition() {
         assertEquals(Position(id(1)), next(after = 0, solved("a0")))
         assertEquals(Position(id(3)), next(after = 1, solved("a1", "a2")))

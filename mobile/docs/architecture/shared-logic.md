@@ -78,6 +78,8 @@ A lesson's position is an `EndgamePosition` with a title and a hint. It is playe
 
 The app says whether the lesson was finished before the attempt, because the progress no longer shows it afterwards.
 
+Outside an attempt, `positionAfter` and `positionBefore` give the neighbours of a position within its lesson, and `unfinishedLessonAfter` the lesson that a finished one leads to.
+
 ## Settings
 
 `AppSettings` has three parts: `practice` (tablebase, repetition, search limits, trivial positions, premoves, whether to show moves to mate), `appearance`, and whether progress syncs. Each has its own setter in `SettingsRepository`.

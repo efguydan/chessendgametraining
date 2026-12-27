@@ -70,6 +70,19 @@ public class LessonCatalog internal constructor(public val groups: List<LessonGr
     public operator fun get(@ObjCName("at") id: LessonPositionId): LessonPosition =
         lessonsById.getValue(id.lesson).positions[id.index]
 
+    /** `null` after the last position of the lesson. */
+    @ObjCName("position")
+    public fun positionAfter(@ObjCName("after") id: LessonPositionId): LessonPositionId? = neighbour(id, offset = 1)
+
+    /** `null` before the first position of the lesson. */
+    @ObjCName("position")
+    public fun positionBefore(@ObjCName("before") id: LessonPositionId): LessonPositionId? = neighbour(id, offset = -1)
+
+    /** The first lesson after this one that is not finished, then the ones before it. `null` when there is none. */
+    @ObjCName("unfinishedLesson")
+    public fun unfinishedLessonAfter(@ObjCName("after") lesson: Lesson, progress: PlayerProgress): Lesson? =
+        lessons.startingAfter(lessons.indexOf(lesson)).firstOrNull { !progress.isFinished(it) }
+
     /**
      * What comes after reaching the goal of a position, with or without help.
      *
@@ -84,17 +97,17 @@ public class LessonCatalog internal constructor(public val groups: List<LessonGr
     ): NextInLesson {
         val lesson = lessonsById.getValue(id.lesson)
         if (progress.isFinished(lesson)) {
-            if (wasFinished && id.index < lesson.positions.lastIndex) {
-                return NextInLesson.Position(id.copy(index = id.index + 1))
-            }
-            return NextInLesson.LessonFinished(
-                lessons.startingAfter(lessons.indexOf(lesson)).firstOrNull { !progress.isFinished(it) },
-            )
+            val following = if (wasFinished) positionAfter(id) else null
+            return following?.let(NextInLesson::Position)
+                ?: NextInLesson.LessonFinished(unfinishedLessonAfter(lesson, progress))
         }
         val index = lesson.positions.indices.toList().startingAfter(id.index)
             .firstOrNull { !progress.isSolved(lesson.positions[it].endgame) }
         return if (index == null) NextInLesson.SamePosition else NextInLesson.Position(id.copy(index = index))
     }
+
+    private fun neighbour(id: LessonPositionId, offset: Int): LessonPositionId? =
+        id.copy(index = id.index + offset).takeIf { it.index in lessonsById.getValue(id.lesson).positions.indices }
 
     /** Everything but the element at [index], first what follows it and then what comes before. */
     private fun <T> List<T>.startingAfter(index: Int): List<T> = drop(index + 1) + take(index)
