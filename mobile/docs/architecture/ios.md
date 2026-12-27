@@ -35,6 +35,20 @@ Premoves have no view model of their own. While the store is replying, the board
 
 `StockfishAdapter` connects `StockfishKit` to the `PlatformEngine` that the shared code asks for moves.
 
+### The result of a game
+
+`PracticeArrangement` decides where the result goes. On a phone held upright, and in a narrow window on an iPad, it comes up in the system's sheet (`resultSheet`), which is as high as its content. Elsewhere it has a place of its own beside or below the board, and shows in `ResultPanel`. When the device turns, it changes from one to the other. Both draw `ResultContent`. The sheet has one line of text, which is `brief` or else `message`, and the panel has bars that compare the moves.
+
+The sheet does not dim the board, so the screen behind it stays in use. The system does not expect that everywhere, so the app takes care of a few things:
+
+- **Closing.** Swiping the sheet down is the same as "Review moves". When something else takes the result away, the sheet goes without that.
+- **Waiting.** The system forgets a sheet that comes while something else is presented, such as the question before a restart. The result waits until that is gone.
+- **Leaving.** The sheet belongs to the window and not to the screen. It goes when the player leaves the screen, and does not come up while they are swiping back.
+- **Sharing.** `ShareLink` cannot present anything while the sheet is up. The menu then shares through `UIApplication.share`, which presents from the sheet.
+- **VoiceOver** reads only the sheet while it is up, and starts at its title.
+
+After the result, `wayOn` in the state says where the main button leads. The tools show it in the place of Hint for as long as the shown position is over. The view model remembers how each line of the attempt ended, because the store forgets it when the player steps away. After a choice in the result or on that button, the tools ignore taps for a moment, because a double tap could ask for a hint.
+
 ### Lessons
 
 `LessonViewModel` steps through the main line of a lesson, which the shared code has already played out. It keeps a `PieceSprites` for the board and gives `MoveStrip` the same items as practice does. Without `onRemove` the strip is only for stepping. The space under it always fits the longest note of the lesson.
@@ -65,14 +79,16 @@ Screens use tokens and components from `DesignSystem`, never raw colours, fonts 
 
 ### Liquid Glass
 
-Only controls that float above content are glass: the move strip, the tool buttons and the result sheet. They call `floatingSurface(_:in:)`, which decides in one place:
+Only controls that float above content are glass: the move strip, the tool buttons and the result. Except for the sheet on a phone, they call `floatingSurface(_:in:)`, which decides in one place:
 
 | | iOS 26 and later | iOS 17 to 25, or Reduce Transparency |
 | --- | --- | --- |
-| Control, sheet | Glass, tinted with the theme | Solid, with an edge and a shadow |
+| Control, result panel | Glass, tinted with the theme | Solid, with an edge and a shadow |
 | Main action | Solid | Solid |
 
 Since iOS 27 glass is lighter by itself, so controls take only a quarter of their tint there. They then look much like on iOS 26, and secondary text keeps a contrast of 4.5 to 1. Tests check a simple model of that glass, not the real one, so measure screenshots again when a tint, a secondary ink or the system's glass changes.
+
+The sheet on a phone brings the system's glass, which takes no tint. `sheetOverGlass` lays the colour of the theme over it. Before iOS 26, and with Reduce Transparency, the sheet is solid.
 
 What scrolls under the navigation bar fades out softly. iOS 26 does that by itself, but iOS 27 ends it with a hard line. `RootView` therefore asks for the fade once, with `softScrollEdges` on the navigation stack, which covers every screen in it. It does so from iOS 27.2. On 27.0 the same request leaves the bar without a background, so the hard line stays there. It also stays on 27.1, which we could not test.
 

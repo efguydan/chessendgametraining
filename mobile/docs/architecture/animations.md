@@ -14,10 +14,10 @@ Every curve and duration is in `Motion` (`mobile/iosApp/iosApp/DesignSystem/Toke
 | `press` | The answer to a finger: pressed buttons, a lifted piece |
 | `progress` | Bars and rings filling up, and a full ring becoming a check |
 | `expand` | A row opening to show its positions |
-| `sheet` | The result rising, and the board making room for it |
+| `sheet` | The result rising in its panel. On a phone the system moves its own sheet |
 | `theme` | One theme fading into another |
 
-`resultDelay` lets the player see the last move before the result covers part of the board. `messageTime` is how long a confirmation stays. `buttonRest` is how long a button that has just got another meaning ignores taps.
+`resultDelay` lets the player see the last move before the result comes up. `messageTime` is how long a confirmation stays. `buttonRest` is how long a button that has just got another meaning ignores taps.
 
 `move` is shorter than the 450 ms that the shared store leaves between moves, so each move lands before the next one starts. A premove answers 560 ms after the reply, so the reply lands and stays for as long again.
 
@@ -29,6 +29,7 @@ Every curve and duration is in `Motion` (`mobile/iosApp/iosApp/DesignSystem/Toke
 - **Symbols replace each other** when a button changes meaning, such as Solve and Stop.
 - **Things that come and go** have a transition, on a container that is always there.
 - **A new theme** fades the whole window with Core Animation, because SwiftUI's animations stop at the edges of a navigation stack.
+- **The result leaves the board alone.** On a phone the system's sheet rises below it. Only a small screen, a long text or large text makes the sheet cover the lowest rows.
 - **Navigation** uses the system's own transitions. The next lesson takes the place of the shown one on the same level, where the system has none, so it fades in with `change`.
 
 ## Which piece is which
@@ -53,6 +54,6 @@ In the move strip, a move's `id` comes from the shared move tree, so a move keep
 Decorative motion stops, and motion that informs stays:
 
 - Pieces fade out of one square and into the next instead of sliding.
-- The result fades in without rising.
+- The result fades in without rising in its panel. The sheet on a phone moves as every sheet of the system does.
 - Rows open at once.
 - Bars and rings still fill up, because that shows progress. Fades stay too.
