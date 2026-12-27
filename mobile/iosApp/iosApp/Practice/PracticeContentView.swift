@@ -27,7 +27,10 @@ struct PracticeContentView: View {
             ScrollView {
                 // In a lesson the status is often a sentence of two lines, which needs some air.
                 PracticeLayout(viewport: size, statusRoom: state.isInLesson ? 52 : 40) {
-                    GoalLabel(goal: state.goal, progress: state.progress, player: state.player)
+                    GoalLabel(
+                        goal: state.goal, progress: state.progress, player: state.player,
+                        hasRoomToWrap: arrangement != .phone
+                    )
                         .modifier(HiddenByResult(isHidden: givesWay && sides?.isRoomy != true))
                     BoardView(content: state.board, onTouch: { isTouchingBoard = $0 }) { onAction(.board($0)) }
                         .clipShape(.rect(cornerRadius: arrangement == .phone ? 0 : Radius.board))
@@ -144,6 +147,8 @@ private struct GoalLabel: View {
     let goal: String
     let progress: PracticeProgress
     let player: Side
+    /// The board keeps its place when the text takes another line.
+    let hasRoomToWrap: Bool
 
     @Environment(\.palette) private var palette
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -173,19 +178,23 @@ private struct GoalLabel: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// Stays on one line with a composer, so that the board has the same place in every position. Two long names may
-    /// lose a few letters for it. Larger text takes a second line.
-    private var progressLine: some View {
-        ViewThatFits(in: .horizontal) {
-            ForEach(progress.lines, id: \.self) { Text($0).lineLimit(1) }
-            if let names = progress.composer.last, dynamicTypeSize <= .large {
-                HStack(spacing: Spacing.tight) {
-                    Text(names)
-                    Text(progress.result).layoutPriority(1)
+    /// On a phone it stays on one line with a composer, so that the board has the same place in every position. Two
+    /// long names may lose a few letters for it. Larger text takes a second line if even the shortest form needs it.
+    @ViewBuilder private var progressLine: some View {
+        if hasRoomToWrap {
+            Text(progress.text)
+        } else {
+            ViewThatFits(in: .horizontal) {
+                ForEach(progress.lines, id: \.self) { Text($0).lineLimit(1) }
+                if let names = progress.composer.last, dynamicTypeSize <= .large {
+                    HStack(spacing: Spacing.tight) {
+                        Text(names)
+                        Text(progress.result).layoutPriority(1)
+                    }
+                    .lineLimit(1)
+                } else {
+                    Text(progress.text)
                 }
-                .lineLimit(1)
-            } else {
-                Text(progress.text)
             }
         }
     }

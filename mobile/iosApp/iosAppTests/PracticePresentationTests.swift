@@ -227,6 +227,7 @@ struct PracticePresentationTests {
         #expect(two.spoken == "Composed by V. Smyslov and G. Levenfish in 1957. Missed last time")
 
         #expect(credit("N. Grigoriev", 1932, Attempt.Solved(halfMoves: 60), draw).text == "N. Grigoriev, 1932. Solved")
+        #expect(credit("V. and M. Platov", 1909).composer == ["V. and M. Platov, 1909", "V. and M. Platov"])
         #expect(credit("W. Batley and others", 1914).composer.last == "Batley and others")
         #expect(credit("H. van der Heijden", 2001).composer.last == "van der Heijden")
         #expect(credit("Pfeiffer", nil).composer == ["Pfeiffer"])
@@ -239,25 +240,29 @@ struct PracticePresentationTests {
         #expect(solved.spoken == "Composed by L. Prokeš in 1946. Mate in 8, solved in 9 moves")
     }
 
-    /// The width of an iPhone SE, without the margins and the king beside the text.
-    @Test func composersFitOnOneLineOfASmallPhone() throws {
+    /// Beside the king on an iPhone SE, even the shortest form of a name can be too wide, and then loses its last
+    /// letters. That may happen only to long names, and to few of the 1,100 names with their years.
+    @Test func onlyAFewLongNamesAreCutOnASmallPhone() throws {
         let catalog = try AppServices.forTesting(engine: ScriptedEngine()).graph.positionCatalog
         let composers = Set(catalog.categories.flatMap(\.subcategories).flatMap(\.games).compactMap(\.composer))
         #expect(composers.count > 1000)
         let font = TextStyle.detail.uiFont(growingLike: .subheadline, isBold: false, upTo: 15)
         #expect(font.fontName == "Figtree-Medium")
-        func isTooLong(_ line: String) -> Bool { line.size(withAttributes: [.font: font]).width > 375 - 32 - 56 }
+        let margins = 2 * Spacing.large, king = 50 + Spacing.medium
+        func isTooWide(_ line: String) -> Bool {
+            line.size(withAttributes: [.font: font]).width > 375 - margins - king
+        }
 
-        for (attempt, shows) in [
-            (nil, false), (Attempt.Failed.shared, false), (Attempt.Solved(halfMoves: 23), false),
-            (nil, true), (Attempt.Solved(halfMoves: 23), true)
+        for (attempt, showsMovesToMate, most) in [
+            (nil, false, 15), (Attempt.Failed.shared, false, 20), (Attempt.Solved(halfMoves: 23), false, 45),
+            (nil, true, 75), (Attempt.Solved(halfMoves: 23), true, 65)
         ] {
-            let long = composers.filter { composer in
-                credit(composer.name, composer.year?.int32Value, attempt, shows: shows).lines.allSatisfy(isTooLong)
+            let cut = composers.filter { composer in
+                credit(composer.name, composer.year?.int32Value, attempt, shows: showsMovesToMate)
+                    .lines.allSatisfy(isTooWide)
             }
-            // The rest are mostly pairs, and lose a few letters.
-            #expect(long.allSatisfy { $0.name.count > 18 })
-            #expect(long.count < (shows ? 80 : 50))
+            #expect(cut.count <= most)
+            #expect(cut.allSatisfy { $0.name.count > 17 })
         }
     }
 }

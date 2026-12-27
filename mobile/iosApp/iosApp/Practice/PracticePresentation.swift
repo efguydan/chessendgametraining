@@ -53,7 +53,9 @@ enum PracticePresentation {
     /// Where there is little room, the year goes first and then the initials, as books do it.
     private static func credit(_ composer: Composer, _ progress: String) -> PracticeProgress {
         let name = composer.name
-        let surnames = name.split(separator: " ").filter { !$0.hasSuffix(".") }.joined(separator: " ")
+        // "V. and M. Platov" is as short as it gets.
+        let surnames = name.contains(". and ")
+            ? name : name.split(separator: " ").filter { !$0.hasSuffix(".") }.joined(separator: " ")
         var forms = [composer.year.map { "\(name), \($0)" } ?? name]
         for form in [name, surnames] where form != forms.last { forms.append(form) }
         let spoken = "Composed by \(name)" + (composer.year.map { " in \($0)" } ?? "")
