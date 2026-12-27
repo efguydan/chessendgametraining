@@ -4,13 +4,14 @@ import me.efedaniel.chessendgames.domain.model.Board
 import me.efedaniel.chessendgames.domain.model.GameEnd
 import me.efedaniel.chessendgames.domain.model.Move
 import me.efedaniel.chessendgames.domain.model.PlayedMove
+import me.efedaniel.chessendgames.domain.model.Premove
 import me.efedaniel.chessendgames.domain.model.Square
 import kotlin.native.ObjCName
 
 public enum class PracticeActivity {
     IDLE,
 
-    /** The opponent is choosing a reply. */
+    /** The opponent is choosing a reply, or has just replied and the player's premove is about to answer it. */
     REPLYING,
     FINDING_HINT,
 
@@ -69,6 +70,16 @@ public data class PracticeUiState(
     val canRequestReply: Boolean,
     val canStepBack: Boolean,
     val canStepForward: Boolean,
+    /** The moves that wait for the opponent's reply, in order. */
+    val premoves: List<Premove>,
+    /**
+     * What [PracticeUiAction.Premove] can add now, whatever stands in the way. Empty unless the opponent is thinking.
+     * A move from where the premoves leave a piece joins the end of the queue. A move from where the piece really
+     * stands replaces its premoves.
+     */
+    val possiblePremoves: List<Move>,
+    /** Not right after the last premove has gone, so that a late tap on a button to clear it asks for no hint. */
+    val canRequestHint: Boolean,
 ) {
     val lastMove: Move? get() = line.getOrNull(currentIndex)?.played?.move
 
@@ -87,6 +98,8 @@ public sealed class PracticeUiAction {
     /** Asks the opponent to move, when [PracticeUiState.canRequestReply] says they are waiting to be asked. */
     public data object RequestReply : PracticeUiAction()
     public data object RequestHint : PracticeUiAction()
+
+    /** Plays both sides to the end. Interrupts the opponent when they are thinking. */
     public data object Solve : PracticeUiAction()
 
     /** Stops solving or looking for a hint, and hands the position back to the player. */
@@ -95,6 +108,7 @@ public sealed class PracticeUiAction {
     public data class AnswerTrivialSolve(val isAccepted: Boolean) : PracticeUiAction()
     public data object Restart : PracticeUiAction()
 
+    // Going to another move interrupts the opponent when they are thinking.
     public data object StepBack : PracticeUiAction()
     public data object StepForward : PracticeUiAction()
     public data object GoToStart : PracticeUiAction()
@@ -103,11 +117,27 @@ public sealed class PracticeUiAction {
 
     /** Removes a move and everything after it. */
     public data class RemoveMove(val id: Int) : PracticeUiAction()
+
+    /** Queues one of [PracticeUiState.possiblePremoves]. */
+    public data class Premove(val move: Move) : PracticeUiAction()
+
+    /** Removes a premove and the ones after it. */
+    public data class RemovePremove(val id: Int) : PracticeUiAction()
+    public data object ClearPremoves : PracticeUiAction()
+
+    /** Keeps the next premove back while a finger rests on the button that clears them. */
+    public data class HoldPremoves(val isHeld: Boolean) : PracticeUiAction()
+
+    /**
+     * The player cannot see the board, for example because another app is in front. No premove is played until they
+     * are back and have had the usual time to see the reply.
+     */
+    public data class SetAway(val isAway: Boolean) : PracticeUiAction()
 }
 
 /** Something that happened once. The state already shows it when the event arrives. */
 public sealed class PracticeUiEvent {
-    public data class Moved(val played: PlayedMove) : PracticeUiEvent()
+    public data class Moved(val played: PlayedMove, val isPremove: Boolean = false) : PracticeUiEvent()
     public data class Noticed(val notice: PracticeNotice) : PracticeUiEvent()
     public data class Finished(val outcome: PracticeOutcome) : PracticeUiEvent()
 }
@@ -121,4 +151,7 @@ public sealed class PracticeNotice {
     public data object WinNoLongerForced : PracticeNotice()
     public data object TablebaseUnavailable : PracticeNotice()
     public data object EngineFailed : PracticeNotice()
+
+    /** After the opponent's reply [premove] was not legal, so all [count] premoves are gone. */
+    public data class PremoveNotPossible(val premove: Premove, val count: Int) : PracticeNotice()
 }

@@ -53,6 +53,7 @@ final class SettingsViewModel {
 
         case .strength(let strength):
             repository.setPractice(practice.with(searchDepth: strength.depth, searchSeconds: strength.seconds))
+        case .premoves(let isOn): repository.setPractice(practice.with(allowsPremoves: isOn))
         case .tablebase(let isOn): repository.setPractice(practice.with(useTablebase: isOn))
         case .movesToMate(let isOn): repository.setPractice(practice.with(showsMovesToMate: isOn))
         case .easyWins(let choice): repository.setPractice(practice.with(trivialPositions: choice))
@@ -95,11 +96,12 @@ final class SettingsViewModel {
     }
 }
 
-private extension PracticeSettings {
+extension PracticeSettings {
     /// A copy with some values changed. Kotlin's own `copy` needs every value from Swift.
     func with(
         useTablebase: Bool? = nil, countsRepetition: Bool? = nil, searchDepth: Int32? = nil,
-        searchSeconds: Int32? = nil, trivialPositions: TrivialPositions? = nil, showsMovesToMate: Bool? = nil
+        searchSeconds: Int32? = nil, trivialPositions: TrivialPositions? = nil, showsMovesToMate: Bool? = nil,
+        allowsPremoves: Bool? = nil
     ) -> PracticeSettings {
         PracticeSettings(
             useTablebase: useTablebase ?? self.useTablebase,
@@ -107,7 +109,8 @@ private extension PracticeSettings {
             searchDepth: searchDepth ?? self.searchDepth,
             searchSeconds: searchSeconds ?? self.searchSeconds,
             trivialPositions: trivialPositions ?? self.trivialPositions,
-            showsMovesToMate: showsMovesToMate ?? self.showsMovesToMate
+            showsMovesToMate: showsMovesToMate ?? self.showsMovesToMate,
+            allowsPremoves: allowsPremoves ?? self.allowsPremoves
         )
     }
 }

@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import me.efedaniel.chessendgames.data.repository.ResultRecorder
@@ -27,6 +28,8 @@ import me.efedaniel.chessendgames.domain.model.Goal
 import me.efedaniel.chessendgames.domain.model.Move
 import me.efedaniel.chessendgames.domain.model.MoveTree
 import me.efedaniel.chessendgames.domain.model.PracticeSettings
+import me.efedaniel.chessendgames.domain.model.Premove
+import me.efedaniel.chessendgames.domain.model.PremovePlan
 import me.efedaniel.chessendgames.domain.model.Side
 import me.efedaniel.chessendgames.domain.model.TrivialPositions
 import me.efedaniel.chessendgames.domain.usecase.Advice
@@ -83,11 +86,24 @@ public class PracticeStore internal constructor(
     private var hasStoppedTrivialSolve = false
     private var isTablebaseReachable = true
 
+    /** Only while the opponent is replying, or behind the question about a trivial position. */
+    private var premoves = emptyList<Premove>()
+    private var nextPremoveId = 0
+    private val arePremovesHeld = MutableStateFlow(false)
+    private var isAway = false
+    private var hintRest: Job? = null
+    private var isHintResting = false
+
     private val practiceSettings: PracticeSettings get() = settings.settings.value.practice
     private val end: GameEnd? get() = tree.game.end(practiceSettings.countsRepetition)
     private val canMove: Boolean
         get() = activity == PracticeActivity.IDLE && !isAskingToSolveTrivialPosition && end == null
     private val canRequestReply: Boolean get() = canMove && !isManual && tree.board.sideToMove != player
+    private val canPremove: Boolean get() = activity == PracticeActivity.REPLYING && practiceSettings.allowsPremoves
+
+    /** The opponent has replied, and the first premove is about to answer. */
+    private val isShowingReply: Boolean
+        get() = activity == PracticeActivity.REPLYING && tree.board.sideToMove == player
 
     private val _state = MutableStateFlow(snapshot())
     public val state: StateFlow<PracticeUiState> = _state.asStateFlow()
@@ -103,7 +119,12 @@ public class PracticeStore internal constructor(
 
     init {
         // Whether repetition counts decides if the position is over.
-        scope.launch { settings.settings.collect { publish() } }
+        scope.launch {
+            settings.settings.collect {
+                if (!it.practice.allowsPremoves) keepPremoves(0)
+                publish()
+            }
+        }
     }
 
     public fun onAction(@ObjCName(swiftName = "_") action: PracticeUiAction) {
@@ -111,8 +132,9 @@ public class PracticeStore internal constructor(
             PracticeUiAction.Begin -> begin()
             is PracticeUiAction.Play -> play(action.move)
             PracticeUiAction.RequestReply -> replyIfNeeded()
-            PracticeUiAction.RequestHint -> if (canMove) think(PracticeActivity.FINDING_HINT)
-            PracticeUiAction.Solve -> if (canMove) think(PracticeActivity.SOLVING)
+            PracticeUiAction.RequestHint -> if (canMove && !isHintResting) think(PracticeActivity.FINDING_HINT)
+            PracticeUiAction.Solve ->
+                if (canMove || activity == PracticeActivity.REPLYING) think(PracticeActivity.SOLVING)
             PracticeUiAction.Stop -> stop()
             is PracticeUiAction.SetManual -> setManual(action.isManual)
             is PracticeUiAction.AnswerTrivialSolve -> answerTrivialSolve(action.isAccepted)
@@ -123,6 +145,11 @@ public class PracticeStore internal constructor(
             PracticeUiAction.GoToEnd -> navigate { goToEnd() }
             is PracticeUiAction.GoToMove -> navigate { goTo(action.id) }
             is PracticeUiAction.RemoveMove -> navigate { remove(action.id) }
+            is PracticeUiAction.Premove -> premove(action.move)
+            is PracticeUiAction.RemovePremove -> keepPremoves(premoves.indexOfFirst { it.id == action.id })
+            PracticeUiAction.ClearPremoves -> keepPremoves(0)
+            is PracticeUiAction.HoldPremoves -> arePremovesHeld.value = action.isHeld && premoves.isNotEmpty()
+            is PracticeUiAction.SetAway -> setAway(action.isAway)
         }
         publish()
     }
@@ -138,13 +165,13 @@ public class PracticeStore internal constructor(
         if (tree.isEmpty) replyIfNeeded()
     }
 
-    private fun play(move: Move) {
+    private fun play(move: Move, isPremove: Boolean = false) {
         if (!canMove || !tree.board.isLegal(move)) return
         if (tree.board.sideToMove != player) isAssisted = true
         hint = null
         outcome = null
         val played = tree.play(move) ?: return
-        pendingEvents += PracticeUiEvent.Moved(played)
+        pendingEvents += PracticeUiEvent.Moved(played, isPremove)
         if (finishIfOver() || offerTrivialSolve()) return
         replyIfNeeded()
     }
@@ -164,14 +191,17 @@ public class PracticeStore internal constructor(
 
     private fun setManual(manual: Boolean) {
         isManual = manual
-        if (manual && activity == PracticeActivity.REPLYING) stopThinking()
+        if (manual) {
+            if (activity == PracticeActivity.REPLYING) stopThinking()
+            keepPremoves(0)
+        }
         if (!manual) replyIfNeeded()
     }
 
     private fun answerTrivialSolve(isAccepted: Boolean) {
         if (!isAskingToSolveTrivialPosition) return
         isAskingToSolveTrivialPosition = false
-        if (isAccepted) solveTrivialPosition() else replyIfNeeded()
+        if (isAccepted) solveTrivialPosition() else if (!answerWithPremove()) replyIfNeeded()
     }
 
     private fun restart() {
@@ -190,11 +220,87 @@ public class PracticeStore internal constructor(
     }
 
     private fun navigate(change: MoveTree.() -> Unit) {
-        if (activity != PracticeActivity.IDLE || isAskingToSolveTrivialPosition) return
+        val isReplying = activity == PracticeActivity.REPLYING
+        if ((activity != PracticeActivity.IDLE && !isReplying) || isAskingToSolveTrivialPosition) return
+        val before = tree.current
+        tree.change()
+        // Only going somewhere else interrupts the opponent.
+        if (isReplying && tree.current == before) return
+        stopThinking()
         hint = null
         outcome = null
-        tree.change()
         if (tree.current == null) replyIfNeeded()
+    }
+
+    // endregion
+
+    // region Premoves
+
+    private fun premove(move: Move) {
+        if (!canPremove) return
+        premoves = PremovePlan(tree.board, player, premoves).adding(move, nextPremoveId) ?: return
+        nextPremoveId += 1
+    }
+
+    /** Drops every premove after the first [count]. */
+    private fun keepPremoves(count: Int) {
+        if (count !in premoves.indices) return
+        premoves = premoves.take(count)
+        if (premoves.isNotEmpty()) return
+        arePremovesHeld.value = false
+        restHint()
+        // The opponent has replied already, so the player can move now.
+        if (isShowingReply) stopThinking()
+    }
+
+    /** Hint takes the place of the button that clears the premoves, and must not get a tap that was meant for that. */
+    private fun restHint() {
+        hintRest?.cancel()
+        isHintResting = true
+        hintRest = scope.launch {
+            delay(HINT_REST)
+            isHintResting = false
+            publish()
+        }
+    }
+
+    private fun setAway(isAway: Boolean) {
+        this.isAway = isAway
+        if (!isShowingReply) return
+        // The time to see the reply starts when the player is back, however much of it had passed.
+        thinking?.cancel()
+        answerWithPremove()
+    }
+
+    /**
+     * Shows the reply for a moment and then plays the first premove, once the player is there to see it. Returns
+     * `false` when there is none to play.
+     */
+    private fun answerWithPremove(): Boolean {
+        if (premoves.isEmpty() || tree.board.sideToMove != player) return false
+        activity = PracticeActivity.REPLYING
+        if (isAway) return true
+        thinking = scope.launch {
+            delay(REPLY_SHOWN)
+            arePremovesHeld.first { !it }
+            playPremove()
+            publish()
+        }
+        return true
+    }
+
+    /** Plays the first premove exactly as if the player had made the move now. */
+    private fun playPremove() {
+        val next = premoves.first()
+        val count = premoves.size
+        if (!tree.board.isLegal(next.move)) {
+            keepPremoves(0)
+            notice(PracticeNotice.PremoveNotPossible(next, count))
+            return
+        }
+        activity = PracticeActivity.IDLE
+        if (count == 1) keepPremoves(0) else premoves = premoves.drop(1)
+        play(next.move, isPremove = true)
     }
 
     // endregion
@@ -215,6 +321,7 @@ public class PracticeStore internal constructor(
         thinking = null
         activity = PracticeActivity.IDLE
         isSolvingTrivialPosition = false
+        keepPremoves(0)
     }
 
     private fun think(activity: PracticeActivity) {
@@ -222,6 +329,7 @@ public class PracticeStore internal constructor(
         hint = null
         outcome = null
         this.activity = activity
+        if (activity != PracticeActivity.REPLYING) keepPremoves(0)
         thinking = scope.launch {
             do {
                 val advice = try {
@@ -259,13 +367,18 @@ public class PracticeStore internal constructor(
             return false
         }
         val played = tree.play(advice.move) ?: return giveUp()
-        if (activity == PracticeActivity.SOLVING && !isSolvingTrivialPosition) isAssisted = true
+        // A reply is no help, also when the solver makes it.
+        val helps = activity == PracticeActivity.SOLVING && !isSolvingTrivialPosition && played.side == player
+        if (helps) isAssisted = true
         pendingEvents += PracticeUiEvent.Moved(played)
         if (finishIfOver()) return false
         if (activity == PracticeActivity.SOLVING) return true
 
         activity = PracticeActivity.IDLE
-        if (!offerTrivialSolve()) announce(advice)
+        if (!offerTrivialSolve()) {
+            announce(advice)
+            answerWithPremove()
+        }
         return false
     }
 
@@ -358,11 +471,18 @@ public class PracticeStore internal constructor(
             canRequestReply = canRequestReply,
             canStepBack = tree.canStepBack,
             canStepForward = tree.canStepForward,
+            premoves = premoves,
+            possiblePremoves = if (canPremove) PremovePlan(board, player, premoves).moves else emptyList(),
+            canRequestHint = canMove && !isHintResting,
         )
     }
 
     // endregion
 }
+
+/** Long enough for the reply to arrive on its square and stay there for about 0.3 seconds. */
+private val REPLY_SHOWN = 560.milliseconds
+private val HINT_REST = 600.milliseconds
 
 private val PracticeSettings.limit: SearchLimit get() = SearchLimit(searchDepth, searchSeconds * 1000)
 

@@ -19,7 +19,7 @@ Every curve and duration is in `Motion` (`mobile/iosApp/iosApp/DesignSystem/Toke
 
 `resultDelay` lets the player see the last move before the result covers part of the board. `messageTime` is how long a confirmation stays.
 
-`move` is shorter than the 450 ms that the shared store leaves between moves, so each move lands before the next one starts.
+`move` is shorter than the 450 ms that the shared store leaves between moves, so each move lands before the next one starts. A premove answers 560 ms after the reply, so the reply lands and stays for as long again.
 
 ## Patterns
 
@@ -44,7 +44,9 @@ Opening another position gives every piece a new identity, so the old ones fade 
 
 A dragged piece follows the finger without animation, larger and above it. When it is let go it takes the `move` curve from there, to its new square or back.
 
-In the move strip, a move's `id` comes from the shared move tree, so a move keeps its place when the line changes behind it.
+A piece with a premove stays where it is, because it has not moved yet. Its planned squares and faded copies fade in and out with `change`, and a dragged copy follows the finger. If the reply comes during the drag, the piece itself replaces the copy at the finger at once. When the premove is played, the piece slides like any other and the copy on its new square fades.
+
+In the move strip, a move's `id` comes from the shared move tree, so a move keeps its place when the line changes behind it. When something is added at its end, a scroll anchor keeps the end in view, because an animated scroll goes to where the end was before. Since iOS 27 the anchor misses the small last steps of an animation, so the strip also scrolls to its end at every step while it grows. Stepping through the line scrolls with `change`.
 
 ## Reduce Motion
 

@@ -1,16 +1,10 @@
 package me.efedaniel.chessendgames.presentation.store
 
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import me.efedaniel.chessendgames.data.local.PlatformChessEngine
-import me.efedaniel.chessendgames.data.repository.ResultRecorder
 import me.efedaniel.chessendgames.data.repository.TablebaseResult
 import me.efedaniel.chessendgames.data.repository.TablebaseResult.Candidate
 import me.efedaniel.chessendgames.domain.model.Attempt
@@ -23,18 +17,12 @@ import me.efedaniel.chessendgames.domain.model.PracticeSettings
 import me.efedaniel.chessendgames.domain.model.Side
 import me.efedaniel.chessendgames.domain.model.Square
 import me.efedaniel.chessendgames.domain.model.TrivialPositions
-import me.efedaniel.chessendgames.domain.usecase.ChessEngine
-import me.efedaniel.chessendgames.domain.usecase.EngineException
-import me.efedaniel.chessendgames.domain.usecase.EngineReply
 import me.efedaniel.chessendgames.domain.usecase.EngineScore
-import me.efedaniel.chessendgames.domain.usecase.MoveAdvisor
-import me.efedaniel.chessendgames.domain.usecase.SearchLimit
 import me.efedaniel.chessendgames.presentation.state.PracticeActivity
 import me.efedaniel.chessendgames.presentation.state.PracticeNotice
 import me.efedaniel.chessendgames.presentation.state.PracticeUiAction
 import me.efedaniel.chessendgames.presentation.state.PracticeUiEvent
 import me.efedaniel.chessendgames.testutil.FakePlatformEngine
-import me.efedaniel.chessendgames.testutil.FakeSettingsRepository
 import me.efedaniel.chessendgames.testutil.FakeTablebase
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -46,72 +34,6 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/** 1. Kf7 Kh7 2. Qh1# */
-private const val MATE_IN_TWO = "7k/8/5K2/8/8/8/8/6Q1 w - - 0 1"
-
-/** 1. Qxg2 leaves Black with a bare king. */
-private const val ALMOST_TRIVIAL = "7k/8/5K2/8/8/8/6p1/6Q1 w - - 0 1"
-
-/** Answers with a prepared move for each number of half-moves already played. */
-private class ScriptedEngine(
-    val replies: MutableMap<Int, String>,
-    private val score: EngineScore = EngineScore.Mate(-1),
-) : ChessEngine {
-    override suspend fun bestMove(fen: String, moves: List<Move>, limit: SearchLimit): EngineReply {
-        val reply = replies[moves.size]?.let(Move::of) ?: throw EngineException("not in the script")
-        return EngineReply(reply, score)
-    }
-}
-
-private class Harness(
-    private val testScope: TestScope,
-    fen: String,
-    engine: ChessEngine,
-    goal: Goal = Goal.CHECKMATE,
-    moveLimit: Int? = null,
-    player: Side? = null,
-    pace: Duration = Duration.ZERO,
-    tablebase: FakeTablebase = FakeTablebase(),
-    settings: PracticeSettings = PracticeSettings(useTablebase = false),
-) {
-    val settings = FakeSettingsRepository(settings)
-    val results = mutableListOf<Attempt>()
-    val events = mutableListOf<PracticeUiEvent>()
-    val notices get() = events.filterIsInstance<PracticeUiEvent.Noticed>().map { it.notice }
-
-    val store = PracticeStore(
-        challenge = Challenge(fen, goal, mateIn = null, moveLimit = moveLimit),
-        player = player,
-        settings = this.settings,
-        advisor = MoveAdvisor(engine, tablebase),
-        recorder = ResultRecorder { attempt, _ -> results.add(attempt) && attempt != Attempt.Failed },
-        scope = CoroutineScope(StandardTestDispatcher(testScope.testScheduler) + SupervisorJob()),
-        pace = pace,
-    )
-    val state get() = store.state.value
-    val sans get() = state.line.map { it.played.san }
-
-    init {
-        testScope.backgroundScope.launch { store.events.collect { events += it } }
-        testScope.runCurrent()
-    }
-
-    fun play(vararg moves: String) = moves.forEach { act(PracticeUiAction.Play(Move.of(it)!!)) }
-
-    /** Performs the action and waits for the app to finish what it started. */
-    fun act(action: PracticeUiAction) {
-        store.onAction(action)
-        settle()
-    }
-
-    fun settle() {
-        testScope.advanceUntilIdle()
-        // Events are collected as background work, which is not waited for.
-        testScope.runCurrent()
-        assertEquals(PracticeActivity.IDLE, state.activity)
-    }
-}
-
 class PracticeStoreTest {
     private fun TestScope.harness(
         fen: String,
@@ -122,7 +44,7 @@ class PracticeStoreTest {
         score: EngineScore = EngineScore.Mate(-1),
         pace: Duration = Duration.ZERO,
         settings: PracticeSettings = PracticeSettings(useTablebase = false),
-    ) = Harness(
+    ) = PracticeHarness(
         this, fen, ScriptedEngine(mutableMapOf(*replies), score), goal, moveLimit, player, pace, settings = settings,
     )
 
@@ -372,7 +294,7 @@ class PracticeStoreTest {
     @Test
     fun stoppingAHintDoesNotMakeTheOpponentMove() = runTest {
         val engine = FakePlatformEngine()
-        val harness = Harness(this, MATE_IN_TWO, PlatformChessEngine(engine))
+        val harness = PracticeHarness(this, MATE_IN_TWO, PlatformChessEngine(engine))
         harness.act(PracticeUiAction.SetManual(true))
         harness.play("f6f7")
         harness.act(PracticeUiAction.StepBack)
@@ -420,7 +342,7 @@ class PracticeStoreTest {
 
     @Test
     fun outcomeGoesAwayWhenPlayGoesOn() = runTest {
-        fun repeated(): Harness {
+        fun repeated(): PracticeHarness {
             val harness = harness("8/3k4/8/8/8/8/2K5/2Q5 w - - 0 1", 8 to "c1d1", 9 to "d7e7")
             harness.act(PracticeUiAction.SetManual(true))
             harness.play("c1d1", "d7e7", "d1c1", "e7d7", "c1d1", "d7e7", "d1c1", "e7d7")
@@ -463,7 +385,7 @@ class PracticeStoreTest {
     @Test
     fun opponentCanBeAskedAgainAfterAFailure() = runTest {
         val engine = ScriptedEngine(mutableMapOf())
-        val harness = Harness(this, MATE_IN_TWO, engine)
+        val harness = PracticeHarness(this, MATE_IN_TWO, engine)
         harness.play("f6f7")
         assertEquals(listOf<PracticeNotice>(PracticeNotice.EngineFailed), harness.notices)
         assertTrue(harness.state.canRequestReply)
@@ -496,7 +418,9 @@ class PracticeStoreTest {
     fun restartTriesTheTablebaseAgain() = runTest {
         val tablebase = FakeTablebase()
         val engine = ScriptedEngine(mutableMapOf(1 to "h8g8"))
-        val harness = Harness(this, ALMOST_TRIVIAL, engine, tablebase = tablebase, settings = PracticeSettings())
+        val harness = PracticeHarness(
+            this, ALMOST_TRIVIAL, engine, tablebase = tablebase, settings = PracticeSettings(),
+        )
         harness.play("g1e3")
         assertEquals("h8g8", harness.state.lastMove?.uci)
         assertTrue(PracticeNotice.TablebaseUnavailable in harness.notices)
@@ -511,7 +435,9 @@ class PracticeStoreTest {
     fun returnsToATablebaseThatOnlyWantedSilence() = runTest {
         val tablebase = FakeTablebase(TablebaseResult("draw", moves = listOf(Candidate("h8h7", "draw"))))
         val engine = ScriptedEngine(mutableMapOf(1 to "h8g8"))
-        val harness = Harness(this, ALMOST_TRIVIAL, engine, tablebase = tablebase, settings = PracticeSettings())
+        val harness = PracticeHarness(
+            this, ALMOST_TRIVIAL, engine, tablebase = tablebase, settings = PracticeSettings(),
+        )
         tablebase.isSilent = true
         harness.play("g1e3")
         assertEquals("h8g8", harness.state.lastMove?.uci)
@@ -526,7 +452,7 @@ class PracticeStoreTest {
     @Test
     fun playsTheTablebaseMoveWithoutAskingTheEngine() = runTest {
         val engine = FakePlatformEngine()
-        val harness = Harness(
+        val harness = PracticeHarness(
             this, ALMOST_TRIVIAL, PlatformChessEngine(engine),
             tablebase = FakeTablebase(TablebaseResult("draw", moves = listOf(Candidate("h8h7", "draw")))),
             settings = PracticeSettings(),
@@ -540,7 +466,7 @@ class PracticeStoreTest {
     @Test
     fun stoppingOrLeavingCancelsTheSearch() = runTest {
         val engine = FakePlatformEngine()
-        val harness = Harness(this, MATE_IN_TWO, PlatformChessEngine(engine))
+        val harness = PracticeHarness(this, MATE_IN_TWO, PlatformChessEngine(engine))
         harness.store.onAction(PracticeUiAction.Solve)
         runCurrent()
         assertEquals(PracticeActivity.SOLVING, harness.state.activity)

@@ -18,6 +18,8 @@ nonisolated enum TextStyle {
     case rowTitle
     case action
     case move
+    /// A move that has not been played yet.
+    case premove
     /// Above a group of rows.
     case groupTitle
     case label
@@ -36,7 +38,7 @@ nonisolated enum TextStyle {
         case .mainAction, .sectionTitle: 19
         case .number: 18
         case .cardTitle, .screenTitle, .status, .body: 17
-        case .rowTitle, .action, .move: 16
+        case .rowTitle, .action, .move, .premove: 16
         case .groupTitle, .label, .detail: 15
         case .smallLabel, .note: 14
         case .caption, .toolLabel: 13
@@ -47,7 +49,7 @@ nonisolated enum TextStyle {
         switch self {
         case .resultTitle, .appTitle, .goal, .mainAction, .sectionTitle: .extraBold
         case .number, .cardTitle, .screenTitle, .rowTitle, .action, .move, .groupTitle: .bold
-        case .status, .label, .smallLabel, .toolLabel: .semiBold
+        case .status, .premove, .label, .smallLabel, .toolLabel: .semiBold
         case .body, .detail, .note, .caption: .medium
         }
     }
@@ -59,7 +61,7 @@ nonisolated enum TextStyle {
         case .mainAction, .sectionTitle, .number: .title3
         case .cardTitle, .screenTitle: .headline
         case .status, .body: .body
-        case .rowTitle, .action, .move: .callout
+        case .rowTitle, .action, .move, .premove: .callout
         case .groupTitle, .label, .detail, .smallLabel, .note: .subheadline
         case .caption, .toolLabel: .footnote
         }

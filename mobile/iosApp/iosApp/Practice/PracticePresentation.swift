@@ -57,17 +57,27 @@ enum PracticePresentation {
         }
     }
 
+    static func premoves(_ premoves: [Premove]) -> [PremoveItem] {
+        premoves.enumerated().map { index, premove in
+            PremoveItem(
+                id: .init(value: premove.id), san: premove.san,
+                spoken: "Premove \(index + 1), \(words(for: premove))"
+            )
+        }
+    }
+
     // MARK: Status
 
+    /// - Parameter notices: What the shared code said about the shown position, oldest first.
     static func status(
-        _ state: PracticeUiState, goal: Goal, player: Side, notice: PracticeNotice?, isOffline: Bool,
+        _ state: PracticeUiState, goal: Goal, player: Side, notices: [PracticeNotice], isOffline: Bool,
         showsMovesToMate: Bool
     ) -> PracticeStatus {
         if state.isAskingToSolveTrivialPosition { return PracticeStatus(title: "Finish this win for you?") }
 
         let mover = state.board.sideToMove
         switch state.activity {
-        case .replying: return PracticeStatus(title: "\(mover.name) is thinking")
+        case .replying: return PracticeStatus(title: "\(player.opposite.name) is thinking")
         case .findingHint: return PracticeStatus(title: "Looking for a good move")
         case .solving: return PracticeStatus(title: "Solving")
         case .idle: break
@@ -83,7 +93,7 @@ enum PracticePresentation {
                 title: "Try \(state.hintSan ?? spoken)", spokenTitle: "Try \(spoken)", detail: offline
             )
         }
-        if case .engineFailed = notice.map(onEnum(of:)) {
+        if case .engineFailed = notices.last.map(onEnum(of:)) {
             return PracticeStatus(
                 title: "No move was found", detail: "Try again, or step back", offersReply: state.canRequestReply
             )
@@ -94,34 +104,69 @@ enum PracticePresentation {
         if state.isManual {
             return PracticeStatus(title: "\(mover.name) to move", detail: "You are moving both sides")
         }
-        return PracticeStatus(
-            title: state.board.isCheck ? "You are in check. Your move" : "Your move",
-            detail: words(for: notice, goal: goal, opponent: player.opposite, showsMovesToMate: showsMovesToMate)
-                ?? offline
-        )
+        var status = PracticeStatus(title: state.board.isCheck ? "You are in check. Your move" : "Your move")
+        let refused = notices.compactMap { $0 as? PracticeNotice.PremoveNotPossible }.last
+        let news = notices.last { !($0 is PracticeNotice.PremoveNotPossible) }
+        let opponent = player.opposite
+        if let refused {
+            // A warning takes the title, because a small screen has no room for a third line. Good news can wait.
+            if let news, let warning = warning(for: news, opponent: opponent, showsMovesToMate: showsMovesToMate) {
+                status.title = warning
+                status.isTitleNews = true
+            }
+            status.detail = refusal(of: refused.premove.san, count: refused.count)
+            status.spokenDetail = refusal(of: words(for: refused.premove), count: refused.count)
+        } else {
+            status.detail = news.flatMap {
+                words(for: $0, goal: goal, opponent: opponent, showsMovesToMate: showsMovesToMate)
+            } ?? offline
+        }
+        return status
     }
 
     static func words(for move: Move, on board: Board) -> String {
-        let piece = board.piece(at: move.from)?.kind.name ?? move.from.name
-        let promotion = move.promotion.map { ", then \($0.name)" } ?? ""
-        return "\(piece) to \(move.to.name)\(promotion)"
+        words(for: move, by: board.piece(at: move.from)?.kind.name ?? move.from.name)
+    }
+
+    static func words(for premove: Premove) -> String {
+        guard premove.rookMove == nil else {
+            return premove.san == "O-O" ? "castles king side" : "castles queen side"
+        }
+        let mover = premove.move.promotion == nil ? premove.piece.kind : .pawn
+        return words(for: premove.move, by: mover.name)
+    }
+
+    private static func words(for move: Move, by piece: String) -> String {
+        "\(piece) to \(move.to.name)" + (move.promotion.map { ", then \($0.name)" } ?? "")
+    }
+
+    private static func refusal(of move: String, count: Int32) -> String {
+        "\(count == 1 ? "Premove" : "Premoves") cleared, \(move) is not possible"
+    }
+
+    /// `nil` when the position is not worse than it should be.
+    private static func warning(for notice: PracticeNotice, opponent: Side, showsMovesToMate: Bool) -> String? {
+        switch onEnum(of: notice) {
+        case .facingMate(let mate):
+            "\(opponent.name) can " + (showsMovesToMate ? "give mate in \(moves(Int(mate.moves)))" : "force mate now")
+        case .winNoLongerForced: "The win has slipped away"
+        case .mateAvailable, .tablebaseUnavailable, .engineFailed, .premoveNotPossible: nil
+        }
     }
 
     static func words(
-        for notice: PracticeNotice?, goal: Goal, opponent: Side, showsMovesToMate: Bool
+        for notice: PracticeNotice, goal: Goal, opponent: Side, showsMovesToMate: Bool
     ) -> String? {
-        guard let notice else { return nil }
         switch onEnum(of: notice) {
         case .mateAvailable(let mate):
             if showsMovesToMate { return "You can give mate in \(moves(Int(mate.moves)))" }
             return goal == .checkmate ? "You are still winning" : "You can even win this now"
-        case .facingMate(let mate):
-            return showsMovesToMate
-                ? "\(opponent.name) can give mate in \(moves(Int(mate.moves)))"
-                : "\(opponent.name) can force mate now. Step back to try again"
-        case .winNoLongerForced:
-            return "The win has slipped away. Step back to try again"
-        case .tablebaseUnavailable, .engineFailed:
+        case .facingMate, .winNoLongerForced:
+            let warning = warning(for: notice, opponent: opponent, showsMovesToMate: showsMovesToMate)
+            // The number says enough.
+            if showsMovesToMate, case .facingMate = onEnum(of: notice) { return warning }
+            return warning.map { $0 + ". Step back to try again" }
+        case .tablebaseUnavailable, .engineFailed, .premoveNotPossible:
             return nil
         }
     }

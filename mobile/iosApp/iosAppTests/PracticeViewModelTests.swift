@@ -154,13 +154,13 @@ struct PracticeViewModelTests {
         }
     }
 
-    @Test func buttonsWaitWhileTheOpponentThinks() async throws {
+    @Test func onlyTheHintWaitsWhileTheOpponentThinks() async throws {
         try await practise(Self.queenEnding) { model, _ in
             #expect(model.state.canUseSolve && model.state.canUseHint)
             play("c1", "g5", in: model)
             #expect(model.state.activity == .replying)
-            #expect(!model.state.canStepBack && !model.state.canStepForward)
-            #expect(!model.state.canUseSolve && !model.state.canUseHint)
+            #expect(model.state.canStepBack && !model.state.canStepForward)
+            #expect(model.state.canUseSolve && !model.state.canUseHint)
 
             try await eventually("the search starts") { engine.searches.count == 1 }
             engine.searches[0].completion.found(move: "d7e6")

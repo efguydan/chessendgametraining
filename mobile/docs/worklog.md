@@ -2,6 +2,16 @@
 
 One short entry per merged pull request, newest first.
 
+## Premoves (December 2026)
+
+- **Landed:** the player can queue moves while the opponent thinks, by tapping, dragging or VoiceOver. The queue, its rules and its timing are in the shared store. A switch in Settings, on by default.
+- **Decisions:** the question about an easy win comes when it would by hand, and the other premoves wait behind it. No premove is played while the app is in the background, and the reply shows for its whole time when the player comes back. A failed search clears them.
+- **Deviations:** the system navigation bar, and ordinary dots on dark squares, because the green and purple ones hardly showed there.
+- **Also changed:** Solve and the step arrows work while the opponent thinks, and interrupt them. A solver that has only made the opponent's reply no longer counts as help.
+- **Follow-ups:** feel the haptics and use VoiceOver on a real iPhone.
+- **Review (Opus, xhigh):** the shared core had no findings in 55,000 random games with 136,000 premoves. Two must-fix findings in the app, both fixed: a new premove could be out of view in the strip, and a premove was never played when the easy-win question came while a finger rested on Clear. Also fixed: that button was cut off in narrow windows, the contrast of the dots, a dragged piece that blinked when the reply arrived, a refused premove that hid "The win has slipped away", the time to see a reply after coming back, and a wrong sentence in the docs. On iOS 27 the strip stopped a point or two before its end, which is fixed as well.
+- **Verified:** 159 core tests on the JVM and 164 on the iOS simulator, and 112 app tests, on iPhones with iOS 27.2, 26.5 and 18.6 and an iPad with 26.5. An unsigned release build. In the simulator, with real touches: queueing, dragging and choosing a promotion while the reply arrives, holding and clearing, castling, and leaving the app. Also large text, Reduce Motion, landscape and what VoiceOver reads. Not verified by us: haptics and VoiceOver on a real iPhone.
+
 ## CI that copes with too few Macs (December 2026)
 
 - **Landed:** one macOS job instead of three, and a workflow that starts a run again when GitHub had no Mac for it. [CI](architecture/ci.md) has the reason, and what to undo when the shortage is over.

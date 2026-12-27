@@ -44,6 +44,7 @@ enum SettingsAction {
     case pieces(PieceStyle)
 
     case strength(OpponentStrength)
+    case premoves(Bool)
     case tablebase(Bool)
     case movesToMate(Bool)
     case easyWins(TrivialPositions)

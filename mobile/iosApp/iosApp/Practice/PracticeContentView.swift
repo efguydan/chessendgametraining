@@ -34,8 +34,8 @@ struct PracticeContentView: View {
                             return geometry.square(at: point).map(state.board.canPickUp) ?? false
                         }
                     MoveStrip(
-                        moves: state.strip, currentMove: state.currentMove, canStepBack: state.canStepBack,
-                        canStepForward: state.canStepForward, onAction: onAction
+                        moves: state.strip, currentMove: state.currentMove, premoves: state.premoves,
+                        canStepBack: state.canStepBack, canStepForward: state.canStepForward, onAction: onAction
                     )
                     .modifier(HiddenByResult(isHidden: givesWay))
                     StatusView(

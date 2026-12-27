@@ -5,6 +5,7 @@ import SwiftUI
 struct PracticeScreen: View {
     @StateObject private var holder: Holder
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.palette) private var palette
 
     init(services: AppServices, start: PracticeStart) {
@@ -16,6 +17,10 @@ struct PracticeScreen: View {
             if let model = holder.model {
                 PracticeContentView(state: model.state, onAction: model.send)
                     .task(id: model.session) { await model.observe() }
+                    .onChange(of: scenePhase) { _, phase in
+                        // Until the app is active it is still opening, and the player cannot follow a move.
+                        if phase != .inactive { model.send(.setAway(phase == .background)) }
+                    }
             } else {
                 cannotOpen
             }

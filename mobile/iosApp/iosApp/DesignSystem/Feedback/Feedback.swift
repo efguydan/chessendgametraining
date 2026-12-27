@@ -4,6 +4,8 @@ import UIKit
 /// A moment that the player can feel and hear.
 nonisolated enum FeedbackCue: String, CaseIterable {
     case pickUp
+    /// A move waits for the opponent's reply. It sounds when it is played.
+    case premove
     case move
     case capture
     case check
@@ -39,7 +41,7 @@ final class Feedback: FeedbackPlaying {
     private func tap(_ cue: FeedbackCue) {
         switch cue {
         case .pickUp: selection.selectionChanged()
-        case .move: light.impactOccurred()
+        case .move, .premove: light.impactOccurred()
         case .capture: medium.impactOccurred()
         case .check: rigid.impactOccurred()
         case .solved: result.notificationOccurred(.success)

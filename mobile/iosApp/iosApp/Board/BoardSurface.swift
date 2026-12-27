@@ -5,6 +5,7 @@ import SwiftUI
 struct BoardSurface: View {
     let content: BoardContent
     let geometry: BoardGeometry
+    let premoves: PremoveMarks
     /// The square under a dragged piece.
     var hovered: Square?
     var showsCoordinates = true
@@ -25,7 +26,9 @@ struct BoardSurface: View {
 
     private var markedSquares: [Square] {
         var squares = content.lastMove.map { [$0.from, $0.to] } ?? []
-        if let selected = content.selected, !squares.contains(selected) { squares.append(selected) }
+        if !content.isPremoving, let selected = content.selected, !squares.contains(selected) {
+            squares.append(selected)
+        }
         return squares
     }
 
@@ -38,6 +41,7 @@ struct BoardSurface: View {
                     .position(geometry.center(of: square))
                     .transition(.opacity)
             }
+            PremoveSquares(content: content, marks: premoves, geometry: geometry)
             if let king = content.checkedKing {
                 Rectangle()
                     .fill(
@@ -66,6 +70,8 @@ struct BoardSurface: View {
                 DestinationMark(
                     isCapture: content.position.piece(at: square) != nil,
                     isHovered: square == hovered,
+                    color: content.isPremoving
+                        ? palette.board.premoveDestination(onLightSquare: square.isLight) : palette.board.destination,
                     size: geometry.square
                 )
                 .position(geometry.center(of: square))
@@ -80,17 +86,17 @@ struct BoardSurface: View {
 private struct DestinationMark: View {
     let isCapture: Bool
     let isHovered: Bool
+    let color: Color
     let size: CGFloat
-    @Environment(\.palette) private var palette
 
     var body: some View {
         ZStack {
             if isHovered {
-                Rectangle().strokeBorder(palette.board.destination, lineWidth: size * 0.08)
+                Rectangle().strokeBorder(color, lineWidth: size * 0.08)
             } else if isCapture {
-                Circle().strokeBorder(palette.board.destination, lineWidth: size * 0.08)
+                Circle().strokeBorder(color, lineWidth: size * 0.08)
             } else {
-                Circle().fill(palette.board.destination).frame(width: size * 0.26)
+                Circle().fill(color).frame(width: size * 0.26)
             }
         }
         .frame(width: size, height: size)

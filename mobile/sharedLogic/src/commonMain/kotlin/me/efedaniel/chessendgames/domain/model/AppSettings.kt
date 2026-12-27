@@ -18,6 +18,8 @@ public data class PracticeSettings(
     val trivialPositions: TrivialPositions = TrivialPositions.ASK,
     /** Off by default, because the number can give the answer away. */
     val showsMovesToMate: Boolean = false,
+    /** The player can already move while the opponent is thinking. */
+    val allowsPremoves: Boolean = true,
 )
 
 /** How the app looks. These are only names: the colours and drawings belong to each platform's design system. */

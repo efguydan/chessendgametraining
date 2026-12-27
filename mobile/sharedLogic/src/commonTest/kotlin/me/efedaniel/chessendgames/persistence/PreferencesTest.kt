@@ -67,6 +67,7 @@ class PreferencesTest {
             searchSeconds = 3,
             trivialPositions = TrivialPositions.PLAY_ON,
             showsMovesToMate = true,
+            allowsPremoves = false,
         ),
         appearance = AppearanceSettings(AppTheme.PLUM, AppearanceMode.DARK, PieceStyle.CLASSIC),
         syncsProgress = false,

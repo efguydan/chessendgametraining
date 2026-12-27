@@ -183,6 +183,11 @@ private struct PracticeSettingsGroup: View {
             ) { onAction(.strength($0)) }
             RowDivider()
             SwitchRow(
+                title: "Premoves", detail: "Move while the opponent is thinking",
+                isOn: Binding(get: { practice.allowsPremoves }, set: { onAction(.premoves($0)) })
+            )
+            RowDivider()
+            SwitchRow(
                 title: "Tablebase", detail: "Perfect replies with 7 pieces or fewer, when online",
                 isOn: Binding(get: { practice.useTablebase }, set: { onAction(.tablebase($0)) })
             )

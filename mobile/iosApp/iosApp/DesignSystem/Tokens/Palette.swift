@@ -43,6 +43,8 @@ nonisolated struct Palette: Equatable {
     let shadow: Color
     /// Behind the chosen item in a row.
     let chosen: Color
+    /// Around a premove in a row of moves.
+    let premoveOutline: Color
 
     let board: BoardPalette
 }
@@ -58,9 +60,17 @@ nonisolated struct BoardPalette: Equatable {
     let check: Color
     /// The arrow of a suggested move.
     let hint: Color
+    /// The squares that premoves leave and reach.
+    let lightSquarePremoved: Color
+    let darkSquarePremoved: Color
+    /// The edge of those squares, and what is behind the number of a premove.
+    let premove: Color
+    let onPremove = Color.white
 
     /// Where the chosen piece can go.
     var destination: Color { coordinateOnDark.opacity(0.7) }
+    /// The colour of premoves would hardly show on dark squares.
+    func premoveDestination(onLightSquare isLight: Bool) -> Color { isLight ? premove.opacity(0.7) : destination }
 }
 
 extension EnvironmentValues {
