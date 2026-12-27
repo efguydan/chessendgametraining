@@ -6,7 +6,7 @@ This project is a fork of [Chess Endgame Training](https://github.com/supertorpe
 
 The web app uses the following software and resources:
 
-* [ECO Chess Opening Codes Endgame database](https://ecochessopeningcodes.blogspot.com/2016/01/play-chess-endgame-positions-with.html): Database of chess endgames
+* Database of chess endgames: mostly studies by many composers, gathered by M. Croitor in [his collection](https://github.com/mcroitor/endgame.md), and collected from there and sorted for training by D. Kofránek. That is what [upstream's owner told us](https://github.com/supertorpe/chessendgametraining/issues/102). Upstream's own credits name the [ECO Chess Opening Codes Endgame database](https://ecochessopeningcodes.blogspot.com/2016/01/play-chess-endgame-positions-with.html). Neither source has a licence text. The composers we know are in [composers.json](mobile/content/composers.json), and their names and years come from M. Croitor's collection too.
 * [Database with 100.000 checkmating pattern positions](https://github.com/calebjcourtney/chess-endgame-training)
 
 * [chess.js](https://github.com/jhlywa/chess.js): A Javascript chess library for chess move generation/validation, piece placement/movement, and check/checkmate/draw detection

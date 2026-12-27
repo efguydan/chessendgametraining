@@ -35,6 +35,10 @@ Premoves have no view model of their own. While the store is replying, the board
 
 `StockfishAdapter` connects `StockfishKit` to the `PlatformEngine` that the shared code asks for moves.
 
+### The line under the goal
+
+It names the composer of a position from the catalogue, if known, and then the result so far: "E. Pogosyants, 1972. Not solved yet". `PracticeProgress` has the name in several lengths, and `GoalLabel` shows the longest that fits on one line. The year goes first and then the initials. On a small iPhone a few pairs of names are cut even then. The line stays a single one, because a small iPhone has no room for another without moving the board. Text larger than the default size may take two. VoiceOver always reads the whole name and the year.
+
 ### The result of a game
 
 `PracticeArrangement` decides where the result goes. On a phone held upright, and in a narrow window on an iPad, it comes up in the system's sheet (`resultSheet`), which is as high as its content. Elsewhere it has a place of its own beside or below the board, and shows in `ResultPanel`. When the device turns, it changes from one to the other. Both draw `ResultContent`. The sheet has one line of text, which is `brief` or else `message`, and the panel has bars that compare the moves.

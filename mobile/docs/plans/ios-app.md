@@ -57,6 +57,9 @@ Each stage ends in something that can be run and reviewed.
 - The result of a game, changed on 27 December 2026: on a phone held upright it is the system's sheet, at the height of its content and without dimming, so the board never moves. One line of text replaces the bars that compare the moves. Swiping it down leaves the final position on the board, and "Review moves" goes back to the start. Where the game is over, the main button then offers what the result offered, in the place of Hint. In landscape and on an iPad, the result keeps its place beside or below the board, with the bars.
 - Moves to mate are hidden by default, because the number can give the answer away. A setting shows them.
 - "Report a problem" opens the repository's GitHub issues page.
+- Upstream's owner allows the app. We asked about the App Store and the name in [a public issue](https://github.com/supertorpe/chessendgametraining/issues/102). They answered that they have no problem with that, as long as the About page links to their project. The link is right under "Based on Chess Endgame Training".
+- The endgame positions come from the collection of M. Croitor. D. Kofránek collected and sorted them for training, and upstream took them from there. The same issue tells the story.
+- Composers are credited, decided on 27 December 2026. Where we know who composed a position of the catalogue, the line under its goal says so, with the year. The credits name all of them as a group, with M. Croitor and D. Kofránek. A missing name is better than a wrong one, so about 1,400 positions say nothing. See [composers.json](../../content/README.md#composers).
 - No tips for now. They were built and removed again before the first release. If they come back, they need in-app purchase, because Apple does not generally accept external donation links from individual developers.
 
 ## Checks on a real iPhone
@@ -66,9 +69,8 @@ Each stage ends in something that can be run and reviewed.
 
 ## Open questions
 
-- The 3,571 endgame positions are credited to a blog that states no licence. The user has asked upstream where they come from (sent by 2026-12-26). Without permission, replace them with positions we generate ourselves before release. The mate puzzles are GPL-3.0 and fine.
-- GPL-3.0 and the App Store's terms conflict on paper. The user has asked upstream for permission and is waiting for an answer. Stockfish's authors cannot realistically all be asked, but Lichess's GPL app also ships Stockfish on the App Store. Submit a custom GPL licence text instead of Apple's standard one.
+- M. Croitor's collection, where the 3,571 endgame positions come from, has no licence text. Without one, nobody has given permission to use it. Either ask him, or replace the positions with ones we generate ourselves. The mate puzzles are GPL-3.0 and fine.
+- GPL-3.0 and the App Store's terms conflict on paper. Upstream has no objection, but Stockfish's authors cannot realistically all be asked. Lichess's GPL app also ships Stockfish on the App Store. Submit a custom GPL licence text instead of Apple's standard one.
 - Read Lichess's terms of service for use of the tablebase by other apps. We could not load the page automatically.
 - EU trader status in App Store Connect. Apple asks for it also when an app is free.
-- The name is one letter away from upstream's "Chess Endgame Training". The same message to upstream asks whether they are happy with it. Have a suffix or alternative ready in case App Review objects.
-- Whether the name is available in App Store Connect. The limit is 30 characters, and the name uses 23.
+- Whether the name is available in App Store Connect. The limit is 30 characters, and the name uses 23. It is one letter away from upstream's, so have a suffix or alternative ready in case App Review objects.
