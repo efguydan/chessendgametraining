@@ -10,6 +10,14 @@ One short entry per merged pull request, newest first.
 - **Review (Opus, xhigh):** every drawing was true at its step. Fixed: no test noticed when the drawings were missing from the board. The content check accepted some arrows that led to a wrong square, and now wants the end of every arrow named in the words of its step. One step of the Vancura lesson got the arrow that an earlier, matching step has.
 - **Verified:** the content check, shared tests on the JVM and the iOS simulator, and app tests on iOS 27.2, before the last fixes also on 26.5 and 18.6. Every step against pictures of the app, forwards, backwards and in fast steps, on the SE and the 17 Pro. Not verified: VoiceOver by ear, a real iPhone, and turning a real iPad.
 
+## Composers (December 2026)
+
+- **Landed:** a line under the goal says who composed a position and when, such as "E. Pogosyants, 1976", for 2,084 of the 3,571 positions. The Credits have a page about where the endgame positions come from, and the About page links to the original app.
+- **Decisions:** the names come from M. Croitor's collection, and a script makes the file. A missing name is better than a wrong one, so theory, textbook examples, doubtful names and studies with another goal stay empty. [The content README](../content/README.md#composers) has the rules. On an upright phone the line never wraps, so that the board does not move from one position to the next. The year goes first when it does not fit, then the initials.
+- **Follow-ups:** the collection has no licence text, and its author has been [asked](https://github.com/mcroitor/endgame.md/issues/23). Some positions of the catalogue cannot be solved, or have the wrong goal. The tablebase found them, and they still need a list of corrections.
+- **Review (Opus, xhigh):** 752 names compared with a second public source. Fixed: theory was credited to whoever published it, nine names or years were wrong, and the credits claimed more about the origin of the positions than is known. The file with the collection's database could have been committed by accident, and Git now ignores it.
+- **Verified:** shared tests on the JVM and the iOS simulator, and app tests on iOS 27.2, 26.5 and 18.6. Screenshots on the SE and the 17 Pro, dark and light, with larger text, on the 17 Pro on its side, and on an iPad held upright. On the SE, 14 positions have a cut name, and 43 once they are solved. Not verified: an iPad on its side, and a real iPhone.
+
 ## Lessons (December 2026)
 
 - **Landed:** 26 lessons on classic endgames with 103 positions, from the square of the pawn to the mate with bishop and knight. Each has a main line to step through, an explanation, the typical mistake, and positions to practise with a hint in words. Progress is kept and synced with the other results. On a phone held upright the result is now the system's sheet, and the board no longer moves. The version is 0.0.1.

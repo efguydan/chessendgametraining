@@ -4,11 +4,21 @@ import kotlin.native.ObjCName
 
 public enum class Goal { CHECKMATE, DRAW }
 
+/** Who composed a position, and when. */
+public data class Composer(
+    /** Such as "E. Pogosyants" or "V. Platov and M. Platov". */
+    val name: String,
+    /** `null` when it is not known. */
+    val year: Int?,
+)
+
 public data class EndgamePosition(
     val fen: String,
     val goal: Goal,
     /** Moves to mate with best play, precalculated from tablebases. Missing when none covers the position. */
     val mateIn: Int?,
+    /** Only for positions from the catalogue, and only where it is known. */
+    val composer: Composer? = null,
 )
 
 public data class EndgameSubcategory(val name: String, val games: List<EndgamePosition>)

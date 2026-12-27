@@ -1,6 +1,6 @@
 # Persistence
 
-The shared code stores two small things: progress and settings. Both live in DataStore preferences files. There is no database, because nothing needs queries. Positions and lessons are read-only JSON that ships with the app.
+The shared code stores two small things: progress and settings. Both live in DataStore preferences files. There is no database, because nothing needs queries. Positions, their composers and lessons are read-only JSON that ships with the app.
 
 | What | Where | Shared between devices |
 | --- | --- | --- |

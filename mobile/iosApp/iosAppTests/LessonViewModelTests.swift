@@ -155,7 +155,7 @@ struct LessonViewModelTests {
         try await practise("lucena", 1) { model, services in
             #expect(model.state.title == "The Lucena position")
             #expect(model.state.subtitle == "Position 2 of 5")
-            #expect(model.state.progress == "A bishop's pawn, not solved yet")
+            #expect(model.state.progress.text == "A bishop's pawn, not solved yet")
             #expect(model.state.isInLesson)
             model.send(.nextPosition)
             #expect(model.state.subtitle == "Position 3 of 5")
@@ -300,7 +300,7 @@ struct LessonViewModelTests {
             #expect(result.title == "Draw")
             #expect(result.message == "Black has no legal move")
             #expect(result.lessonStep == .position(LessonPositionId(lesson: "rook-pawn-draw", index: 1)))
-            #expect(model.state.progress == "Reach the corner, solved")
+            #expect(model.state.progress.text == "Reach the corner, solved")
 
             model.send(.openLessonPosition(LessonPositionId(lesson: "rook-pawn-draw", index: 1)))
             #expect(model.state.subtitle == "Position 2 of 4")

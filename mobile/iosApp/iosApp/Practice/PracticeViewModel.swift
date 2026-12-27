@@ -362,6 +362,12 @@ final class PracticeViewModel {
         return services.graph.lessonCatalog.position(at: id)
     }
 
+    /// `nil` outside the catalogue too, even if the same position is in it.
+    private var composer: Composer? {
+        guard case .position(let id) = start else { return nil }
+        return services.graph.positionCatalog.position(at: id).composer
+    }
+
     /// The parts that depend only on the position that was opened. `refresh` fills in the rest.
     private static func header(
         for start: PracticeStart, game: PracticeGame, services: AppServices
@@ -373,7 +379,7 @@ final class PracticeViewModel {
             title: title,
             subtitle: subtitle,
             goal: PracticePresentation.goal(game.store.challenge.goal, player: game.store.player),
-            progress: "",
+            progress: PracticeProgress(result: ""),
             player: game.store.player,
             board: BoardContent(position: board, sprites: []),
             strip: [],
@@ -413,7 +419,7 @@ final class PracticeViewModel {
         var next = state
         next.progress = PracticePresentation.progress(
             best, challenge: store.challenge, isRecorded: start.isRecorded,
-            showsMovesToMate: settings.showsMovesToMate, name: lessonPosition?.title
+            showsMovesToMate: settings.showsMovesToMate, name: lessonPosition?.title, composer: composer
         )
         next.board = BoardContent(position: shared.board, sprites: sprites.all)
         next.board.isFlipped = isFlipped

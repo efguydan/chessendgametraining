@@ -95,7 +95,11 @@ class LessonCatalogTest {
         val catalogue = bundledCatalog.categories.flatMap { it.subcategories }.flatMap { it.games }.groupBy { it.key }
         val shared = bundledLessons.lessons.flatMap { it.positions }.map { it.endgame }.filter { it.key in catalogue }
         assertTrue(shared.isNotEmpty())
-        for (position in shared) assertEquals(setOf(position), catalogue[position.key]?.toSet())
+        for (position in shared) {
+            // A lesson says nothing about composers.
+            assertNull(position.composer)
+            assertEquals(setOf(position), catalogue[position.key]?.map { it.copy(composer = null) }?.toSet())
+        }
     }
 
     @Test

@@ -17,6 +17,7 @@ final class AppServices {
     ) throws {
         let endgames = try Self.json("endgamedatabase", in: bundle)
         let matePuzzles = try Self.json("checkmate", in: bundle)
+        let composers = try Self.json("composers", in: bundle)
         let lessons = try Self.json("lessons", in: bundle)
         let version = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
         let userAgent = "ChessEndgamesTraining/\(version)"
@@ -24,13 +25,14 @@ final class AppServices {
         self.feedback = feedback ?? Feedback(settings: feedbackSettings)
         graph = if let storageDirectory {
             try createIosAppGraph(
-                engine: engine, endgamesJson: endgames, matePuzzlesJson: matePuzzles, lessonsJson: lessons,
-                userAgent: userAgent, storageDirectory: storageDirectory.path(percentEncoded: false)
+                engine: engine, endgamesJson: endgames, matePuzzlesJson: matePuzzles,
+                composersJson: composers, lessonsJson: lessons, userAgent: userAgent,
+                storageDirectory: storageDirectory.path(percentEncoded: false)
             )
         } else {
             try createIosAppGraph(
-                engine: engine, endgamesJson: endgames, matePuzzlesJson: matePuzzles, lessonsJson: lessons,
-                userAgent: userAgent
+                engine: engine, endgamesJson: endgames, matePuzzlesJson: matePuzzles,
+                composersJson: composers, lessonsJson: lessons, userAgent: userAgent
             )
         }
         lastPositions = LastPositions(
