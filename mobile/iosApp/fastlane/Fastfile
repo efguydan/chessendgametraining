@@ -1,0 +1,191 @@
+# Releases the app from the owner's Mac. The reasons and the steps: mobile/docs/plans/release.md
+#
+#   bundle exec fastlane check         what is still missing. Talks to nobody
+#   bundle exec fastlane dry_run       builds the app as for a release, but unsigned. Talks to nobody
+#   bundle exec fastlane account       whether the key, the team and the app belong together. Only reads
+#   bundle exec fastlane beta          builds, signs and uploads to TestFlight, then tags the commit
+#   bundle exec fastlane store_texts   sends the texts for the App Store. Submits nothing
+
+require "open3"
+require "shellwords"
+
+FOLDER = File.expand_path(__dir__)
+%w[owner_settings built_app store_texts].each { |file| require File.join(FOLDER, "checks", file) }
+
+opt_out_usage
+skip_docs
+ENV["FASTLANE_SKIP_UPDATE_CHECK"] = "1" # Gemfile.lock has the version.
+ENV["FASTLANE_HIDE_GITHUB_ISSUES"] = "1" # Otherwise the text of an error is searched for on GitHub.
+
+APP_FOLDER = File.dirname(FOLDER)
+REPOSITORY = File.expand_path("../..", APP_FOLDER)
+OUTPUT = File.join(APP_FOLDER, "build", "release")
+BUNDLE_ID = CredentialsManager::AppfileConfig.try_fetch_value(:app_identifier)
+# The version players see. It is raised by hand, in this one place. App Store Connect gives the build number.
+VERSION = File.read(File.join(APP_FOLDER, "Configuration", "Config.xcconfig"))[/^MARKETING_VERSION = (\S+)$/, 1]
+# Kotlin is not tested with 27 yet, and the iOS 27.1 SDK brings more screenshots. See the plan before raising it.
+XCODE = 26
+BRANCHES = %w[develop master].freeze
+# Variables that fastlane reads by itself. One from another project could change the team or the account.
+FOREIGN = /\A(APP_?STORE_?CONNECT|CERT|DELIVER|FASTLANE_(APPLE|ITC|ITUNES|PASSWORD|SESSION|TEAM|USER)|FL|GYM|MATCH|PILOT|SIGH|SPACESHIP|TESTFLIGHT)_/
+
+default_platform(:ios)
+
+platform :ios do
+  desc "Says what is still missing for a release. Talks to nobody"
+  lane :check do
+    settings = OwnerSettings.new(repository: REPOSITORY)
+    stop_for(settings.problems + mac_problems + checkout_problems + texts.problems)
+    UI.success("Everything that can be checked without Apple is ready. Next: bundle exec fastlane account")
+  end
+
+  desc "Builds the app as for a release, but unsigned, and looks into it. Talks to nobody"
+  lane :dry_run do
+    stop_for(mac_problems)
+    build = 999 # Not the project's own number, to see that ours reaches the app.
+    archive = File.join(OUTPUT, "Endgames.xcarchive")
+    archive_app(build: build, archive_path: archive, skip_codesigning: true, skip_package_ipa: true)
+    app = BuiltApp.new(File.join(archive, "Products", "Applications", "Endgames.app"))
+    stop_for(app.content_problems(bundle_id: BUNDLE_ID, version: VERSION, build: build, symbols: symbols(archive)))
+    UI.success("#{VERSION} (#{build}) builds for release: #{app.size_in_mb} MB, and its symbols fit.")
+    UI.important("Not checked, because nothing is signed: the team, the certificate and iCloud.")
+  end
+
+  desc "Checks that the key, the team and the app belong together. Only reads"
+  lane :account do
+    account = connect(owner_settings)
+    UI.success("The key, the team and the app belong together. The next build is #{VERSION} (#{account[:next_build]}).")
+  end
+
+  desc "Builds, signs and uploads the app to TestFlight for the internal testers, then tags the commit"
+  lane :beta do
+    settings = owner_settings
+    stop_for(mac_problems + checkout_problems)
+    stop_for(unpublished_problems)
+    commit = git("rev-parse", "HEAD")
+    account = connect(settings)
+    build = account[:next_build]
+
+    # The archive goes to Xcode's Organizer, because crash reports need its symbols later.
+    ipa = archive_app(
+      build: build, team_id: settings.team_id,
+      # The key takes the place of any Apple Account in Xcode. gym uses these for the archive and for the export.
+      xcargs: ["-allowProvisioningUpdates", "-authenticationKeyPath", settings.api_key_file,
+               "-authenticationKeyID", settings.api_key_id, "-authenticationKeyIssuerID", settings.api_issuer_id].shelljoin,
+      skip_profile_detection: true,
+      export_method: "app-store-connect",
+      export_options: { teamID: settings.team_id, signingStyle: "automatic", manageAppVersionAndBuildNumber: false, uploadSymbols: true },
+      output_directory: OUTPUT, output_name: "Endgames"
+    )
+    archive = lane_context[SharedValues::XCODEBUILD_ARCHIVE]
+    BuiltApp.in_package(ipa) do |app|
+      stop_for(app.content_problems(bundle_id: BUNDLE_ID, version: VERSION, build: build, symbols: symbols(archive)) +
+               app.signature_problems(team_id: settings.team_id, bundle_id: BUNDLE_ID))
+    end
+
+    # Returns as soon as Apple has the file, so that the tag is there even if Apple's processing takes long.
+    upload_to_testflight(api_key: account[:key], app_identifier: BUNDLE_ID, app_platform: "ios", ipa: ipa,
+                         skip_waiting_for_build_processing: true)
+    # The GPL asks for the source of every version we give out. This tag is it.
+    tag = "ios-#{VERSION}-#{build}"
+    git("tag", tag, commit)
+    git("push", "origin", tag)
+    UI.success("#{VERSION} (#{build}) is uploaded and tagged #{tag}. Apple writes an email when it is ready, or when something is wrong.")
+  end
+
+  desc "Sends the texts, the category and the age rating to App Store Connect, after showing them. Submits nothing"
+  lane :store_texts do
+    settings = owner_settings
+    stop_for(texts.problems)
+    account = connect(settings)
+    upload_to_app_store(
+      api_key: account[:key], app_identifier: BUNDLE_ID, app_version: VERSION, platform: "ios",
+      metadata_path: File.join(FOLDER, "metadata"), app_rating_config_path: File.join(FOLDER, "age_rating.json"),
+      skip_binary_upload: true, skip_screenshots: true, submit_for_review: false,
+      # In-app purchases cannot be checked with a key, and there are none.
+      precheck_include_in_app_purchases: false
+    )
+  end
+end
+
+# Lists what is wrong and stops. Does nothing when the list is empty.
+def stop_for(problems)
+  return if problems.empty?
+
+  # In one message, because fastlane shows that last, below its own tables.
+  UI.user_error!("Stopped, because something is not ready:\n#{problems.map { |problem| "  • #{problem}" }.join("\n")}")
+end
+
+def owner_settings
+  OwnerSettings.new(repository: REPOSITORY).tap { |settings| stop_for(settings.problems) }
+end
+
+def texts = StoreTexts.new(File.join(FOLDER, "metadata"))
+
+def symbols(archive) = File.join(archive, "dSYMs", "Endgames.app.dSYM")
+
+def git(*arguments)
+  output, status = Open3.capture2e("git", "-C", REPOSITORY, *arguments)
+  UI.user_error!("git #{arguments.first} failed: #{output.strip}") unless status.success?
+  output.strip
+end
+
+def mac_problems
+  found = ENV.keys.grep(FOREIGN).map { |name| "The variable #{name} is set, and fastlane would follow it. Run: unset #{name}" }
+  xcode = Open3.capture2e("xcodebuild", "-version").first[/^Xcode (\d+)/, 1]
+  found << "This needs Xcode #{XCODE}, and #{xcode ? "Xcode #{xcode}" : 'no Xcode'} is selected. Choose it with xcode-select or DEVELOPER_DIR." if xcode.to_i != XCODE
+  found
+end
+
+def checkout_problems
+  found = []
+  branch = git("branch", "--show-current")
+  found << "Releases come from #{BRANCHES.join(' or ')}, and this is #{branch.empty? ? 'no branch' : branch}." unless BRANCHES.include?(branch)
+  found << "There are changes that are not committed. A release is exactly what is in a commit." unless git("status", "--porcelain").empty?
+  # Xcode puts every file in this folder into the app, also one that git ignores.
+  strays = git("ls-files", "--others", "--", File.join(APP_FOLDER, "iosApp")).lines(chomp: true).reject { |file| file.end_with?(".DS_Store") }
+  found + strays.map { |file| "#{file} is not in git but would be in the app." }
+end
+
+# The source has to be public before anybody gets the app.
+def unpublished_problems
+  branch = git("branch", "--show-current")
+  git("fetch", "--quiet", "origin", branch)
+  git("rev-parse", "HEAD") == git("rev-parse", "FETCH_HEAD") ? [] : ["This is not the same commit as #{branch} on GitHub. Pull or push first."]
+end
+
+# Signs in with the key, and stops unless the key, the team and the app belong together.
+def connect(settings)
+  begin
+    key = app_store_connect_api_key(key_id: settings.api_key_id, issuer_id: settings.api_issuer_id, key_filepath: settings.api_key_file, duration: 1200)
+    app_id = Spaceship::ConnectAPI::BundleId.find(BUNDLE_ID)
+    app = Spaceship::ConnectAPI::App.find(BUNDLE_ID)
+    released = app&.get_live_app_store_version&.version_string
+  rescue StandardError => e
+    UI.user_error!("App Store Connect did not answer as expected. Check the connection, and that the key is still active and has the Admin role. #{e.class}")
+  end
+  stop_for(["#{BUNDLE_ID} is not in the account of this key. It is probably the key of another team."]) unless app_id
+  stop_for(["#{BUNDLE_ID} belongs to another team than team_id says."]) unless app_id.seed_id == settings.team_id
+  stop_for(["App Store Connect has no app for #{BUNDLE_ID} yet. Make it first: Apps, the plus sign, New App."]) unless app
+  if released && Gem::Version.new(VERSION) <= Gem::Version.new(released)
+    stop_for(["#{released} is already in the App Store. Raise MARKETING_VERSION in Config.xcconfig, now #{VERSION}."])
+  end
+
+  # Also counts uploads that failed, so a number is never used twice.
+  newest = latest_testflight_build_number(api_key: key, app_identifier: BUNDLE_ID, initial_build_number: 0)
+  { key: key, next_build: newest.to_i + 1 }
+end
+
+def archive_app(build:, team_id: nil, **options)
+  # Swift modules from another Xcode version are not always built again, so every release starts clean. All of
+  # the core's build folder goes: with only a part of it gone, some debug information is missing.
+  FileUtils.rm_rf([OUTPUT, File.join(APP_FOLDER, "..", "sharedLogic", "build")])
+  FileUtils.mkdir_p(OUTPUT)
+  # Wins over the project's own settings, and keeps the team out of the project.
+  overrides = File.join(OUTPUT, "release.xcconfig")
+  File.write(overrides, ["CURRENT_PROJECT_VERSION = #{build}", ("DEVELOPMENT_TEAM = #{team_id}" if team_id)].compact.join("\n"))
+  build_app(
+    project: File.join(APP_FOLDER, "iosApp.xcodeproj"), scheme: "iosApp", configuration: "Release",
+    destination: "generic/platform=iOS", derived_data_path: File.join(OUTPUT, "derived"), xcconfig: overrides, **options
+  )
+end

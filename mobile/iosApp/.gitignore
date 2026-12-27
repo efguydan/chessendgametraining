@@ -1,0 +1,18 @@
+# Everything here belongs on the owner's Mac only. This repository is public.
+*.p8
+*.p12
+*.cer
+*.mobileprovision
+.env*
+*.conf
+
+# Made by the release tools.
+/vendor/
+/.bundle/*
+!/.bundle/config
+/fastlane/report.xml
+/fastlane/Preview.html
+/fastlane/README.md
+*.ipa
+*.xcarchive
+*.dSYM.zip

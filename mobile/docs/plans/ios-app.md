@@ -27,7 +27,7 @@ Version 1 covers all 3,571 endgame positions, the mate-in-1-to-10 puzzles and 26
 4. Practice screen: board, moves, hints, solving, variations, results.
 5. Browsing: home, categories, position grid, mate puzzles, settings.
 6. iCloud sync, credits, accessibility, iPad layout.
-7. Release: device testing, privacy details, screenshots, App Review.
+7. [Release](release.md): device testing, privacy details, screenshots, App Review.
 
 Each stage ends in something that can be run and reviewed.
 
