@@ -108,7 +108,7 @@ A line has a short `reason`, and one of these:
 
 - `"hide": true` leaves the position out, because its goal cannot be reached against best play.
 - `"goal"` replaces the goal, with `win` or `draw`.
-- `"fen"` adds the square for en passant, where a study needs it and upstream's FEN leaves it out. Nothing else may change.
+- `"fen"` adds the square for en passant, where a study needs it and upstream's FEN leaves it out. Nothing else may change. From this square the app knows the step before, and shows it at the start.
 
 `mateIn` can follow a new goal or FEN, and means the same as in the lessons. Upstream's own number is dropped.
 

@@ -10,6 +10,7 @@ What the code takes for granted today. Update this list in the same change that 
 - A lesson is finished when all of its positions are solved. Its hint sentences are no help, because they do not name the move. *Checked by `LessonViewModelTests`.*
 - Only the rules of chess end a game, in lessons as in the catalogue. Repetition ends it unless the player turns that off. *Checked by `PracticeStoreTest` and `LessonViewModelTests`.*
 - Continue and Random on Home are about the catalogue only. A lesson's position does not change what Continue offers. *Checked by `LessonViewModelTests`.*
+- At the start, the player learns from the board and the status when they can take en passant. It reaches 2 positions of the catalogue, 15 mate puzzles and no lesson. *Checked by `PracticeStoreTest`, `PositionCatalogTest` and `PracticeViewModelTests`.*
 - As in the original app, stepping back after a failed attempt and then winning counts as solved.
 - Asking the opponent to reply is not help. Moving for the opponent is.
 - A premove is an ordinary move, and not help. It is never played while the player is in another app. *Checked by `PracticeStorePremoveTest`.*
