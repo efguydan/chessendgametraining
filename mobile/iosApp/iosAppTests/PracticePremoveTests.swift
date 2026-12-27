@@ -93,9 +93,11 @@ struct PracticePremoveTests {
         try await premoving { model in
             play("f4", "f5", in: model)
             engine.searches.last?.completion.found(move: "f8g8", centipawns: 0)
-            try await eventually("the reason shows") { model.state.status.detail != nil }
+            // The news about the reply comes first.
+            try await eventually("the reason shows") {
+                model.state.status.detail == "Premove cleared, f5 is not possible"
+            }
             #expect(model.state.status.title == "The win has slipped away")
-            #expect(model.state.status.detail == "Premove cleared, f5 is not possible")
             #expect(feedback.announcements.last
                 == "The win has slipped away. Premove cleared, pawn to f5 is not possible")
         }
@@ -105,9 +107,11 @@ struct PracticePremoveTests {
         try await premoving { model in
             play("f4", "f5", in: model)
             engine.searches.last?.completion.found(move: "f8g8", mateIn: -9)
-            try await eventually("the reason shows") { model.state.status.detail != nil }
+            // The news about the reply comes first.
+            try await eventually("the reason shows") {
+                model.state.status.detail == "Premove cleared, f5 is not possible"
+            }
             #expect(model.state.status.title == "You are in check. Your move")
-            #expect(model.state.status.detail == "Premove cleared, f5 is not possible")
         }
     }
 
