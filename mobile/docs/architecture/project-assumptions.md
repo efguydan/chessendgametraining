@@ -10,6 +10,7 @@ What the code takes for granted today. Update this list in the same change that 
 - A lesson is finished when all of its positions are solved. Its hint sentences are no help, because they do not name the move. *Checked by `LessonViewModelTests`.*
 - Only the rules of chess end a game, in lessons as in the catalogue. Repetition ends it unless the player turns that off. *Checked by `PracticeStoreTest` and `LessonViewModelTests`.*
 - Continue and Random on Home are about the catalogue only. A lesson's position does not change what Continue offers. *Checked by `LessonViewModelTests`.*
+- At the start, the player learns from the board and the status when they can take en passant. It reaches 2 positions of the catalogue, 15 mate puzzles and no lesson. *Checked by `PracticeStoreTest`, `PositionCatalogTest` and `PracticeViewModelTests`.*
 - As in the original app, stepping back after a failed attempt and then winning counts as solved.
 - Asking the opponent to reply is not help. Moving for the opponent is.
 - A premove is an ordinary move, and not help. It is never played while the player is in another app. *Checked by `PracticeStorePremoveTest`.*
@@ -28,14 +29,14 @@ What the code takes for granted today. Update this list in the same change that 
 
 - Upstream keeps `endgamedatabase.json` and `checkmate.json` in `code/src/static`, in their current format. Fields we do not know are ignored. *Checked by `PositionCatalogTest`.*
 - Upstream has 3,571 endgame positions, and 1,000 mate puzzles for each of 1 to 10 moves. An upstream merge that changes this fails the tests, so that we notice. *Checked by `PositionCatalogTest`.*
-- `mobile/content/corrections.json` hides 44 of them and changes the goal of 3, so the app has 3,527. Each FEN in it is in upstream's file, and each changed goal differs from the one there. Otherwise the tests fail, and an app built from it would not start. *Checked by `PositionCatalogTest`.*
+- `mobile/content/corrections.json` hides 115 of them, changes the goal of 9 and adds an en passant square to 2, so the app has 3,456. Each FEN in it is in upstream's file, each changed goal differs from the one there, and a pawn can have come past each new square. Otherwise the tests fail, and an app built from it would not start. *Checked by `PositionCatalogTest`.*
 - Every goal in a position of up to seven pieces can be reached against best play, after the corrections. We compared all of them with the tablebase in December 2026. *`mobile/content/corrections/check.py` proves the corrections, and is run by CI and by hand.*
-- The goal of a position does not change after a release. A result does not say which goal it was for. See [Persistence](persistence.md#progress). *Not checked by a test.*
-- The goals of the 667 positions with more pieces are taken as they are. The tablebase does not cover them. *Not checked by a test.*
+- The goal of a position does not change once the app is in the App Store. A result does not say which goal it was for. See [Persistence](persistence.md#progress). *Not checked by a test.*
+- The goals of the 667 positions with more pieces can be reached as far as Stockfish can tell, after the corrections. It did not settle 15 of them, which stay as upstream has them. See [Corrections](../../content/README.md#more-than-seven-pieces). *Not proven. `check.py` only compares the corrections with what Stockfish found.*
 - Every bundled position is legal and not already over. *Checked by `PositionCatalogTest`.*
-- `mobile/content/composers.json` names the composers of 2,081 of upstream's positions, 2,010 of them with a year. The app hides 36 of them. Each FEN in it is in upstream's file, so an upstream merge that changes one of them fails the tests, and an app built from it would not start. *Checked by `PositionCatalogTest`.*
+- `mobile/content/composers.json` names the composers of 2,077 of upstream's positions, 2,007 of them with a year. The app hides 99 of them. Each FEN in it is in upstream's file, so an upstream merge that changes one of them fails the tests, and an app built from it would not start. *Checked by `PositionCatalogTest`.*
 - The names and years are right as far as M. Croitor's collection is. We checked the years against the composers' lives, and an independent review compared 752 of the names with a second source. *Not checked by a test.*
-- A FEN identifies a position. If upstream changes one, progress on it is lost.
+- A FEN identifies a position. If upstream or a correction changes one, progress on it is lost.
 - The side to move in a position is the side the player has, unless the app says otherwise.
 
 ## Lessons

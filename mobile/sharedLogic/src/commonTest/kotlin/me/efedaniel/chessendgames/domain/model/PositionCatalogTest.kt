@@ -3,6 +3,7 @@ package me.efedaniel.chessendgames.domain.model
 import me.efedaniel.chessendgames.data.local.PositionCatalogException
 import me.efedaniel.chessendgames.data.local.parsePositionCatalog
 import me.efedaniel.chessendgames.testutil.bundledCatalog
+import me.efedaniel.chessendgames.testutil.bundledLessons
 import me.efedaniel.chessendgames.testutil.composersFile
 import me.efedaniel.chessendgames.testutil.correctionsFile
 import me.efedaniel.chessendgames.testutil.positionsFile
@@ -17,7 +18,7 @@ import kotlin.test.assertTrue
 class PositionCatalogTest {
     @Test
     fun everyBundledPositionIsPlayable() {
-        assertEquals(3527, bundledCatalog.count)
+        assertEquals(3456, bundledCatalog.count)
         assertEquals(List(10) { 1000 }, bundledCatalog.matePuzzles.map { it.size })
 
         val endgames = bundledCatalog.categories.flatMap { it.subcategories }.flatMap { it.games }.map { it.fen }
@@ -29,6 +30,17 @@ class PositionCatalogTest {
             }
         }
         assertTrue(broken.isEmpty(), "${broken.size} broken: ${broken.take(20).joinToString("\n")}")
+    }
+
+    @Test
+    fun someBundledPositionsBeginAfterADoubleStep() {
+        fun count(fens: List<String>) = fens.count { Board(it).doubleStep != null }
+        assertEquals(2, count(bundledPositions.map { it.fen }))
+        assertEquals(15, count(bundledCatalog.matePuzzles.flatten()))
+        assertEquals(0, count(bundledLessons.lessons.flatMap { it.positions }.map { it.endgame.fen }))
+        // The capture is legal in no other one, so no FEN here names a step that cannot have been.
+        val named = (bundledPositions.map { it.fen } + bundledCatalog.matePuzzles.flatten()).map(::Board)
+        assertEquals(2 + 15, named.count { it.enPassant != null })
     }
 
     @Test
@@ -62,19 +74,32 @@ class PositionCatalogTest {
         assertEquals(3571, upstreamCatalog.count)
         assertEquals(upstreamCatalog.count, upstream.size)
         assertEquals(bundledCatalog.count, bundled.size)
-        assertEquals(47, lines.size)
-        assertEquals(44, lines.count { "\"hide\"" in it })
-        assertEquals(44, (upstream.keys - bundled.keys).size)
-        assertTrue((bundled.keys - upstream.keys).isEmpty())
+        assertEquals(126, lines.size)
+        assertEquals(115, lines.count { "\"hide\"" in it })
+        assertEquals(115 + 2, (upstream.keys - bundled.keys).size)
 
-        val changed = bundledPositions.filter { it != upstream[it.fen] }
-        assertEquals(3, changed.size)
+        // Two that White can win only by taking en passant.
+        assertEquals(
+            mapOf(
+                "8/8/p6p/PpkP3P/2Pp4/8/2K5/8 w - b6 0 1" to Composer("L. Prokeš", 1964),
+                "6nk/2p4p/3B1P1P/5KpP/8/8/8/8 w - g6 0 1" to Composer("A. Troitzky", 1925),
+            ),
+            (bundled.keys - upstream.keys).associateWith { bundled[it]?.composer },
+        )
+        for (fen in bundled.keys - upstream.keys) {
+            // The board keeps the square.
+            assertEquals(fen, Board(fen).fen)
+            assertEquals(Goal.CHECKMATE, bundled[fen]?.goal)
+        }
+
+        val changed = bundledPositions.filter { it.fen in upstream && it != upstream[it.fen] }
+        assertEquals(9, changed.size)
         for (position in changed) {
-            // The study asked for the old goal, so it is not this position's.
-            assertNull(position.composer)
             assertEquals(Goal.DRAW, upstream[position.fen]?.goal)
             assertEquals(upstream[position.fen]?.copy(goal = Goal.CHECKMATE), position)
         }
+        // The other studies ended in a draw, so they are not these positions.
+        assertEquals(listOf("H. Rinck"), changed.mapNotNull { it.composer?.name })
     }
 
     /** Three positions, two of them alone in their subcategory. */
@@ -127,6 +152,53 @@ class PositionCatalogTest {
         )
     }
 
+    /** A black pawn has just gone past a white one, from c7 to c5. */
+    private val pawns = "4k3/8/8/2pP4/8/8/8/4K3 w - - 0 1"
+
+    private fun withFen(new: String, original: String = pawns): EndgamePosition = parsePositionCatalog(
+        """{"categories": [{"name": "Pawn", "subcategories": [
+            {"name": "Pawn", "games": [{"fen": "$original", "target": "checkmate", "mateIn": 9}]}
+        ]}]}""",
+        "[]",
+        """{"version": 1, "composers": {"$original": {"name": "R. Réti", "year": 1921}}}""",
+        """{"version": 1, "corrections": {"$original": {"fen": "$new", "reason": "incomplete"}}}""",
+    )[PositionId(0, 0, 0)]
+
+    @Test
+    fun addsAnEnPassantSquare() {
+        val new = pawns.replace("- 0", "c6 0")
+        assertEquals(EndgamePosition(new, Goal.CHECKMATE, mateIn = null, Composer("R. Réti", 1921)), withFen(new))
+
+        val black = "4k3/8/8/8/2pP4/8/8/4K3 b - - 0 1"
+        assertEquals(black.replace("- 0", "d3 0"), withFen(black.replace("- 0", "d3 0"), black).fen)
+    }
+
+    @Test
+    fun refusesAnImpossibleEnPassantSquare() {
+        fun refuses(new: String, original: String = pawns, reason: String = "no pawn can have made the step") {
+            val error = assertFailsWith<PositionCatalogException>(new) { withFen(new, original) }
+            assertContains(error.message.orEmpty(), reason)
+        }
+        fun refusesSquare(square: String, original: String) = refuses(original.replace("- 0", "$square 0"), original)
+        refuses(pawns)
+        for (square in listOf("d6", "c5", "c3", "x")) refusesSquare(square, pawns)
+        // White takes en passant only on the sixth rank.
+        refusesSquare("c3", "4k3/8/8/8/8/8/2pP4/4K3 w - - 0 1")
+        // Something stands where the pawn came from or what it came past, or no pawn is there.
+        refusesSquare("c6", pawns.replace("4k3/8", "4k3/2n5"))
+        refusesSquare("c6", pawns.replace("4k3/8/8", "4k3/8/2n5"))
+        refusesSquare("c6", pawns.replace("2pP4", "2nP4"))
+        // Before the step, the pawn on g7 would have given check with Black to move, or the bishop on a7.
+        refusesSquare("g6", "8/8/4k2K/6pP/5Pp1/8/8/8 w - - 0 1")
+        refusesSquare("c6", "4k3/b7/8/2pP4/8/4K3/8/8 w - - 0 1")
+        // Nothing else may change.
+        val more = "more than an en passant square"
+        refuses("4k3/8/8/2pP4/8/8/8/3K4 w - c6 0 1", reason = more)
+        refuses("4k3/8/8/2pP4/8/8/8/4K3 b - c6 0 1", reason = more)
+        refuses("4k3/8/8/2pP4/8/8/8/4K3 w - c6 5 1", reason = more)
+        refuses("", reason = more)
+    }
+
     @Test
     fun refusesCorrectionsWithMistakes() {
         fun refuses(corrections: String, reason: String) {
@@ -139,6 +211,7 @@ class PositionCatalogTest {
         refuses(""""a": {"reason": "lost"}""", reason = "not one correction for a")
         refuses(""""a": {"hide": false, "reason": "lost"}""", reason = "not one correction for a")
         refuses(""""a": {"hide": true, "goal": "draw", "reason": "drawn"}""", reason = "not one correction for a")
+        refuses(""""a": {"goal": "draw", "fen": "b", "reason": "drawn"}""", reason = "not one correction for a")
         refuses(""""a": {"hide": true, "mateIn": 3, "reason": "lost"}""", reason = "moves to mate for a")
         refuses(""""a": {"goal": "win", "reason": "won"}""", reason = "the same goal for a")
         refuses(""""a": {"goal": "checkmate", "reason": "won"}""", reason = "checkmate")
@@ -157,10 +230,10 @@ class PositionCatalogTest {
         val lines = composersFile().lines().count { "\"name\"" in it }
         val upstream = upstreamCatalog.positions.mapNotNull { it.composer }
         assertEquals(lines, upstream.size)
-        assertEquals(2081, upstream.size)
-        assertEquals(2010, upstream.count { it.year != null })
+        assertEquals(2077, upstream.size)
+        assertEquals(2007, upstream.count { it.year != null })
         // The others are hidden.
-        assertEquals(2045, bundledPositions.count { it.composer != null })
+        assertEquals(1978, bundledPositions.count { it.composer != null })
 
         fun composer(fen: String) = bundledPositions.single { it.fen == fen }.composer
         assertEquals(Composer("F. Saavedra and G. Barbier", 1895), composer("8/8/1KP5/3r4/8/8/8/k7 w - - 0 1"))
