@@ -2,6 +2,14 @@
 
 One short entry per merged pull request, newest first.
 
+## A page for testing the beta (December 2026)
+
+- **Landed:** `/iosbeta` on the website leads through joining the beta in TestFlight in three steps, and says how to send feedback. A button on Home leads there. Printed buttons are dark on white now.
+- **Decisions:** one column like Support, and no email address on the site: feedback goes through TestFlight. The site's test fails while the page has no real invitation.
+- **Follow-ups:** the invitation takes testers only once Apple has approved a build for them, so the page goes online after that. What happens to it once the app is in the App Store.
+- **Review (Opus, xhigh):** the page was right. Fixed: screen readers did not get the numbers of the steps, App Store is a service mark and not a trademark, and the test took a link that was only in a comment.
+- **Verified:** in Chrome with Cloudflare's local server, all pages at 18 widths from 320 to 1920 px, dark and light, with the keyboard, large text, reduced motion and without JavaScript, and in Safari in an iPhone simulator. Not verified: a real screen reader, and the steps in TestFlight.
+
 ## Larger positions and en passant (December 2026)
 
 - **Landed:** the positions with more than seven pieces are corrected too, by a deep Stockfish search. 71 more are hidden, 6 more ask for the win that is there, and 2 have the en passant square that they need. The app has 3,456 positions. Where a position starts with en passant, the board marks the pawn's last move, and the line below it says "Black has just played b7-b5". This also reaches 15 mate puzzles.
