@@ -23,13 +23,15 @@ Both repositories hold their value in a `SavedState`. A change shows in memory a
 
 ## Progress
 
-`PlayerProgress` maps a position's FEN to the best result. Its generation and lineage decide what a reset applies to, as [ADR 0003](../adrs/0003-progress-sync-by-merging-through-icloud.md) explains. Positions are keyed by FEN so that progress survives upstream reordering its files. A result stays when its position is hidden or gets another FEN, but it no longer counts anywhere. Lessons store nothing of their own: their positions are in the same map, and one that is also in the main catalogue shares its result there.
+`PlayerProgress` maps a position's FEN to the best result. Its generation and lineage decide what a reset applies to, as [ADR 0003](../adrs/0003-progress-sync-by-merging-through-icloud.md) explains. Positions are keyed by FEN so that progress survives upstream reordering its files. A result stays when its position is hidden, but it no longer counts anywhere. Lessons store nothing of their own: their positions are in the same map, and one that is also in the main catalogue shares its result there.
 
 ```json
 {"generation": 0, "results": {"8/3k4/8/8/8/8/2K5/2Q5 w - - 0 1": 17, "...": -1}, "lineage": "1f0c9a7be254"}
 ```
 
 A result is the number of half-moves it took, or `-1` for a failed attempt. Positions without an entry were never attempted. The same text is stored on the device and in iCloud. With every position solved, lessons included, it is about 150 KB, and a test keeps it under 500 KB. Mate puzzles are not recorded. The first builds had no lineage. Theirs reads as an empty one, which works like any other.
+
+A result does not say what the goal was. When [a correction](../../content/README.md#corrections) turns a draw into a win, a draw from before counts as a win, because the FEN is the same. Nothing is released yet, so that concerns nobody today. **Before the first change of a goal after a release, store the goal with the result.** That is a new format, and versions that are already out must refuse to read it.
 
 The reader is strict on purpose: it refuses text with fields it does not know, because saving again would lose them.
 

@@ -18,7 +18,7 @@ public class PositionCatalogException internal constructor(cause: Exception) :
  * Reads upstream's position files, and our own with the composers and the corrections. Upstream may add to its files,
  * but anything unexpected in ours is a mistake.
  *
- * The catalogue has the corrected positions only. Both of our files name a position by the FEN it has upstream.
+ * The catalogue has the corrected positions only.
  *
  * @param endgamesJson The contents of `endgamedatabase.json`.
  * @param matePuzzlesJson The contents of `checkmate.json`.
@@ -81,27 +81,25 @@ private class CorrectionsJson(val version: Int, val corrections: Map<String, Cor
     }
 }
 
-/** Hides a position, or gives it another goal or another FEN. The reason is for people who read the file. */
+/** Hides a position, or gives it another goal. The reason is for people who read the file. */
 @Serializable
 private class CorrectionJson(
     val hide: Boolean = false,
     val goal: GoalJson? = null,
-    val fen: String? = null,
     val mateIn: Int? = null,
     val reason: String,
 ) {
-    fun check(original: String) {
-        require(listOf(hide, goal != null, fen != null).count { it } == 1) { "not one correction for $original" }
-        require(reason.isNotBlank()) { "no reason to correct $original" }
-        require(!hide || mateIn == null) { "moves to mate for $original, which is hidden" }
-        require(fen != original) { "the same FEN for $original" }
+    fun check(fen: String) {
+        require(hide == (goal == null)) { "not one correction for $fen" }
+        require(reason.isNotBlank()) { "no reason to correct $fen" }
+        require(!hide || mateIn == null) { "moves to mate for $fen, which is hidden" }
     }
 
-    /** `null` when the position is hidden. Upstream's moves to mate belong to what was wrong. */
+    /** `null` when the position is hidden. Upstream's moves to mate belong to the wrong goal. */
     fun applied(position: EndgamePosition): EndgamePosition? {
-        if (hide) return null
-        require(goal?.goal != position.goal) { "the same goal for ${position.fen}" }
-        return position.copy(fen = fen ?: position.fen, goal = goal?.goal ?: position.goal, mateIn = mateIn)
+        val goal = goal?.goal ?: return null
+        require(goal != position.goal) { "the same goal for ${position.fen}" }
+        return position.copy(goal = goal, mateIn = mateIn)
     }
 }
 

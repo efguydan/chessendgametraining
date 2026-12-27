@@ -104,24 +104,24 @@ Names are written as English readers know them, and two of one name as "V. and M
 
 `corrections.json` has a line for each position of upstream's `endgamedatabase.json` that is wrong, with its FEN there as the key. We never edit upstream's file. The app applies the corrections when it loads the catalogue, so every list, count and random pick has the corrected positions only.
 
-A line says one of these, and gives a short `reason`:
+A line has a short `reason`, and either of these:
 
-| Field | What it does |
-| --- | --- |
-| `"hide": true` | Leaves the position out, because nobody can reach its goal against best play |
-| `"goal"` | Replaces the goal, with `win` or `draw` |
-| `"fen"` | Replaces the FEN, for example to add the en passant square |
-
-`mateIn` can follow a new goal or FEN, and means the same as in the lessons. Upstream's own number is dropped.
+- `"hide": true` leaves the position out, because its goal cannot be reached against best play.
+- `"goal"` replaces the goal, with `win` or `draw`. `mateIn` can follow it, and means the same as in the lessons. Upstream's own number is dropped.
 
 The app refuses a FEN that is not in upstream's file, and a goal that upstream has already. When upstream corrects a position, delete its line here.
 
+A position whose goal changes has no composer, because the study asks for something else. Add it to `BY_HAND` in `composers/make.py`.
+
+**After the first release,** a change of a goal needs more than a line here. Results are kept by FEN and do not say what the goal was, so a draw from before would count as a win. [Persistence](../docs/architecture/persistence.md#progress) says what to do first.
+
 **Where they come from.** The player always has the side to move, and the opponent plays perfectly. In December 2026 we compared all 2,904 positions of up to seven pieces with the Lichess tablebase:
 
-- 33 wins cannot be won. In 23 best play is a draw, in 4 the opponent wins, and in 6 the win takes so long that the fifty-move rule makes it a draw.
+- 34 wins cannot be won. In 23 best play is a draw, in 5 the opponent wins, and in 6 the win takes so long that the fifty-move rule makes it a draw.
 - 10 draws cannot be held.
 - 3 draws can be won, so they are wins now.
-- 1 win depends on taking en passant, which its FEN did not allow.
+
+One of the 34, `8/8/4k2K/6pP/5Pp1/8/8/8 w - - 0 1`, would be a win if White could take en passant on g6. But g7-g5 cannot have been the last move: on g7 the pawn would have given check, with Black to move.
 
 The tablebase does not cover castling, so it says nothing about two positions. White wins both: `4k2r/5R1p/4K3/7p/8/8/8/8 w k - 0 1` with Re7+, and `1N2k2r/8/3R1Kb1/8/8/8/8/8 w k - 0 1` with Nc6. We played both on until Black could no longer castle, and then asked the tablebase.
 
@@ -133,4 +133,4 @@ The other 667 positions have more than seven pieces, and nothing here is about t
 python3 corrections/check.py --offline
 ```
 
-It proves that each goal was wrong, that the new one is right, and that `mateIn` and the reason fit. The answers of the tablebase are in `corrections/tablebase-answers.jsonl`. Without `--offline` the script asks Lichess again, about one position a second, and writes that file. With `--all` it goes on to every other position of up to seven pieces, to find what is missing here. That takes about an hour, and it always names the two positions with castling.
+CI runs it too. It compares every line with what the tablebase said: that the goal was wrong, that the new one is right, and that `mateIn` and the reason fit. The answers of the tablebase are in `corrections/tablebase-answers.jsonl`. Without `--offline` the script asks Lichess again, about one position a second, and writes that file. With `--all` it goes on to every other position of up to seven pieces, to find what is missing here. That takes about an hour. It also names the two positions with castling, which it cannot check.

@@ -31,6 +31,10 @@ BY_HAND = {
     "3q4/1p6/k7/3N4/3K2pP/6P1/2P5/4R3 w - - 0 1": None,
     # 1902 or 1922.
     "8/1p6/8/7q/1Pk5/K5R1/1P3PN1/8 w - - 0 1": ("J. Sehwers", None),
+    # Studies that end in a draw. corrections.json makes them wins, so they ask for something else than our positions.
+    "8/8/8/1p5b/2p1k3/3p4/8/2K1B3 b - - 0 1": None,
+    "7n/2p4P/8/1k1P4/3P3K/8/8/8 w - - 0 1": None,
+    "B7/6pP/8/7K/5k2/2r5/7P/8 w - - 0 1": None,
 }
 
 # Entries to leave out, by their number (pid) in the collection.

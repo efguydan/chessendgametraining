@@ -58,23 +58,22 @@ def upstream_goals():
 
 def problem(fen, goal, correction, answer):
     """What is wrong with a correction, or None. `answer` gives what the tablebase says about a FEN."""
-    result = answer(fen)["category"]
+    if set(correction) not in ({"hide", "reason"}, {"goal", "reason"}, {"goal", "mateIn", "reason"}):
+        return f"it has the fields {', '.join(correction)}"
+    found = answer(fen)
+    result = found["category"]
     if (goal, result) not in WRONG:
         return f"the goal is a {goal}, and the tablebase says {result}"
-    if "fen" not in correction and correction["reason"] != WRONG[goal, result]:
+    if correction["reason"] != WRONG[goal, result]:
         return f"the reason should be: {WRONG[goal, result]}"
-    if correction.get("hide"):
-        return None
+    if "hide" in correction:
+        return None if correction["hide"] is True else "hide can only be true"
 
-    # Only who may castle and what can be taken en passant may change, not the board or the side to move.
-    corrected = correction.get("fen", fen)
-    if corrected.split()[:2] != fen.split()[:2]:
-        return "the new FEN is another position"
-    now, goal = answer(corrected), correction.get("goal", goal)
-    if (goal, now["category"]) not in RIGHT:
-        return f"the corrected goal is a {goal}, and the tablebase says {now['category']}"
+    goal = correction["goal"]
+    if (goal, result) not in RIGHT:
+        return f"the corrected goal is a {goal}, and the tablebase says {result}"
     # The tablebase counts half-moves, and only where it knows the distance.
-    mate_in = (now["dtm"] + 1) // 2 if goal == "win" and now["dtm"] else None
+    mate_in = (found["dtm"] + 1) // 2 if goal == "win" and found["dtm"] else None
     if correction.get("mateIn") != mate_in:
         return f"mateIn should be {mate_in}"
     return None

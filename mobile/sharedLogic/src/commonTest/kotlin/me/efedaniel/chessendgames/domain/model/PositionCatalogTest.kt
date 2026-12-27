@@ -17,7 +17,7 @@ import kotlin.test.assertTrue
 class PositionCatalogTest {
     @Test
     fun everyBundledPositionIsPlayable() {
-        assertEquals(3528, bundledCatalog.count)
+        assertEquals(3527, bundledCatalog.count)
         assertEquals(List(10) { 1000 }, bundledCatalog.matePuzzles.map { it.size })
 
         val endgames = bundledCatalog.categories.flatMap { it.subcategories }.flatMap { it.games }.map { it.fen }
@@ -63,20 +63,18 @@ class PositionCatalogTest {
         assertEquals(upstreamCatalog.count, upstream.size)
         assertEquals(bundledCatalog.count, bundled.size)
         assertEquals(47, lines.size)
-        assertEquals(43, lines.count { "\"hide\"" in it })
+        assertEquals(44, lines.count { "\"hide\"" in it })
         assertEquals(44, (upstream.keys - bundled.keys).size)
+        assertTrue((bundled.keys - upstream.keys).isEmpty())
 
         val changed = bundledPositions.filter { it != upstream[it.fen] }
-        val enPassant = EndgamePosition("8/8/4k2K/6pP/5Pp1/8/8/8 w - g6 0 1", Goal.CHECKMATE, mateIn = 13)
-        assertEquals(4, changed.size)
-        assertEquals(enPassant, changed.first())
-        for (position in changed.drop(1)) {
+        assertEquals(3, changed.size)
+        for (position in changed) {
+            // The study asked for the old goal, so it is not this position's.
+            assertNull(position.composer)
             assertEquals(Goal.DRAW, upstream[position.fen]?.goal)
             assertEquals(upstream[position.fen]?.copy(goal = Goal.CHECKMATE), position)
         }
-        // Without the square in its FEN, White could only lose.
-        val capture = assertNotNull(Board(enPassant.fen).move("hxg6"))
-        assertTrue(Board(enPassant.fen).isCapture(capture))
     }
 
     /** Three positions, two of them alone in their subcategory. */
@@ -111,20 +109,18 @@ class PositionCatalogTest {
     }
 
     @Test
-    fun correctsTheGoalAndTheFen() {
+    fun correctsTheGoal() {
         val catalog = corrected(
             corrections = """
-                "a": {"goal": "draw", "reason": "drawn"}, "b": {"goal": "win", "mateIn": 4, "reason": "won"},
-                "c": {"fen": "e", "reason": "incomplete"}
+                "a": {"goal": "draw", "reason": "drawn"}, "b": {"goal": "win", "mateIn": 4, "reason": "won"}
             """,
-            // By the FEN that the position has upstream.
-            composers = """"a": {"name": "A. Troitzky"}, "c": {"name": "R. Réti", "year": 1921}""",
+            composers = """"c": {"name": "R. Réti", "year": 1921}""",
         )
         assertEquals(
             listOf(
-                EndgamePosition("a", Goal.DRAW, mateIn = null, Composer("A. Troitzky", year = null)),
+                EndgamePosition("a", Goal.DRAW, mateIn = null),
                 EndgamePosition("b", Goal.CHECKMATE, mateIn = 4),
-                EndgamePosition("e", Goal.CHECKMATE, mateIn = null, Composer("R. Réti", 1921)),
+                EndgamePosition("c", Goal.CHECKMATE, mateIn = 3, Composer("R. Réti", 1921)),
                 EndgamePosition("d", Goal.DRAW, mateIn = null),
             ),
             catalog.positions,
@@ -142,11 +138,10 @@ class PositionCatalogTest {
         refuses(""""a": {"hide": true, "reason": " "}""", reason = "no reason to correct a")
         refuses(""""a": {"reason": "lost"}""", reason = "not one correction for a")
         refuses(""""a": {"hide": false, "reason": "lost"}""", reason = "not one correction for a")
-        refuses(""""a": {"goal": "draw", "fen": "e", "reason": "drawn"}""", reason = "not one correction for a")
+        refuses(""""a": {"hide": true, "goal": "draw", "reason": "drawn"}""", reason = "not one correction for a")
         refuses(""""a": {"hide": true, "mateIn": 3, "reason": "lost"}""", reason = "moves to mate for a")
         refuses(""""a": {"goal": "win", "reason": "won"}""", reason = "the same goal for a")
         refuses(""""a": {"goal": "checkmate", "reason": "won"}""", reason = "checkmate")
-        refuses(""""a": {"fen": "a", "reason": "incomplete"}""", reason = "the same FEN for a")
         refuses(""""a": {"Hide": true, "reason": "lost"}""", reason = "Hide")
     }
 
@@ -162,10 +157,10 @@ class PositionCatalogTest {
         val lines = composersFile().lines().count { "\"name\"" in it }
         val upstream = upstreamCatalog.positions.mapNotNull { it.composer }
         assertEquals(lines, upstream.size)
-        assertEquals(2084, upstream.size)
-        assertEquals(2013, upstream.count { it.year != null })
+        assertEquals(2081, upstream.size)
+        assertEquals(2010, upstream.count { it.year != null })
         // The others are hidden.
-        assertEquals(2048, bundledPositions.count { it.composer != null })
+        assertEquals(2045, bundledPositions.count { it.composer != null })
 
         fun composer(fen: String) = bundledPositions.single { it.fen == fen }.composer
         assertEquals(Composer("F. Saavedra and G. Barbier", 1895), composer("8/8/1KP5/3r4/8/8/8/k7 w - - 0 1"))
