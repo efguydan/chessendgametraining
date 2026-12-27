@@ -5,16 +5,33 @@
 | Job | Runner | Checks |
 | --- | --- | --- |
 | Shared core (JVM) | Linux | Shared tests on the JVM |
-| Shared core (iOS) | macOS | The same tests on the simulator, and the release framework links |
-| Stockfish engine | macOS | Engine tests, and a device build |
-| iOS app | macOS | The app builds, and its tests pass on an iPhone simulator with the SDK's iOS version |
+| macOS checks | macOS | See below |
 | All checks | Linux | Passes only if the others did |
 
-The macOS jobs are skipped when nothing they read has changed, for example in a merge of upstream's web app. **All checks** always reports, so make it the only required check.
+**macOS checks** runs these in order. One failure does not stop the others:
 
-When tests fail, the log says which and why, and the run has the reports as an artifact.
+1. **Engine:** its tests, and a device build.
+2. **Core:** the shared tests on the simulator, and the release framework links.
+3. **App:** it builds, and its tests pass on an iPhone simulator with the SDK's iOS version.
+
+The job is skipped when nothing it reads has changed, for example in a merge of upstream's web app. **All checks** always reports, so make it the only required check.
+
+When tests fail, the log says which and why. The run has the reports as an artifact, named after the check that failed: `core-jvm-reports`, `engine-reports`, `core-ios-reports` or `app-reports`.
 
 Xcode is pinned to the newest version Kotlin is tested with. Check [Kotlin's compatibility guide](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html) before raising it. Actions are pinned to commits.
+
+## When GitHub has no Mac
+
+GitHub has been short of arm64 Macs since November 2026: [actions/runner-images#15291](https://github.com/actions/runner-images/issues/15291). A job that waits 15 minutes for one is cancelled, and the run fails though nothing in it broke. Two things help:
+
+- The macOS checks share one job, so a run needs one Mac instead of three.
+- `.github/workflows/rerun-without-machine.yml` starts such a run again, only the jobs that did not pass, up to attempt 8. That covers about two hours. It leaves a run alone when any job failed by itself, when the branch has a newer commit, or when the pull request is closed. The log of its own run says why. After a cancelled CI run it is skipped, and there is no log.
+
+After attempt 8, rerun the failed jobs by hand.
+
+GitHub runs that second workflow from the default branch only, so it works, and changes to it take effect, once merged into `develop`.
+
+**When the shortage is over:** delete `rerun-without-machine.yml`, this section, and the mentions of both in `ci.yml`. Splitting the macOS job into three again is optional. It gives faster results, because they run at the same time. `git log -- .github/workflows/ci.yml` has the old version.
 
 ## Running it locally
 

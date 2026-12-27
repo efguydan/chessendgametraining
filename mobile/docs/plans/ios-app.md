@@ -36,6 +36,7 @@ Each stage ends in something that can be run and reviewed.
 - Shared logic: unit tests on the JVM and the iOS simulator, including published move counts and a check that every bundled position loads.
 - Engine: tests on macOS and the iOS simulator, including cancellation.
 - App: tests for view models and the engine adapter, plus a walkthrough of each screen in the simulator. iCloud and performance need a real device.
+- CI: the shared logic, engine and app tests run on every pull request. While GitHub is short of Macs, they share one macOS job. See [CI](../architecture/ci.md).
 
 ## Tradeoffs
 
