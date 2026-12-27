@@ -2,6 +2,13 @@
 
 One short entry per merged pull request, newest first.
 
+## Tips removed (December 2026)
+
+- **Landed:** the tips, their StoreKit products and their part of the privacy policy are gone, before anything was released or created in App Store Connect. The app sells nothing.
+- **Follow-ups:** none. If tips come back, start from this change in the history.
+- **Review (Opus, xhigh):** nothing that had to be fixed. The privacy policy now also mentions the combined usage statistics that Apple shares when a player opts in.
+- **Verified:** app tests on iOS 27.2, 26.5 and 18.6, and an unsigned release build.
+
 ## Premoves (December 2026)
 
 - **Landed:** the player can queue moves while the opponent thinks, by tapping, dragging or VoiceOver. The queue, its rules and its timing are in the shared store. A switch in Settings, on by default.

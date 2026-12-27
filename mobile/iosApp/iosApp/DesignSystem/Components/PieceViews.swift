@@ -46,8 +46,8 @@ struct PieceTile: View {
 }
 
 extension PieceTile {
-    init(piece: Piece, size: CGFloat = 50) {
-        self.init(pieces: [piece], width: size, height: size, pieceSize: size * 0.88)
+    init(piece: Piece) {
+        self.init(pieces: [piece], width: 50, height: 50, pieceSize: 44)
     }
 }
 

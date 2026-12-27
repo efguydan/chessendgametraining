@@ -7,13 +7,11 @@ final class AppServices {
     let lastPositions: LastPositions
     let feedback: any FeedbackPlaying
     let feedbackSettings: FeedbackSettings
-    let tipShop: any TipShop
 
     /// - Parameter storageDirectory: A folder of its own for tests and trial runs. Progress in it never reaches iCloud.
     init(
         engine: any PlatformEngine = StockfishAdapter(),
         feedback: (any FeedbackPlaying)? = nil,
-        tipShop: any TipShop = StoreKitTipShop(),
         storageDirectory: URL? = nil,
         bundle: Bundle = .main
     ) throws {
@@ -23,7 +21,6 @@ final class AppServices {
         let userAgent = "ChessEndgamesTraining/\(version)"
         feedbackSettings = FeedbackSettings(defaults: storageDirectory == nil ? .standard : nil)
         self.feedback = feedback ?? Feedback(settings: feedbackSettings)
-        self.tipShop = tipShop
         graph = if let storageDirectory {
             try createIosAppGraph(
                 engine: engine, endgamesJson: endgames, matePuzzlesJson: matePuzzles, userAgent: userAgent,
