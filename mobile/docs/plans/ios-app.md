@@ -66,9 +66,8 @@ Each stage ends in something that can be run and reviewed.
 
 ## Open questions
 
-- The 3,571 endgame positions are credited to a blog that states no licence. The user has asked upstream where they come from (sent by 2026-12-26). Without permission, replace them with positions we generate ourselves before release. The mate puzzles are GPL-3.0 and fine.
-- GPL-3.0 and the App Store's terms conflict on paper. The user has asked upstream for permission and is waiting for an answer. Stockfish's authors cannot realistically all be asked, but Lichess's GPL app also ships Stockfish on the App Store. Submit a custom GPL licence text instead of Apple's standard one.
+- M. Croitor's collection, where many of the endgame positions come from, has no licence text. On 27 December 2026 the user [asked him](https://github.com/mcroitor/endgame.md/issues/23) whether the app may use them, and waits for an answer. His tags match those of Harold van der Heijden's study database, so part of the collection may come from there. Without permission, replace the positions with ones we generate ourselves before release. The mate puzzles are GPL-3.0 and fine.
+- GPL-3.0 and the App Store's terms conflict on paper. Upstream has no objection, but Stockfish's authors cannot realistically all be asked. Lichess's GPL app also ships Stockfish on the App Store. Submit a custom GPL licence text instead of Apple's standard one.
 - Read Lichess's terms of service for use of the tablebase by other apps. We could not load the page automatically.
 - EU trader status in App Store Connect. Apple asks for it also when an app is free.
-- The name is one letter away from upstream's "Chess Endgame Training". The same message to upstream asks whether they are happy with it. Have a suffix or alternative ready in case App Review objects.
-- Whether the name is available in App Store Connect. The limit is 30 characters, and the name uses 23.
+- Whether the name is available in App Store Connect. The limit is 30 characters, and the name uses 23. It is one letter away from upstream's, so have a suffix or alternative ready in case App Review objects.

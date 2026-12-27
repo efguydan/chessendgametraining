@@ -1,4 +1,4 @@
-# The tools for releasing the app. See mobile/docs/plans/release.md.
+# The tools for releasing the app. See mobile/docs/architecture/release.md.
 source "https://rubygems.org"
 
 # Exact, because the Fastfile and its checks were tried with this version.

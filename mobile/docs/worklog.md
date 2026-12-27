@@ -2,6 +2,14 @@
 
 One short entry per merged pull request, newest first.
 
+## Release setup (December 2026)
+
+- **Landed:** fastlane lanes that check, build, sign and upload the app to TestFlight, and that fill its page in the App Store. The texts for that page, the answers about its content and a licence text. A CI job on Linux for the checks. [Release](architecture/release.md) describes it, and [ADR 0005](adrs/0005-releases-with-fastlane-from-the-owners-mac.md) has the reasons.
+- **Decisions in flight:** contact details, the copyright line, the trader status and US English. See the open questions in [the plan](plans/release.md).
+- **Deviations:** none.
+- **Follow-ups:** the owner's setup in App Store Connect, then the first upload. The script for the screenshots, once the lessons have their drawings and premoves can be shown with a launch argument. The lane that submits to App Review.
+- **Verified:** unsigned release builds as 0.0.1 and as 1.0.0. The lanes without a network and with stand-ins for Apple: another team's key, another team, no app record, a version that is already out, a wrong build number and a wrong signature all stop them. The CI filter on made-up changes. Not verified: signing, uploading, what App Store Connect says to the texts, and the workflow on GitHub.
+
 ## Lessons (December 2026)
 
 - **Landed:** 26 lessons on classic endgames with 103 positions, from the square of the pawn to the mate with bishop and knight. Each has a main line to step through, an explanation, the typical mistake, and positions to practise with a hint in words. Progress is kept and synced with the other results. In a lesson the opponent offers a draw once the player has held one for 15 moves and the tablebase confirms it. On a phone held upright the result is now the system's sheet, and the board no longer moves. The version is 0.0.1.

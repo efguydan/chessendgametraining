@@ -1,4 +1,4 @@
-# Releases the app from the owner's Mac. The reasons and the steps: mobile/docs/plans/release.md
+# Releases the app from the owner's Mac. How it works: mobile/docs/architecture/release.md
 #
 #   bundle exec fastlane check           what is still missing. Talks to nobody
 #   bundle exec fastlane dry_run         builds the app as for a release, but unsigned. Talks to nobody
@@ -24,8 +24,9 @@ OUTPUT = File.join(APP_FOLDER, "build", "release")
 PICTURES = File.join(FOLDER, "screenshots")
 BUNDLE_ID = CredentialsManager::AppfileConfig.try_fetch_value(:app_identifier)
 # The version players see. It is raised by hand, in this one place. App Store Connect gives the build number.
-VERSION = File.read(File.join(APP_FOLDER, "Configuration", "Config.xcconfig"))[/^MARKETING_VERSION = (\S+)$/, 1]
-# Kotlin is not tested with 27 yet, and the iOS 27.1 SDK brings more screenshots. See the plan before raising it.
+VERSION = File.read(File.join(APP_FOLDER, "Configuration", "Config.xcconfig"))[/^MARKETING_VERSION = (\d+(\.\d+){1,2})$/, 1] or
+  UI.user_error!("Config.xcconfig has no MARKETING_VERSION such as 1.2.3.")
+# Kotlin is not tested with 27 yet, and the iOS 27.1 SDK brings more screenshots. See mobile/docs/plans/release.md before raising it.
 XCODE = 26
 BRANCHES = %w[develop master].freeze
 # Variables that fastlane reads by itself. One from another project could change the team or the account.

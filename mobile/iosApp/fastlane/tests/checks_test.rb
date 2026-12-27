@@ -180,41 +180,42 @@ class StorePicturesTest < Minitest::Test
   def setup
     super
     FileUtils.mkdir_p(File.join(@folder, StoreTexts::LANGUAGE))
-    SIZES.each { |set, size| picture("#{set}-01-lesson.png", png(*size)) }
+    SIZES.each { |set, size| (1..6).each { |number| picture("#{set}-0#{number}-lesson.png", png(*size)) } }
   end
 
-  def test_one_picture_for_each_size_is_enough
+  def test_six_pictures_for_each_device_are_fine
     assert_empty problems
   end
 
   def test_sideways_and_jpeg_are_fine
-    picture("ipad-02-game.jpg", jpeg(2752, 2064))
+    FileUtils.rm(path("ipad-02-lesson.png"))
+    picture("ipad-02-lesson.jpg", jpeg(2752, 2064))
     assert_empty problems
   end
 
-  def test_a_missing_set_is_found
+  def test_a_missing_picture_is_found
     FileUtils.rm(path("ipad-01-lesson.png"))
-    assert_problem(/ipad has no picture.*2064 x 2752/)
+    assert_problem(/ipad has 5 of 6 pictures.*2064 x 2752/)
   end
 
-  def test_more_than_ten_are_too_many
-    (2..11).each { |number| picture(format("iphone-large-%02d-game.png", number), png(1320, 2868)) }
-    assert_problem(/iphone-large has 11 pictures/)
+  def test_one_too_many_is_found
+    picture("iphone-large-07-lesson.png", png(1320, 2868))
+    assert_problem(/iphone-large has 7 of 6 pictures/)
   end
 
   def test_a_wrong_size_is_found
-    picture("iphone-large-02-game.png", png(1206, 2622))
-    assert_problem(/iphone-large-02-game.png is 1206 x 2622/)
+    picture("iphone-large-02-lesson.png", png(1206, 2622))
+    assert_problem(/iphone-large-02-lesson.png is 1206 x 2622/)
   end
 
   def test_an_alpha_channel_is_found
-    picture("ipad-02-game.png", png(2064, 2752, colours: 6))
+    picture("ipad-02-lesson.png", png(2064, 2752, colours: 6))
     assert_problem(/alpha channel/)
   end
 
   def test_wrong_names_and_contents_are_found
     picture("Screenshot 1.png", png(1320, 2868))
-    picture("ipad-02-game.jpg", png(2064, 2752))
+    FileUtils.mv(path("ipad-02-lesson.png"), path("ipad-02-lesson.jpg"))
     assert_equal 2, problems.size, problems.join("\n")
   end
 

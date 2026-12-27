@@ -9,7 +9,8 @@ class StorePictures
     "iphone-medium" => [[1206, 2622], [1179, 2556]],
     "ipad" => [[2064, 2752], [2048, 2732]]
   }.freeze
-  MOST = 10
+  # Our choice. Apple takes 1 to 10.
+  COUNT = 6
   NAME = /\A(?<set>#{SETS.keys.join('|')})-\d\d-[a-z0-9-]+\.(png|jpg)\z/
 
   def initialize(folder)
@@ -21,9 +22,7 @@ class StorePictures
     counts = names.group_by { |name| name[NAME, "set"] }.transform_values(&:size)
     found = SETS.filter_map do |set, sizes|
       count = counts.fetch(set, 0)
-      if count.zero? then "#{set} has no picture. Apple wants at least one, of #{sizes.first.join(' x ')} pixels."
-      elsif count > MOST then "#{set} has #{count} pictures. Apple takes #{MOST}."
-      end
+      "#{set} has #{count} of #{COUNT} pictures. They are #{sizes.first.join(' x ')} pixels." if count != COUNT
     end
     found + names.flat_map { |name| picture_problems(name) }
   end
