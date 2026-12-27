@@ -26,6 +26,7 @@ struct RootView: View {
                     }
                 }
         }
+        .softScrollEdges()
         .appearance(model.appearance)
         .task { await model.observe(beforeChange: fadeToNewAppearance) }
     }
