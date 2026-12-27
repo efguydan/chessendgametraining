@@ -114,8 +114,9 @@ jobs:
           persist-credentials: false
       - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
-          # Has .ruby-version. The test needs no gems.
-          working-directory: mobile/iosApp
+          # The newest 3.4, and not .ruby-version: GitHub's Linux image does not have every patch
+          # release. The test needs no gems.
+          ruby-version: "3.4"
           bundler: none
       - name: Test the checks before a release, and check the store texts
         working-directory: mobile/iosApp
