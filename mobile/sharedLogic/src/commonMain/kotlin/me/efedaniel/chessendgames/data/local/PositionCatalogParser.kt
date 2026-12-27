@@ -108,7 +108,7 @@ private class CorrectionJson(
         } catch (error: FenException) {
             throw IllegalArgumentException("${error.message}: $fen", error)
         }
-        require(board.isEnPassantPossible) { "no pawn can have made the step for en passant in $fen" }
+        require(board.doubleStep != null) { "no pawn can have made the step for en passant in $fen" }
     }
 
     /** `null` when the position is hidden. Upstream's moves to mate belong to what was wrong. */

@@ -424,6 +424,9 @@ final class PracticeViewModel {
         next.board = BoardContent(position: shared.board, sprites: sprites.all)
         next.board.isFlipped = isFlipped
         next.board.lastMove = shared.lastMove
+        next.board.spokenStepBefore = shared.stepBeforeStart.map {
+            PracticePresentation.spokenWords(forStepBeforeStart: $0, by: shared.board.sideToMove.opposite)
+        }
         next.board.hint = shared.hint
         next.board.selected = selected
         next.board.moves = shared.moves

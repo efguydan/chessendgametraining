@@ -333,23 +333,25 @@ public class Board private constructor(
     }
 
     /**
-     * Whether the last move can have been the double step that [enPassant] stands for. The pawn came past two squares
-     * that are empty now, and before it moved, the king of the side to move now was not in check.
+     * The double step of a pawn that the side to move can answer by taking [enPassant], and which was the last move.
+     * `null` also when that cannot have been: the pawn came past two squares that are empty now, and before it moved,
+     * the king of the side to move now was not in check.
      */
-    internal val isEnPassantPossible: Boolean
+    internal val doubleStep: Move?
         get() {
-            val passed = enPassant?.takeIf { it.rank == if (sideToMove == Side.WHITE) 5 else 2 } ?: return false
-            val from = passed.offset(0, sideToMove.forward) ?: return false
-            val to = passed.offset(0, -sideToMove.forward) ?: return false
+            val passed = enPassant?.takeIf { it.rank == if (sideToMove == Side.WHITE) 5 else 2 } ?: return null
+            val from = passed.offset(0, sideToMove.forward) ?: return null
+            val to = passed.offset(0, -sideToMove.forward) ?: return null
             val pawn = this[to]
             if (this[passed] != null || this[from] != null || pawn != Piece(PieceKind.PAWN, sideToMove.opposite)) {
-                return false
+                return null
             }
             val before = squares.copyOf()
             before[from.index] = pawn
             before[to.index] = null
-            return !Board(before, sideToMove.opposite, castling, null, halfmoveClock, fullmoveNumber)
+            val wasInCheck = Board(before, sideToMove.opposite, castling, null, halfmoveClock, fullmoveNumber)
                 .isInCheck(sideToMove)
+            return if (wasInCheck) null else Move(from, to)
         }
 
     // endregion

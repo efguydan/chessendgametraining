@@ -3,6 +3,7 @@ package me.efedaniel.chessendgames.domain.model
 import me.efedaniel.chessendgames.data.local.PositionCatalogException
 import me.efedaniel.chessendgames.data.local.parsePositionCatalog
 import me.efedaniel.chessendgames.testutil.bundledCatalog
+import me.efedaniel.chessendgames.testutil.bundledLessons
 import me.efedaniel.chessendgames.testutil.composersFile
 import me.efedaniel.chessendgames.testutil.correctionsFile
 import me.efedaniel.chessendgames.testutil.positionsFile
@@ -29,6 +30,17 @@ class PositionCatalogTest {
             }
         }
         assertTrue(broken.isEmpty(), "${broken.size} broken: ${broken.take(20).joinToString("\n")}")
+    }
+
+    @Test
+    fun someBundledPositionsBeginAfterADoubleStep() {
+        fun count(fens: List<String>) = fens.count { Board(it).doubleStep != null }
+        assertEquals(2, count(bundledPositions.map { it.fen }))
+        assertEquals(15, count(bundledCatalog.matePuzzles.flatten()))
+        assertEquals(0, count(bundledLessons.lessons.flatMap { it.positions }.map { it.endgame.fen }))
+        // The capture is legal in no other one, so no FEN here names a step that cannot have been.
+        val named = (bundledPositions.map { it.fen } + bundledCatalog.matePuzzles.flatten()).map(::Board)
+        assertEquals(2 + 15, named.count { it.enPassant != null })
     }
 
     @Test
