@@ -47,6 +47,10 @@ nonisolated struct Palette: Equatable {
     let premoveOutline: Color
 
     let board: BoardPalette
+
+    /// Since iOS 27 glass is lighter by itself. With the whole tint, secondary text would be hard to read in dark mode,
+    /// and the glass would lose its edge in light mode.
+    var controlGlassSinceIOS27: Color { controlGlass.opacity(0.25) }
 }
 
 nonisolated struct BoardPalette: Equatable {

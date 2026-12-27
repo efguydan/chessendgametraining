@@ -10,6 +10,14 @@ One short entry per merged pull request, newest first.
 - **Follow-ups:** connect the repository in the Cloudflare dashboard, then check the real address. Replace "Coming soon to the App Store" when the app is out. An email address for support, once there is one.
 - **Verified:** every page against its mockup at 320, 390, 768, 1024, 1440 and 1920 px, dark and light: no pixel differs, with the same question open on Support. In Chrome, with Cloudflare's own local server: no request to another host, no errors, no sideways scrolling, the keyboard, the switch, a remembered choice, reduced motion, 200 % zoom, without JavaScript, and the names and headings that a screen reader gets. In WebKit, a shorter look at every page and the switch. Every check of the test, by breaking a copy of the site in 29 ways. The CI filters on made-up changes. Not verified: anything on Cloudflare itself, a real phone, a real screen reader, and the workflow on GitHub.
 
+## Glass on iOS 27 (December 2026)
+
+- **Landed:** on iOS 27 the move strip and the tool buttons take only a quarter of their tint, because the system's glass is lighter there. Secondary text was at 3.5 to 4.3 to 1 in dark mode and is now at 4.7 or more. In light mode the glass has its thin edge back, which white tint had covered. From iOS 27.2 what scrolls under the navigation bar fades out softly on every screen, where iOS 27 draws a hard line by itself. iOS 26 looks exactly as before.
+- **Decisions:** less tint and not a brighter ink, because that brings the look of iOS 26 back and helps light mode too. The result sheet stays as it was, at 7.6 to 1 or more. The fade is asked for once, on the navigation stack, so new screens have it too.
+- **Follow-ups:** measure again once the app is built with the iOS 27 SDK, which may change the glass. With very large text on an iPhone in landscape, the result hangs out of its sheet, above and below. That was so before, on iOS 26 too, and is fixed with the lessons.
+- **Review (Opus, xhigh):** one must-fix finding, fixed: on iOS 27.0 the request for a soft edge left the bar without a background, so content ran sharp behind the title. The hard line now stays there.
+- **Verified:** contrast measured on screenshots of iOS 27.2 and 26.5, on iPhone and iPad, in every theme, dark and light, with premoves, tried moves and the result, also with very large text over the board. The strip, buttons and result on iOS 27.0. The fade on every screen, at rest and scrolled, dark and light, on iPhones with iOS 27.2 and 26.5, and Home and a category on iPads in portrait. 107 app tests on iOS 27.2, 26.5 and 18.6. Not verified: a real iPhone.
+
 ## Tips removed (December 2026)
 
 - **Landed:** the tips, their StoreKit products and their part of the privacy policy are gone, before anything was released or created in App Store Connect. The app sells nothing.

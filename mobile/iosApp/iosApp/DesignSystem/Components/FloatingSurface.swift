@@ -24,9 +24,11 @@ extension View {
         }
     }
 
-    /// Lets content fade out under floating controls while it scrolls. Does nothing before iOS 26.
+    /// Lets content fade out under the navigation bar while it scrolls, on every screen inside. iOS 26 does that by
+    /// itself, and iOS 27 ends the content with a hard line. That line stays on iOS 27.0 and 27.1: asking 27.0 for a soft
+    /// edge leaves the bar without any background, and the title unreadable.
     @ViewBuilder func softScrollEdges() -> some View {
-        if #available(iOS 26, *) {
+        if #available(iOS 27.2, *) {
             scrollEdgeEffectStyle(.soft, for: .all)
         } else {
             self
@@ -66,7 +68,11 @@ private struct FloatingSurface<S: InsettableShape>: ViewModifier {
     private var glass: Glass {
         role == .sheet
             ? .regular.tint(palette.sheetGlass)
-            : .regular.tint(palette.controlGlass).interactive()
+            : .regular.tint(controlTint).interactive()
+    }
+
+    private var controlTint: Color {
+        if #available(iOS 27, *) { palette.controlGlassSinceIOS27 } else { palette.controlGlass }
     }
 
     @ViewBuilder private var solidSurface: some View {
