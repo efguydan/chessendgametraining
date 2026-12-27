@@ -2,6 +2,15 @@
 
 One short entry per merged pull request, newest first.
 
+## Release setup (December 2026)
+
+- **Landed:** fastlane lanes that check, build, sign and upload the app to TestFlight, and that fill its page in the App Store. The texts for that page, the answers about its content and a licence text. A CI job on Linux for the checks. [Release](architecture/release.md) describes it, and [ADR 0005](adrs/0005-releases-with-fastlane-from-the-owners-mac.md) has the reasons.
+- **Decisions in flight:** contact details, the copyright line, the trader status and US English. See the open questions in [the plan](plans/release.md).
+- **Deviations:** none.
+- **Follow-ups:** the owner's setup in App Store Connect, then the first upload. The script for the screenshots, once the lessons have their drawings and premoves can be shown with a launch argument. The lane that submits to App Review.
+- **Review (Opus, xhigh):** no way was found to upload to another team. Fixed: a variable could override our build settings, and only some lanes looked for such variables. When the tag failed after an upload, nothing said that the upload had happened. A change during the build could be uploaded under a tag that does not have it. Git did not ignore the files with the contact for App Review.
+- **Verified:** unsigned release builds as 0.0.1 and as 1.0.0. The lanes without a network and with stand-ins for Apple: another team's key, another team, no app record, a version that is already out, a wrong build number and a wrong signature all stop them. The tag with a folder in the place of GitHub: when it exists, when nothing can be pushed, and when the upload or the push fails. The CI filter on made-up changes. Not verified: signing, uploading, what App Store Connect says to the texts, and the workflow on GitHub.
+
 ## Drawings in lessons (December 2026)
 
 - **Landed:** while the player steps through the main line of a lesson, the board shows what the text talks about: dashed areas, brackets on single squares and thin arrows, in one colour for each theme. 137 steps in 23 lessons have them. In "The square of the pawn" an arrow leads the king into the square whenever it can step in. VoiceOver reads the drawings as part of the board. They never appear in practice.

@@ -2,8 +2,9 @@ name: CI
 
 # Tests for everything under mobile/, on every pull request and every push to
 # develop and master. A job is skipped when a change touches nothing it reads: a
-# change to the website alone starts neither the core tests nor a Mac. Make "All
-# checks" the only required check: it always reports, also when a job was skipped.
+# change to the website or to the release tools alone starts neither the core
+# tests nor a Mac. Make "All checks" the only required check: it always reports,
+# also when a job was skipped.
 # rerun-without-machine.yml starts a run again when GitHub had no Mac for it. It
 # finds this workflow by its name, and the job "All checks" by its name too.
 # How to run the same checks locally: mobile/docs/architecture/ci.md
@@ -47,6 +48,7 @@ jobs:
     outputs:
       app: ${{ steps.diff.outputs.app }}
       website: ${{ steps.diff.outputs.website }}
+      release: ${{ steps.diff.outputs.release }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -73,14 +75,19 @@ jobs:
           changed() {
             if [[ -n "$base" ]] && git diff --quiet "$base" HEAD -- "$@"; then echo false; else echo true; fi
           }
+          # Everything the release tools job reads. It lies in the app's folder, but the app does not read it.
+          fastlane=(mobile/iosApp/{fastlane,Gemfile,Gemfile.lock,.bundle,.gitignore,.ruby-version})
+          release="$(changed "${fastlane[@]}" .github)"
           # Everything the core and macOS jobs read. Extend it when they read more.
-          app="$(changed mobile ':(exclude)mobile/docs' ':(exclude)mobile/website' 'code/src/static/*.json' LICENSE .github)"
+          app="$(changed mobile ':(exclude)mobile/docs' ':(exclude)mobile/website' "${fastlane[@]/#/:(exclude)}" \
+            'code/src/static/*.json' LICENSE .github)"
           # Everything the website job reads.
           about=mobile/iosApp/iosApp/Settings/About
           website="$(changed mobile/website "$about/PrivacyPolicy.swift" "$about/AppInfo.swift" .github)"
           echo "Core and macOS jobs needed: $app"
           echo "Website job needed: $website"
-          { echo "app=$app"; echo "website=$website"; } >> "$GITHUB_OUTPUT"
+          echo "Release tools job needed: $release"
+          { echo "app=$app"; echo "website=$website"; echo "release=$release"; } >> "$GITHUB_OUTPUT"
 
   website:
     name: Website
@@ -94,6 +101,26 @@ jobs:
           persist-credentials: false
       - name: Check the pages, and the privacy policy against the app's
         run: python3 mobile/website/test_site.py
+
+  release:
+    name: Release tools
+    needs: changes
+    if: needs.changes.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
+        with:
+          # The newest 3.4, and not .ruby-version: GitHub's Linux image does not have every patch
+          # release. The test needs no gems.
+          ruby-version: "3.4"
+          bundler: none
+      - name: Test the checks before a release, and check the store texts
+        working-directory: mobile/iosApp
+        run: ruby fastlane/tests/checks_test.rb
 
   core-jvm:
     name: Shared core (JVM)
@@ -270,6 +297,7 @@ jobs:
     needs:
       - changes
       - website
+      - release
       - core-jvm
       - macos
     runs-on: ubuntu-latest
@@ -284,5 +312,5 @@ jobs:
           jq -e '
             .changes.outputs as $needed
             | all(to_entries[]; .value.result == "success" or (.value.result == "skipped"
-                and $needed[if .key == "website" then "website" else "app" end] == "false"))
+                and $needed[if .key | IN("website", "release") then .key else "app" end] == "false"))
           ' <<< "$NEEDS" > /dev/null || { echo "::error::A job failed, was cancelled or did not run."; exit 1; }
