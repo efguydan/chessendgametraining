@@ -72,6 +72,35 @@ struct LessonViewModelTests {
         #expect(feedback.announcements.last == model.state.notes[0].text)
     }
 
+    @Test func everyStepHasItsOwnMarksInBothDirections() throws {
+        let services = try services()
+        for lesson in services.graph.lessonCatalog.lessons {
+            let marks = [lesson.startMarks] + lesson.line.map(\.marks)
+            let model = LessonViewModel(services: services, lesson: lesson.id)
+            #expect(model.state.board.lessonMarks == marks[0])
+            for step in marks.indices.dropFirst() {
+                model.send(.step(.forward))
+                #expect(model.state.board.lessonMarks == marks[step])
+            }
+            for step in marks.indices.dropLast().reversed() {
+                model.send(.step(.back))
+                #expect(model.state.board.lessonMarks == marks[step])
+            }
+        }
+        // They are part of the board, and not announced.
+        #expect(!feedback.announcements.contains { $0.contains("The square of the pawn:") })
+    }
+
+    @Test func practiceShowsNoMarks() async throws {
+        try await practise("square-of-the-pawn") { model, _ in
+            #expect(model.state.board.lessonMarks == nil)
+            engine.replies = ["a5a4"]
+            model.send(.board(.drop(from: Square("f6"), to: Square("e5"))))
+            try await eventually("the reply arrives") { model.state.strip.count == 2 }
+            #expect(model.state.board.lessonMarks == nil)
+        }
+    }
+
     @Test func blackSeesTheBoardFromBlacksSide() throws {
         #expect(LessonViewModel(services: try services(), lesson: "philidor").state.board.isFlipped)
     }
@@ -242,6 +271,25 @@ struct LessonViewModelTests {
                     #expect(model.state.status.title == sentence)
                 }
             }
+        }
+    }
+
+    @Test func holdingADrawByRepetitionSolvesThePosition() async throws {
+        try await practise { model, services in
+            engine.replies = ["b6b7", "b7b6", "b6b7", "b7b6"]
+            for (index, move) in [("d7", "d8"), ("d8", "d7"), ("d7", "d8"), ("d8", "d7")].enumerated() {
+                #expect(model.state.result == nil)
+                model.send(.board(.drop(from: Square(move.0), to: Square(move.1))))
+                try await eventually("the reply arrives") { model.state.strip.count == 2 * index + 2 }
+            }
+            try await eventually("the result shows") { model.state.result != nil }
+            let result = try #require(model.state.result)
+            #expect(result.title == "Draw" && result.isSuccess)
+            #expect(result.message == "The same position came up three times")
+            #expect(result.lessonStep == .position(LessonPositionId(lesson: "rook-pawn-draw", index: 1)))
+            let lesson = services.graph.lessonCatalog["rook-pawn-draw"]
+            #expect(services.graph.progressRepository.progress.value.solvedCount(in: lesson) == 1)
+            #expect(feedback.cues.last == .solved)
         }
     }
 

@@ -51,6 +51,18 @@ struct PaletteTests {
         }
     }
 
+    @Test func theMarksOfALessonShowOnEverySquare() {
+        for board in Self.palettes.map(\.board) {
+            let veiled = [board.lightSquare, board.darkSquare].map { laid(board.areaVeil, over: $0) }
+            let marked = [board.lightSquareMarked, board.darkSquareMarked]
+            for ground in [board.lightSquare, board.darkSquare] + marked + veiled {
+                #expect(contrast(board.lessonMark, ground) >= 3)
+            }
+            #expect(contrast(board.coordinateOnLight, veiled[0]) >= 4.5)
+            #expect(contrast(board.coordinateOnDark, veiled[1]) >= 4.5)
+        }
+    }
+
     @Test func theFontIsBundled() throws {
         let bundle = Bundle(for: AppServices.self)
         let files = try #require(bundle.object(forInfoDictionaryKey: "UIAppFonts") as? [String])

@@ -138,6 +138,12 @@ class SiteTest(unittest.TestCase):
         system, chosen = re.findall(r"\{([^{}]*color-scheme: dark;[^{}]*)\}", STYLES)
         self.assertEqual(system.split(), chosen.split())
 
+    def test_everything_in_a_theme_fades(self):
+        dark = re.search(r'\[data-theme="dark"\] \{(.*?)\}', STYLES, re.DOTALL)[1]
+        theme = sorted(re.findall(r"--[\w-]+(?=:)", dark))
+        self.assertEqual(sorted(re.findall(r"@property (--[\w-]+)", STYLES)), theme)
+        self.assertEqual(sorted(re.search(r"transition-property: (--.+);", STYLES)[1].split(", ")), theme)
+
     def test_header_and_footer_are_the_same_on_every_page(self):
         for part in ("header", "footer"):
             for page, source in PAGES.items():

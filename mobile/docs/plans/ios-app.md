@@ -27,7 +27,7 @@ Version 1 covers 3,528 of upstream's 3,571 endgame positions, the mate-in-1-to-1
 4. Practice screen: board, moves, hints, solving, variations, results.
 5. Browsing: home, categories, position grid, mate puzzles, settings.
 6. iCloud sync, credits, accessibility, iPad layout.
-7. Release: device testing, privacy details, screenshots, App Review.
+7. [Release](release.md): device testing, privacy details, screenshots, App Review.
 
 Each stage ends in something that can be run and reviewed.
 
@@ -74,4 +74,4 @@ Each stage ends in something that can be run and reviewed.
 - GPL-3.0 and the App Store's terms conflict on paper. Upstream has no objection, but Stockfish's authors cannot realistically all be asked. Lichess's GPL app also ships Stockfish on the App Store. Submit a custom GPL licence text instead of Apple's standard one.
 - Read Lichess's terms of service for use of the tablebase by other apps. We could not load the page automatically.
 - EU trader status in App Store Connect. Apple asks for it also when an app is free.
-- Whether the name is available in App Store Connect. The limit is 30 characters, and the name uses 23. It is one letter away from upstream's, so have a suffix or alternative ready in case App Review objects.
+- The name is ours in App Store Connect since 27 December 2026. It is one letter away from upstream's, so have a suffix or alternative ready in case App Review objects. The limit is 30 characters, and the name uses 23.

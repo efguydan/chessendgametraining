@@ -17,8 +17,6 @@ internal data class Advice(
     val mateIn: Int?,
     /** The tablebase should have answered but could not be reached. */
     val tablebaseFailed: Boolean = false,
-    /** The tablebase, and not only the engine, says that the position after [move] is a draw. */
-    val isCertainDraw: Boolean = false,
 ) {
     enum class Outlook { WINNING, DRAWN, LOSING, UNKNOWN }
 }
@@ -36,9 +34,7 @@ internal class MoveAdvisor(
             currentCoroutineContext().ensureActive()
             return engineAdvice(game, limit).copy(tablebaseFailed = true)
         } ?: return engineAdvice(game, limit)
-        val advice = adviceFrom(result, game, limit)
-        val played = result.moves.firstOrNull { it.uci == advice.move.uci }
-        return advice.copy(isCertainDraw = played != null && outlookOf(played.category) == Advice.Outlook.DRAWN)
+        return adviceFrom(result, game, limit)
     }
 
     private suspend fun adviceFrom(result: TablebaseResult, game: Game, limit: SearchLimit): Advice {

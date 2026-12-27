@@ -67,7 +67,7 @@ class IosAppGraphTest {
         val first = LessonPositionId(lesson.id, index = 0)
 
         // The main line ends in stalemate, which is the draw the player needs.
-        val challenge = Challenge(graph.lessonCatalog[first])
+        val challenge = Challenge(graph.lessonCatalog[first].endgame)
         val store = graph.practiceStoreFactory.create(challenge, player = null, recordsResult = true)
         for (step in lesson.line) {
             val move = step.played.move

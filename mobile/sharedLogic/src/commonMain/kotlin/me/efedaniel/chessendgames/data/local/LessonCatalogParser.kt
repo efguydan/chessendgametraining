@@ -9,10 +9,13 @@ import me.efedaniel.chessendgames.domain.model.FenException
 import me.efedaniel.chessendgames.domain.model.Game
 import me.efedaniel.chessendgames.domain.model.Goal
 import me.efedaniel.chessendgames.domain.model.Lesson
+import me.efedaniel.chessendgames.domain.model.LessonArea
 import me.efedaniel.chessendgames.domain.model.LessonCatalog
 import me.efedaniel.chessendgames.domain.model.LessonGroup
+import me.efedaniel.chessendgames.domain.model.LessonMarks
 import me.efedaniel.chessendgames.domain.model.LessonPosition
 import me.efedaniel.chessendgames.domain.model.LessonStep
+import me.efedaniel.chessendgames.domain.model.Square
 
 /** The bundled lessons could not be read. */
 public class LessonCatalogException internal constructor(cause: Exception) :
@@ -65,10 +68,12 @@ private class LessonJson(
     val mistake: String,
     val positions: List<LessonPositionJson>,
     val line: List<StepJson>,
+    val marks: List<MarksJson>,
 ) {
     fun toModel(): Lesson {
         require(positions.isNotEmpty()) { "no positions in $id" }
         val boards = positions.map { board(it.fen) }
+        val marks = marksByStep()
         return Lesson(
             id = id,
             name = name,
@@ -78,8 +83,24 @@ private class LessonJson(
             mistake = mistake,
             positions = positions.map(LessonPositionJson::toModel),
             start = boards.first(),
-            line = played(boards.first()).zip(line) { played, step -> LessonStep(played, step.note.ifEmpty { null }) },
+            startMarks = marks[0],
+            line = played(boards.first()).mapIndexed { index, played ->
+                LessonStep(played, line[index].note.ifEmpty { null }, marks[index + 1])
+            },
         )
+    }
+
+    /** Step 0 is the start, and step 1 comes after the first move. */
+    private fun marksByStep(): Map<Int, LessonMarks> = buildMap {
+        var last = -1
+        for (entry in marks) {
+            require(last < entry.from && entry.from <= entry.to && entry.to <= line.size) {
+                "marks from ${entry.from} to ${entry.to} in $id"
+            }
+            last = entry.to
+            val marks = entry.toModel(id)
+            for (step in entry.from..entry.to) put(step, marks)
+        }
     }
 
     private fun board(fen: String): Board = try {
@@ -106,6 +127,40 @@ private class LessonPositionJson(
 
 @Serializable
 private class StepJson(val move: String, val note: String)
+
+/** The marks of all steps [from] one [to] another. Squares are written like `b5 c5 d5`. */
+@Serializable
+private class MarksJson(
+    val from: Int,
+    val to: Int,
+    val area: String? = null,
+    val squares: String? = null,
+    val arrows: List<String>? = null,
+    val spoken: String? = null,
+) {
+    fun toModel(lesson: String): LessonMarks {
+        val where = "in the marks from $from in $lesson"
+        require(listOfNotNull(area, squares, arrows).size in 1..2) { "not one or two kinds $where" }
+        require(arrows?.isEmpty() != true && spoken?.isBlank() != true) { "something empty $where" }
+
+        fun squares(names: String) = names.split(" ").map { requireNotNull(Square.of(it)) { "no square $it $where" } }
+        return LessonMarks(
+            area = area?.let(::squares)?.let { corners ->
+                require(corners.size == 2) { "no area $area $where" }
+                LessonArea(corners[0], corners[1])
+            },
+            squares = squares?.let(::squares).orEmpty().also {
+                require(it.distinct() == it) { "a square twice $where" }
+            },
+            arrows = arrows.orEmpty().map(::squares).onEach { way ->
+                require(way.size > 1 && way.zipWithNext().all { (from, to) -> from != to }) { "no way $way $where" }
+            }.also {
+                require(it.distinct() == it) { "an arrow twice $where" }
+            },
+            spoken = spoken,
+        )
+    }
+}
 
 /** As our own files write it. */
 @Serializable

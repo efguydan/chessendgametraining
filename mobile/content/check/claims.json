@@ -61,6 +61,17 @@
   },
   {
    "lesson": "square-of-the-pawn",
+   "quote": "Down the diagonal, back inside the square.",
+   "checks": [
+    [
+     "keep",
+     "8/8/8/4K3/p7/8/8/7k w",
+     "Kd4"
+    ]
+   ]
+  },
+  {
+   "lesson": "square-of-the-pawn",
    "quote": "The black king is one step outside the square.",
    "checks": [
     [

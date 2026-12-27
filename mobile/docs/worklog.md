@@ -2,6 +2,32 @@
 
 One short entry per merged pull request, newest first.
 
+## Release setup (December 2026)
+
+- **Landed:** fastlane lanes that check, build, sign and upload the app to TestFlight, and that fill its page in the App Store. The texts for that page, the answers about its content and a licence text. A CI job on Linux for the checks. [Release](architecture/release.md) describes it, and [ADR 0005](adrs/0005-releases-with-fastlane-from-the-owners-mac.md) has the reasons.
+- **Decisions in flight:** contact details, the copyright line, the trader status and US English. See the open questions in [the plan](plans/release.md).
+- **Deviations:** none.
+- **Follow-ups:** the owner's setup in App Store Connect, then the first upload. The script for the screenshots, once the lessons have their drawings and premoves can be shown with a launch argument. The lane that submits to App Review.
+- **Review (Opus, xhigh):** no way was found to upload to another team. Fixed: a variable could override our build settings, and only some lanes looked for such variables. When the tag failed after an upload, nothing said that the upload had happened. A change during the build could be uploaded under a tag that does not have it. Git did not ignore the files with the contact for App Review.
+- **Verified:** unsigned release builds as 0.0.1 and as 1.0.0. The lanes without a network and with stand-ins for Apple: another team's key, another team, no app record, a version that is already out, a wrong build number and a wrong signature all stop them. The tag with a folder in the place of GitHub: when it exists, when nothing can be pushed, and when the upload or the push fails. The CI filter on made-up changes. Not verified: signing, uploading, what App Store Connect says to the texts, and the workflow on GitHub.
+
+## Drawings in lessons (December 2026)
+
+- **Landed:** while the player steps through the main line of a lesson, the board shows what the text talks about: dashed areas, brackets on single squares and thin arrows, in one colour for each theme. 137 steps in 23 lessons have them. In "The square of the pawn" an arrow leads the king into the square whenever it can step in. VoiceOver reads the drawings as part of the board. They never appear in practice.
+- **Decisions:** the drawings are data in `lessons.json`, step by step, and [the plan](plans/lessons.md) says what each kind stands for. Three lessons need none.
+- **Follow-ups:** the App Store screenshot of a lesson, from the finished app.
+- **Review (Opus, xhigh):** every drawing was true at its step. Fixed: no test noticed when the drawings were missing from the board. The content check accepted some arrows that led to a wrong square, and now wants the end of every arrow named in the words of its step. One step of the Vancura lesson got the arrow that an earlier, matching step has.
+- **Verified:** the content check, shared tests on the JVM and the iOS simulator, and app tests on iOS 27.2, before the last fixes also on 26.5 and 18.6. Every step against pictures of the app, forwards, backwards and in fast steps, on the SE and the 17 Pro. Not verified: VoiceOver by ear, a real iPhone, and turning a real iPad.
+
+## Fade between light and dark on the website (December 2026)
+
+- **Landed:** a press on the switch fades the whole page in a quarter of a second, with the screenshots and the browser's bars. With reduced motion it changes at once, as before. The sections have 30 % more space between them. The answer about draws on Support no longer mentions a draw offer, which the app does not have.
+- **Decisions:** the values of the theme fade on the page itself. A view transition was tried first, and in Safari on iPhone it left out the page behind the bars.
+- **Deviations:** none.
+- **Follow-ups:** after a press to dark, a screenshot has a thin, slightly brighter line at its rounded corners. It is hard to see, so it stays.
+- **Review (Opus, xhigh):** one bug, fixed: a screenshot that failed to load during a press stayed broken until a reload. Going back to a page that was left in the middle of a fade no longer fades it.
+- **Verified:** in Chrome with Cloudflare's local server, in WebKit, and in Safari in iPhone simulators: both directions, quick presses, slow and failing pictures, going back, reduced motion and the keyboard. At rest every page looks as before, apart from the space. Not verified: Firefox, Safari on a Mac, and a real iPhone.
+
 ## Composers (December 2026)
 
 - **Landed:** a line under the goal says who composed a position and when, such as "E. Pogosyants, 1976", for 2,084 of the 3,571 positions. The Credits have a page about where the endgame positions come from, and the About page links to the original app.
@@ -12,12 +38,12 @@ One short entry per merged pull request, newest first.
 
 ## Lessons (December 2026)
 
-- **Landed:** 26 lessons on classic endgames with 103 positions, from the square of the pawn to the mate with bishop and knight. Each has a main line to step through, an explanation, the typical mistake, and positions to practise with a hint in words. Progress is kept and synced with the other results. In a lesson the opponent offers a draw once the player has held one for 15 moves and the tablebase confirms it. On a phone held upright the result is now the system's sheet, and the board no longer moves. The version is 0.0.1.
+- **Landed:** 26 lessons on classic endgames with 103 positions, from the square of the pawn to the mate with bishop and knight. Each has a main line to step through, an explanation, the typical mistake, and positions to practise with a hint in words. Progress is kept and synced with the other results. On a phone held upright the result is now the system's sheet, and the board no longer moves. The version is 0.0.1.
 - **Decisions:** [the plan](plans/lessons.md) has them. Content and checker are in `mobile/content`: a script compares every goal, every main line, every hint and most sentences with the tablebase.
-- **Deviations:** the easy-win question is now read out by VoiceOver as well, and "A new best" no longer appears for the first win in a position.
-- **Follow-ups:** turning the phone while reading a lesson goes back to the top of the page. Without a connection there is no draw offer. The sounds, haptics and VoiceOver on a real iPhone.
+- **Deviations:** the easy-win question is now read out by VoiceOver, and "A new best" no longer appears for the first win in a position.
+- **Follow-ups:** turning the phone while reading a lesson goes back to the top of the page. The sounds, haptics and VoiceOver on a real iPhone.
 - **Review (Opus, xhigh, in three parts):** the shared code had no findings. In the texts, six passages were wrong or misleading, and reading every hint against the tablebase found 20 more hints that could lead to a wrong move. All are rewritten, and the checker now covers hints. In the app, fixed: in nearly square iPad windows the board hid the move strip, a double tap on Hint or "Next lesson" skipped a step, a win with help in a finished lesson did not say so, and Restart tapped just as a game ended could swallow the result.
-- **Verified:** shared tests on the JVM and the iOS simulator, and app tests on iOS 27.2, 26.5 and 18.6. Every lesson position and main line against the live tablebase. The whole path through a lesson with real touches in the simulator, on phones from the SE to the 17 Pro and on iPads. Not verified: VoiceOver by ear, iOS 17, and real iPad windows.
+- **Verified:** shared tests on the JVM and the iOS simulator, and app tests on iOS 27.2. An earlier version also passed them on 26.5 and 18.6. Every lesson position and main line against the live tablebase. The whole path through a lesson with real touches in the simulator, on phones from the SE to the 17 Pro and on iPads. Not verified: VoiceOver by ear, iOS 17, and real iPad windows.
 
 ## Website (December 2026)
 

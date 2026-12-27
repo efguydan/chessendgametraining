@@ -52,5 +52,5 @@ cd mobile
 
 ## More
 
-- [iOS app](ios.md), [animations](animations.md), [shared logic](shared-logic.md), [persistence](persistence.md), [website](website.md), [CI](ci.md), [project assumptions](project-assumptions.md)
-- Decisions: [Kotlin with native UI](../adrs/0001-kotlin-multiplatform-with-native-ui.md), [Stockfish in-process](../adrs/0002-stockfish-in-process-with-small-network.md), [progress sync](../adrs/0003-progress-sync-by-merging-through-icloud.md), [website hosting](../adrs/0004-website-on-cloudflare-workers.md)
+- [iOS app](ios.md), [animations](animations.md), [shared logic](shared-logic.md), [persistence](persistence.md), [website](website.md), [release](release.md), [CI](ci.md), [project assumptions](project-assumptions.md)
+- Decisions: [Kotlin with native UI](../adrs/0001-kotlin-multiplatform-with-native-ui.md), [Stockfish in-process](../adrs/0002-stockfish-in-process-with-small-network.md), [progress sync](../adrs/0003-progress-sync-by-merging-through-icloud.md), [website hosting](../adrs/0004-website-on-cloudflare-workers.md), [releases](../adrs/0005-releases-with-fastlane-from-the-owners-mac.md)

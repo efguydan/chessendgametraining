@@ -1,0 +1,29 @@
+LICENCE AGREEMENT FOR CHESS ENDGAMES TRAINING
+
+1. Your licence
+Chess Endgames Training is free software. You may use, study, share and change it under the terms of the GNU General Public License, version 3, as published by the Free Software Foundation. The full text is in the app, under Settings > About > Licence, and at https://www.gnu.org/licenses/gpl-3.0.html.
+
+2. Source code
+The complete source code is at https://github.com/efguydan/chessendgametraining. Every version in the App Store has a tag there with its version and build number.
+
+3. Whose work it is
+The app is based on Chess Endgame Training by supertorpe and contributors, and it includes Stockfish by the Stockfish developers, both under the GNU General Public License, version 3. The other parts and their licences are in the app, under Settings > About > Credits.
+
+4. No warranty
+The app comes without any warranty, as far as the law allows. See sections 15 to 17 of the GNU General Public License.
+
+5. What Apple asks us to add
+a. This agreement is between you and the developer, not with Apple. The developer, not Apple, is responsible for the app and its content.
+b. The copy that you download from the App Store is for Apple devices that you own or control, as the Usage Rules in the Apple Media Services Terms and Conditions permit, including Family Sharing and volume purchasing. This is about that copy only. It does not limit what the GNU General Public License lets you do with the program and its source code.
+c. Apple has no obligation to maintain or support the app.
+d. If the app does not meet a warranty that applies by law, you may tell Apple, and Apple will refund the price you paid for it, which is nothing for a free app. Apple has no other warranty obligation, as far as the law allows.
+e. The developer, not Apple, deals with claims about the app, such as product liability, legal requirements, consumer protection and privacy, and with claims that it infringes the rights of others.
+f. You confirm that you are not in a country under an embargo of the U.S. Government, or one that it lists as supporting terrorism, and that you are not on a U.S. Government list of prohibited or restricted parties.
+g. Follow the terms of others that apply when you use the app, such as those of your network provider and of Lichess.
+h. Apple and its subsidiaries are third-party beneficiaries of this agreement and may enforce it against you once you accept it.
+
+6. Which text applies
+Nothing here takes away a right that the GNU General Public License gives you. Where the two differ, the GNU General Public License applies.
+
+7. Contact
+[The developer's name, address, telephone number and email address. Apple asks for them here. They go into App Store Connect only, never into this repository.]

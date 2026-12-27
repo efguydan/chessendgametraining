@@ -8,7 +8,7 @@ What the code takes for granted today. Update this list in the same change that 
 - The app is in English. Kotlin code contains no text meant for the screen. Names, lessons and composers come from the bundled files.
 - Positions from the catalogue and from lessons count towards progress. Mate puzzles do not. The app decides this with `recordsResult`.
 - A lesson is finished when all of its positions are solved. Its hint sentences are no help, because they do not name the move. *Checked by `LessonViewModelTests`.*
-- Only in lessons can a draw be agreed. The opponent offers it after 15 moves by the player, and an agreed draw counts like a real one. Everywhere else a draw is played to its end. *Checked by `PracticeStoreDrawOfferTest`.*
+- Only the rules of chess end a game, in lessons as in the catalogue. Repetition ends it unless the player turns that off. *Checked by `PracticeStoreTest` and `LessonViewModelTests`.*
 - Continue and Random on Home are about the catalogue only. A lesson's position does not change what Continue offers. *Checked by `LessonViewModelTests`.*
 - As in the original app, stepping back after a failed attempt and then winning counts as solved.
 - Asking the opponent to reply is not help. Moving for the opponent is.
@@ -19,6 +19,7 @@ What the code takes for granted today. Update this list in the same change that 
 - The iOS app has one window. *Checked by `AppInfoTests`.*
 - The website's privacy page has the same words as the policy in the app. *Checked by `mobile/website/test_site.py`.*
 - The website describes what the app does: the lessons, the help that does not count, the devices, and that it is free. Nothing checks this.
+- The texts for the App Store describe what the app does, and `age_rating.json` is right about its content. Nothing checks this. Their lengths are *checked by `checks_test.rb`.*
 - The app has no App Store ID yet, so About has no row to rate it. Set `AppInfo.appStoreID` once it does.
 
 ## Positions
@@ -40,6 +41,8 @@ What the code takes for granted today. Update this list in the same change that 
 - The goals, the moves to mate, the player's moves in the main lines and the moves the hints point to agree with the tablebase. So do the statements in the text that have a check. *Checked by `mobile/content/check`, which is run by hand.*
 - The rest of the text is right: explanations, advice, history, titles, and what a hint is taken to mean. *Only read by hand. `check.py --manual` lists it.*
 - A position that is also in the main catalogue has the same FEN and the same goal there, so sharing its result is right. No lesson has a position twice. *Checked by `LessonCatalogTest`.*
+- The marks on the board of a main line agree with the position, and so do the squares, lines and pieces in their words. *Checked by `mobile/content/check`, which is run by hand.* The rest of their words is right, and each arrow is the one worth showing. *Only read by hand.*
+- Only the board at the top of a lesson has marks. *Checked by `LessonViewModelTests` and `LessonPresentationTests`.*
 - The id of a lesson never changes.
 - The text on the typical mistake starts with "The typical mistake" or "The typical mistakes", which the iOS app sets in bold. *Checked by `LessonPresentationTests`.*
 
@@ -48,7 +51,6 @@ What the code takes for granted today. Update this list in the same change that 
 - `tablebase.lichess.org` stays free to use, covers seven pieces, and keeps its answer format.
 - Its answers never change, so the system's cache may serve them without asking again.
 - Lichess wants one request at a time, a minute of silence after "too many requests", and an app name in the User-Agent. *Checked by `LichessTablebaseTest`.*
-- Only the tablebase is certain that a position is a draw. Without its answer nobody offers one. *Checked by `MoveAdvisorTest`.*
 - Three seconds without data means it is unreachable.
 - A request tells Lichess nothing about the player apart from their IP address, as the app's privacy policy says. *The language is checked by `LichessTablebaseTest`.*
 

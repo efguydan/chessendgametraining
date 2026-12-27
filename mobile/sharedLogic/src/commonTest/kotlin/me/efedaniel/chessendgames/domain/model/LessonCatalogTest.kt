@@ -52,6 +52,41 @@ class LessonCatalogTest {
         assertEquals("8/1PK1k3/8/8/3R4/8/8/r7 b - - 3 2", line[2].played.board.fen)
     }
 
+    @Test
+    fun theStartAndTheStepsCarryTheirMarks() {
+        fun square(name: String) = assertNotNull(Square.of(name))
+
+        val pawn = assertNotNull(bundledLessons["square-of-the-pawn"])
+        val marks = listOf(pawn.startMarks) + pawn.line.map { it.marks }
+        assertEquals(
+            LessonMarks(
+                area = LessonArea(square("a5"), square("e1")),
+                squares = emptyList(),
+                arrows = listOf(listOf(square("f6"), square("e5"))),
+                spoken = "The square of the pawn: a5 to e1. The king can step in, from f6 to e5.",
+            ),
+            marks[0],
+        )
+        // The king can step in whenever it is White's turn.
+        assertEquals(List(8) { it % 2 == 0 }, marks.map { it?.arrows?.isNotEmpty() })
+        assertEquals(LessonArea(square("a2"), square("b1")), marks.last()?.area)
+
+        val lucena = assertNotNull(bundledLessons["lucena"])
+        assertNull(lucena.startMarks)
+        val ways = lucena.line.map { it.marks?.arrows.orEmpty().size }
+        assertEquals(listOf(0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 0), ways)
+        // The note says it already.
+        assertNull(lucena.line.first().marks?.spoken)
+    }
+
+    @Test
+    fun threeLessonsNeedNoMarks() {
+        val without = bundledLessons.lessons.filter { lesson ->
+            lesson.startMarks == null && lesson.line.all { it.marks == null }
+        }
+        assertEquals(listOf("breakthrough", "back-rank-defence", "queen-against-pawn"), without.map { it.id })
+    }
+
     private val EndgamePosition.key get() = Board(fen).positionKey
 
     /** Results are kept by FEN. Solving such a position in one place must solve it in the other, for the same goal. */
@@ -88,6 +123,7 @@ class LessonCatalogTest {
         mistake = "",
         positions = List(positions) { LessonPosition("", "", EndgamePosition("$id$it", Goal.DRAW, mateIn = null)) },
         start = Board("4k3/8/8/8/8/8/8/4K3 w - - 0 1"),
+        startMarks = null,
         line = emptyList(),
     )
 
@@ -200,7 +236,11 @@ class LessonCatalogTest {
               {"fen": "8/2k5/K7/P7/8/8/8/8 b - - 0 1", "goal": "draw", "title": "Run", "hint": "Where to?"},
               {"fen": "8/8/8/8/8/2k5/8/K2Q4 w - - 0 1", "goal": "win", "mateIn": 9, "title": "Win", "hint": "Check."}
             ],
-            "line": [{"move": "Kb8", "note": "In time."}, {"move": "Kb6", "note": ""}]
+            "line": [{"move": "Kb8", "note": "In time."}, {"move": "Kb6", "note": ""}],
+            "marks": [
+              {"from": 0, "to": 1, "area": "a8 b7", "squares": "a8 b8", "spoken": "The corner."},
+              {"from": 2, "to": 2, "arrows": ["b8 a8 b8", "b6 a6"]}
+            ]
           }]
         }
     """.trimIndent()
@@ -219,17 +259,28 @@ class LessonCatalogTest {
             lesson.positions,
         )
         assertEquals(listOf("In time.", null), lesson.line.map { it.note })
+
+        val (a6, b6) = listOf(Square(file = 0, rank = 5), Square(file = 1, rank = 5))
+        val (b7, a8, b8) = listOf(Square(file = 1, rank = 6), Square(file = 0, rank = 7), Square(file = 1, rank = 7))
+        val corner = LessonMarks(LessonArea(a8, b7), listOf(a8, b8), arrows = emptyList(), spoken = "The corner.")
+        val ways = listOf(listOf(b8, a8, b8), listOf(b6, a6))
+        assertEquals(corner, lesson.startMarks)
+        assertEquals(
+            listOf(corner, LessonMarks(area = null, squares = emptyList(), arrows = ways, spoken = null)),
+            lesson.line.map { it.marks },
+        )
+    }
+
+    private fun refuses(old: String, new: String, reason: String) {
+        assertContains(file, old)
+        val error = assertFailsWith<LessonCatalogException>("$old -> $new") {
+            parseLessonCatalog(file.replaceFirst(old, new))
+        }
+        assertContains(error.message.orEmpty(), reason)
     }
 
     @Test
     fun refusesFilesWithMistakes() {
-        fun refuses(old: String, new: String, reason: String) {
-            assertContains(file, old)
-            val error = assertFailsWith<LessonCatalogException>("$old -> $new") {
-                parseLessonCatalog(file.replaceFirst(old, new))
-            }
-            assertContains(error.message.orEmpty(), reason)
-        }
         refuses("\"group\": \"pawn\"", "\"group\": \"queen\"", reason = "queen")
         refuses("\"id\": \"rook\"", "\"id\": \"pawn\"", reason = "pawn")
         // Not legal, not written as it should be, and no move at all.
@@ -245,6 +296,35 @@ class LessonCatalogTest {
 
         val lesson = file.substringAfter("\"lessons\": [").substringBeforeLast("]")
         refuses(lesson, "$lesson, $lesson", reason = "corner")
+    }
+
+    @Test
+    fun refusesMarksWithMistakes() {
+        // Squares that do not exist.
+        for (area in listOf("a9 b7", "i8 b7", "a8 B7", "a8  b7", "")) {
+            refuses("\"a8 b7\"", "\"$area\"", reason = "no square")
+        }
+        refuses("\"a8 b8\"", "\"a8 b0\"", reason = "no square b0")
+        refuses("b8 a8 b8", "b8 a8 b9", reason = "no square b9")
+        // An area needs two corners, and an arrow has to lead somewhere.
+        refuses("\"a8 b7\"", "\"a8\"", reason = "no area")
+        refuses("\"a8 b7\"", "\"a8 b7 c6\"", reason = "no area")
+        refuses("b6 a6", "b6", reason = "no way")
+        refuses("b6 a6", "b6 b6", reason = "no way")
+        refuses("b6 a6", "b8 a8 b8", reason = "twice")
+        refuses("\"a8 b8\"", "\"a8 a8\"", reason = "twice")
+        // Nothing to see, or too much.
+        refuses(""""arrows": ["b8 a8 b8", "b6 a6"]""", """"arrows": []""", reason = "empty")
+        refuses("\"The corner.\"", "\"\"", reason = "empty")
+        refuses(""""area": "a8 b7", "squares": "a8 b8", """, "", reason = "one or two kinds")
+        refuses(""""spoken":""", """"arrows": ["b8 a8"], "spoken":""", reason = "one or two kinds")
+        refuses("\"arrows\"", "\"arrow\"", reason = "arrow")
+        // Steps that do not exist, or have marks already.
+        for (steps in listOf(""""from": 2, "to": 3""", """"from": 3, "to": 2""", """"from": 1, "to": 2""")) {
+            refuses(""""from": 2, "to": 2""", steps, reason = "marks from")
+        }
+        refuses(""""from": 0""", """"from": -1""", reason = "marks from -1")
+        refuses("\"marks\"", "\"mark\"", reason = "mark")
     }
 
     // endregion

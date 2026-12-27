@@ -652,6 +652,204 @@ def general_cached(name):
     return _general[name]
 
 
+# ------------------------------------------------------------------ the marks on the board of the main line
+WHITE, BLACK, KINDS = chess.WHITE, chess.BLACK, chess.PIECE_NAMES
+RANKS = "first second third fourth fifth sixth seventh eighth".split()
+SQUARE = r"\b[a-h][1-8]\b"
+
+
+def names(squares):
+    return " ".join(chess.square_name(s) for s in squares)
+
+
+def rectangle(a, b):
+    files, ranks = sorted((F(a), F(b))), sorted((R(a), R(b)))
+    return {s for s in range(64) if files[0] <= F(s) <= files[1] and ranks[0] <= R(s) <= ranks[1]}
+
+
+def only(b, kind, side):
+    (s,) = b.pieces(kind, side)
+    return s
+
+
+# What an area or the marked squares must be, worked out from the position. `line` has the boards of the whole main line.
+def pawns_square(b, line):
+    p, k = only(b, chess.PAWN, BLACK), b.king(WHITE)
+    return rectangle(p, chess.square(F(p) + (R(p) if F(k) > F(p) else -R(p)), 0))
+
+
+def between_kings(b, line):                        # only in opposition: an odd number of squares, and Black has to move
+    k, q = b.king(WHITE), b.king(BLACK)
+    s = set(chess.SquareSet.between(k, q)) if F(k) == F(q) else set()
+    return s if len(s) % 2 and b.turn == BLACK else set()
+
+
+def key_squares(b, line):                          # two ranks in front of a pawn on ranks 2 to 4, except a rook's pawn
+    p = only(b, chess.PAWN, WHITE)
+    return {p + 16 + d for d in (-1, 0, 1)} if R(p) <= 3 and F(p) not in (0, 7) else set()
+
+
+def corner(has_bishop):                            # a8, where White's bishop can go or not, whichever the lesson is about
+    def squares(b, line):
+        light = any(chess.BB_LIGHT_SQUARES & chess.BB_SQUARES[s] for s in b.pieces(chess.BISHOP, WHITE))
+        return {chess.A8} if light == has_bishop and not b.pawns & ~chess.BB_FILE_A else set()
+    return squares
+
+
+def shoulder(b, line):                             # what White's king guards on the file next to it, towards Black's king
+    k, q = b.king(WHITE), b.king(BLACK)
+    return {s for s in b.attacks(k) if F(s) == F(k) + (1 if F(q) > F(k) else -1)}
+
+
+def held(side, along):                             # a rook's rank (R) or file (F), up to the first piece on each side
+    def squares(b, line):
+        r = only(b, chess.ROOK, side)
+        return {r} | {s for s in b.attacks(r) if along(s) == along(r)}
+    return squares
+
+
+def beside_both_pawns(b, line):                    # for each king the nearest such square that no pawn guards
+    def nearest(side):
+        free = [s for s in range(64) if all(dist(s, p) == 1 for p in chess.SquareSet(b.pawns)) and not b.attackers_mask(not side, s) & b.pawns]
+        return min(free, key=lambda s: dist(s, line[0].king(side)))
+    return {nearest(WHITE), nearest(BLACK)}
+
+
+def short_side(b, line):
+    p = F(only(b, chess.PAWN, WHITE))
+    return {s for s in range(64) if (F(s) > p if p > 3 else F(s) < p)}
+
+
+def stopped_by_bishop(b, line):                    # the square in front of a white pawn that Black's bishop guards
+    return {p + 8 for p in b.pieces(chess.PAWN, WHITE)} & set(b.attacks(only(b, chess.BISHOP, BLACK)))
+
+
+def room(b, line):                                 # every square Black's king could walk to if White stood still
+    seen, todo, b = {b.king(BLACK)}, [b.king(BLACK)], b.copy()
+    b.remove_piece_at(todo[0])
+    while todo:
+        new = {s for s in chess.SquareSet(chess.BB_KING_ATTACKS[todo.pop()]) if not b.attackers(WHITE, s)} - seen
+        seen |= new
+        todo += new
+    return seen
+
+
+MARKED = {
+    "square-of-the-pawn": pawns_square, "opposition": between_kings, "key-squares": key_squares, "rook-pawn-draw": corner(False),
+    "distant-opposition": between_kings, "outflanking": between_kings, "shouldering": shoulder,
+    "reti-manoeuvre": lambda b, line: set(chess.SquareSet(b.pawns)), "trebuchet": beside_both_pawns,
+    "lucena": held(WHITE, R), "philidor": held(BLACK, R), "rook-against-pawn": held(WHITE, R),
+    "short-side-defence": short_side, "cutting-off-the-king": held(WHITE, F),
+    "wrong-bishop": corner(False), "knight-against-rook-pawn": lambda b, line: {only(x, chess.KNIGHT, WHITE) for x in line[1:]},
+    "two-bishops-mate": room, "opposite-bishops-fortress": stopped_by_bishop, "bishop-and-knight-mate": corner(True),
+}
+
+
+def can_go(b, route, played, text):
+    """One step is a legal move of a king, or a square that another piece attacks. A longer way is played in the main line or
+    named in the text, and one piece that stands on it now can go all of it."""
+    legs, on = list(zip(route, route[1:])), [s for s in route if b.piece_at(s)]
+    if len(legs) == 1:
+        return bool(b.piece_at(route[0])) and (chess.Move(*route) in b.legal_moves if route[0] in (b.king(WHITE), b.king(BLACK)) else route[1] in b.attacks(route[0]))
+    if len(set(on)) != 1 or not (set(legs) <= played or names(route).replace(" ", ", ") in text):
+        return False
+    empty = chess.Board(None)
+    for x, y in legs:
+        empty.set_piece_map({x: b.piece_at(on[0])})
+        if y not in empty.attacks(x):
+            return False
+    return True
+
+
+def wrong_words(b, text, area, ends, squares, arrows):
+    """Compares what the words name with what is marked. Returns a complaint or None."""
+    square = chess.parse_square
+    said, ways = [square(s) for s in re.findall(SQUARE, text)], {s for r in arrows for s in r}
+    if not set(said) <= area | squares | ways:
+        return "names a square that is not marked"
+    if not squares <= set(said) or area and set(said) - ways not in (set(), area, set(ends)):
+        return "names only some of the squares"
+    if any(len(r) > 2 and r not in [said[i:i + len(r)] for i in range(len(said))] for r in arrows):
+        return "does not name the way from its start to its end"
+    ranks, files = {RANKS.index(x) for x in re.findall(r"(\w+) rank", text)}, {ord(x) - 97 for x in re.findall(r"\b([a-h])-file", text)}
+    if ranks and ranks != {R(s) for s in area} or files and files != {F(s) for s in area}:
+        return "names another line"
+    if (ranks or files) and " from " not in text and len(area) % 8:
+        return "speaks of a whole line, but the area is shorter"
+    for colour, kind in re.findall(rf"\b(white|black) ({'|'.join(KINDS[1:])})\b", text):
+        if not set(b.pieces(KINDS.index(kind), colour == "white")) & (area | {r[0] for r in arrows}):
+            return f"but there is no {colour} {kind} in the area or at the start of the arrow"
+    for kind, x, y in re.findall(rf"\b({'|'.join(KINDS[1:])})s? on ([a-h][1-8])(?: and ([a-h][1-8]))?", text):
+        if any(b.piece_type_at(square(s)) != KINDS.index(kind) for s in (x, y) if s):
+            return f"but there is no {kind} on {x} {y}"
+    for verb, s in re.findall(r"\b(attacks|guards) (?:the \w+ on )?([a-h][1-8])", text):
+        if not any(square(s) in b.attacks(r[0]) for r in arrows) or bool(b.piece_at(square(s))) != (verb == "attacks"):
+            return f"but nothing {verb} {s}"
+
+
+def malformed(m):
+    """What the app would refuse to read. Returns a complaint or None."""
+    kinds = [m[k] for k in ("area", "squares", "arrows") if k in m]
+    area, squares, *arrows = [x.split(" ") for x in (m.get("area", "a1 a1"), m.get("squares", "a1"), *m.get("arrows", []))]
+    if not {"from", "to"} <= set(m) <= {"from", "to", "area", "squares", "arrows", "spoken"}:
+        return "missing or unknown fields"
+    if not 1 <= len(kinds) <= 2 or [] in kinds:
+        return "nothing, or three kinds of marks at once"
+    if any(s not in chess.SQUARE_NAMES for x in (area, squares, *arrows) for s in x):
+        return "a square that does not exist"
+    if len(area) != 2 or any(len(r) < 2 for r in arrows):
+        return "an area has two corners, and an arrow at least two squares"
+    if len(set(squares)) != len(squares) or len(set(m.get("arrows", []))) != len(arrows):
+        return "something twice"
+    if not m.get("spoken", "-").strip():
+        return "blank words"
+
+
+def marks():
+    count = 0
+    for l in DATA["lessons"]:
+        b, played, shown = chess.Board(l["positions"][0]["fen"]), set(), {}
+        line = [b.copy()]
+        for k in l["line"]:
+            m = b.push_san(k["move"])
+            played.add((m.from_square, m.to_square))
+            line.append(b.copy())
+        for m in l["marks"]:
+            wrong = malformed(m) or (None if max(shown, default=-1) < m["from"] <= m["to"] < len(line) else "no such steps, or they have marks already")
+            if wrong:
+                bad(l["id"], f"{wrong}: {json.dumps(m)}")
+            else:
+                shown.update({i: m for i in range(m["from"], m["to"] + 1)})
+        if l["id"] == "square-of-the-pawn" and len(shown) != len(line):
+            bad(l["id"], "the square of the pawn is not marked at every step")
+        for i, m in shown.items():
+            b, w, text = line[i], f"{l['id']} marks at step {i}", m.get("spoken", "")
+            note = l["line"][i - 1]["note"] if i else l["idea"]
+            ends, squares, *arrows = [[chess.parse_square(s) for s in x.split()] for x in [m.get("area", ""), m.get("squares", ""), *m.get("arrows", [])]]
+            area, squares = rectangle(*ends) if ends else set(), set(squares)
+            count += 1
+            if not text and not note:
+                bad(w, "neither the note nor `spoken` says what the marks show")
+            for got in filter(None, (area, squares)):
+                right = MARKED[l["id"]](b, line) if l["id"] in MARKED else set()
+                if got != right:
+                    bad(w, f"{names(sorted(got))} should be {names(sorted(right)) or 'nothing'}")
+            for r in arrows:
+                if not can_go(b, r, played, explanation(l)):
+                    bad(w, f"no piece can go {names(r)}")
+                if chess.square_name(r[-1]) not in re.findall(SQUARE, f"{note} {text}"):
+                    bad(w, f"neither the note nor `spoken` names the end of {names(r)}")
+            if l["id"] == "square-of-the-pawn":    # the arrow and its sentence show exactly when the king can step in
+                k = b.king(WHITE)
+                steps = [[k, x.to_square] for x in b.legal_moves if x.from_square == k and x.to_square in area and k not in area]
+                if arrows != steps or re.findall("step in, from (..) to (..)", text) != [tuple(names(s).split()) for s in steps]:
+                    bad(w, f"the king can step in: {[names(s) for s in steps]}")
+            wrong = text and wrong_words(b, text, area, ends, squares, arrows)
+            if wrong:
+                bad(w, f"\"{text}\" {wrong}")
+    notes.append(f"{count} steps have marks: what they show and say agrees with the position")
+
+
 # ------------------------------------------------------------------ main
 DATA = json.load(open(LESSONS, encoding="utf-8"))
 CLAIMS = json.load(open(os.path.join(ROOT, "claims.json"), encoding="utf-8"))
@@ -685,7 +883,7 @@ def structure():
     seen, fens, order = set(), {}, []
     for l in DATA["lessons"]:
         w = l["id"]
-        if sorted(l) != ["group", "id", "idea", "line", "mistake", "name", "otherNames", "paragraphs", "positions"]:
+        if sorted(l) != ["group", "id", "idea", "line", "marks", "mistake", "name", "otherNames", "paragraphs", "positions"]:
             bad(w, "fields")
         if not re.fullmatch(r"[a-z]+(-[a-z]+)*", w) or w in seen:
             bad(w, "id")
@@ -718,7 +916,7 @@ def structure():
             if k in fens:
                 bad(v, "same position as " + fens[k])
             fens[k] = v
-        for t in [l["name"], l["idea"], explanation(l)] + [p["hint"] + p["title"] for p in l["positions"]] + [k["note"] for k in l["line"]]:
+        for t in [l["name"], l["idea"], explanation(l)] + [p["hint"] + p["title"] for p in l["positions"]] + [k["note"] for k in l["line"]] + [m.get("spoken", "") for m in l["marks"]]:
             if re.search("[\u2013\u2014\u2026]", t):
                 bad(w, "dash or ellipsis character in the text")
     if order != sorted(order):
@@ -876,6 +1074,7 @@ if __name__ == "__main__":
     rows = positions()
     need(rows)
     main_lines()
+    marks()
     claims()
     hints(rows)
     manual = by_hand()

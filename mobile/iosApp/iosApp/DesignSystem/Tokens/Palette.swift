@@ -74,6 +74,10 @@ nonisolated struct BoardPalette: Equatable {
     /// The edge of those squares, and what is behind the number of a premove.
     let premove: Color
     let onPremove = Color.white
+    /// What a lesson draws to explain a step: outlines, brackets and arrows.
+    let lessonMark: Color
+    /// Laid over the squares of an area that a lesson outlines.
+    let areaVeil = Color.white.opacity(0.24)
 
     /// Where the chosen piece can go.
     var destination: Color { coordinateOnDark.opacity(0.7) }

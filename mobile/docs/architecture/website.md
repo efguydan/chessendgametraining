@@ -16,7 +16,7 @@ The app's public website, in `mobile/website`: four pages of plain HTML and CSS 
 
 - **Header and footer** are repeated in every page. Change them in all four.
 - **Addresses** start with `/`, because the 404 page is shown at any depth.
-- **Pictures** have their real size in `width` and `height`, so nothing moves while they load. Screenshots come in a dark and a light version, and the browser loads only the one it shows.
+- **Pictures** have their real size in `width` and `height`, so nothing moves while they load. Screenshots come in a dark and a light version, and the browser loads only the one it shows. A press on the switch loads the other one too. In view, the dark one is laid over the light one for the fade. The rest just change file.
 - **Figtree** is the Latin part of the variable font, version 2.002, as Google Fonts serves it. The version is in the file name. A new version gets a new name, in `styles.css`, in `_headers` and in the `<head>` of every page.
 - **`link-preview.png`** is what other sites show next to a link to ours. It is a picture of the icon, the name and the board, 1200 by 630 pixels.
 
@@ -25,6 +25,7 @@ The app's public website, in `mobile/website`: four pages of plain HTML and CSS 
 - The page follows the system, with CSS alone. The switch sets `data-theme` on `<html>` and remembers the choice in the browser's `localStorage`. From then on the choice wins.
 - `site.js` is loaded in the `<head>` without `defer`, so the page never appears in the wrong theme first.
 - The switch is a button named "Dark colours" that is pressed or not. Without JavaScript it is not shown, and the rest works.
+- Only a press on the switch fades the page, in a quarter of a second, and not with reduced motion. The values of the theme fade on `<html>` and everything follows them, so a new value also needs an `@property` and a place in `.fading`.
 - The dark colours are twice in `styles.css`: for a dark system, and for a visitor who chose dark. Keep both the same. They are for screens only, so pages always print dark on white.
 
 ## Text size
@@ -49,7 +50,7 @@ It needs nothing but Python 3, and [CI](ci.md) runs it. It fails when:
 - the privacy page and `PrivacyPolicy.swift` differ in a text, a heading or a link. "This website" at the end of the page is not in the app.
 - a link leads to a page or a file that does not exist.
 - a page loads something from another host, or has a script or a style in it, or the Content-Security-Policy no longer forbids that.
-- the two sets of dark colours differ.
+- the two sets of dark colours differ, or a value in them does not fade.
 - the header or the footer differs between pages, apart from the mark on the current page.
 
 Nothing checks the other texts. When the app changes, look at the home page and the questions on Support too.
