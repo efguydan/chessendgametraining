@@ -107,8 +107,9 @@ private class LessonPositionJson(
 @Serializable
 private class StepJson(val move: String, val note: String)
 
+/** As our own files write it. */
 @Serializable
-private enum class GoalJson(val goal: Goal) {
+internal enum class GoalJson(val goal: Goal) {
     @SerialName("win") WIN(Goal.CHECKMATE),
     @SerialName("draw") DRAW(Goal.DRAW),
 }

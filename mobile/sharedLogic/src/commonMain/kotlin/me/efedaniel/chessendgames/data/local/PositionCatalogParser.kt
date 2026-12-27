@@ -15,31 +15,38 @@ public class PositionCatalogException internal constructor(cause: Exception) :
     Exception("unreadable positions: ${cause.message}", cause)
 
 /**
- * Reads upstream's position files, and our own with the composers. Upstream may add to its files, but anything
- * unexpected in ours is a mistake.
+ * Reads upstream's position files, and our own with the composers and the corrections. Upstream may add to its files,
+ * but anything unexpected in ours is a mistake.
+ *
+ * The catalogue has the corrected positions only. Both of our files name a position by the FEN it has upstream.
  *
  * @param endgamesJson The contents of `endgamedatabase.json`.
  * @param matePuzzlesJson The contents of `checkmate.json`.
  * @param composersJson The contents of `composers.json`.
- * @throws PositionCatalogException when one is not in the expected format, or the composer of a position is named that
- * is not in the catalogue.
+ * @param correctionsJson The contents of `corrections.json`.
+ * @throws PositionCatalogException when one is not in the expected format, or one of ours is about a position that is
+ * not in upstream's file, or a correction changes nothing.
  */
 internal fun parsePositionCatalog(
     endgamesJson: String,
     matePuzzlesJson: String,
     composersJson: String,
+    correctionsJson: String,
 ): PositionCatalog {
     val json = Json { ignoreUnknownKeys = true }
     try {
+        val database = json.decodeFromString<DatabaseJson>(endgamesJson)
         val composers = Json.decodeFromString<ComposersJson>(composersJson).toModel()
-        val catalog = PositionCatalog(
-            categories = json.decodeFromString<DatabaseJson>(endgamesJson).categories.map { it.toModel(composers) },
+        val corrections = Json.decodeFromString<CorrectionsJson>(correctionsJson).checked()
+        val positions = database.categories.flatMap { it.subcategories }.flatMap { it.games }.map { it.fen }.toSet()
+        for ((what, fens) in listOf("composers" to composers.keys, "corrections" to corrections.keys)) {
+            val unknown = fens - positions
+            require(unknown.isEmpty()) { "$what of positions that are not in the catalogue: $unknown" }
+        }
+        return PositionCatalog(
+            categories = database.categories.map { it.toModel(composers, corrections) },
             matePuzzles = json.decodeFromString(matePuzzlesJson),
         )
-        val positions = catalog.categories.flatMap { it.subcategories }.flatMap { it.games }.map { it.fen }
-        val unknown = composers.keys - positions.toSet()
-        require(unknown.isEmpty()) { "composers of positions that are not in the catalogue: $unknown" }
-        return catalog
     } catch (error: IllegalArgumentException) {
         // Also what the JSON reader throws.
         throw PositionCatalogException(error)
@@ -64,26 +71,65 @@ private class ComposerJson(val name: String, val year: Int? = null) {
     }
 }
 
+/** By FEN. */
+@Serializable
+private class CorrectionsJson(val version: Int, val corrections: Map<String, CorrectionJson>) {
+    fun checked(): Map<String, CorrectionJson> {
+        require(version == 1) { "corrections of version $version" }
+        for ((fen, correction) in corrections) correction.check(fen)
+        return corrections
+    }
+}
+
+/** Hides a position, or gives it another goal or another FEN. The reason is for people who read the file. */
+@Serializable
+private class CorrectionJson(
+    val hide: Boolean = false,
+    val goal: GoalJson? = null,
+    val fen: String? = null,
+    val mateIn: Int? = null,
+    val reason: String,
+) {
+    fun check(original: String) {
+        require(listOf(hide, goal != null, fen != null).count { it } == 1) { "not one correction for $original" }
+        require(reason.isNotBlank()) { "no reason to correct $original" }
+        require(!hide || mateIn == null) { "moves to mate for $original, which is hidden" }
+        require(fen != original) { "the same FEN for $original" }
+    }
+
+    /** `null` when the position is hidden. Upstream's moves to mate belong to what was wrong. */
+    fun applied(position: EndgamePosition): EndgamePosition? {
+        if (hide) return null
+        require(goal?.goal != position.goal) { "the same goal for ${position.fen}" }
+        return position.copy(fen = fen ?: position.fen, goal = goal?.goal ?: position.goal, mateIn = mateIn)
+    }
+}
+
 @Serializable
 private class DatabaseJson(val categories: List<CategoryJson>)
 
 @Serializable
 private class CategoryJson(val name: String, val subcategories: List<SubcategoryJson>) {
-    fun toModel(composers: Map<String, Composer>) =
-        EndgameCategory(name, subcategories.map { it.toModel(composers) })
+    /** Without the subcategories that have no position left. */
+    fun toModel(composers: Map<String, Composer>, corrections: Map<String, CorrectionJson>) =
+        EndgameCategory(name, subcategories.map { it.toModel(composers, corrections) }.filter { it.games.isNotEmpty() })
 }
 
 @Serializable
 private class SubcategoryJson(val name: String, val games: List<PositionJson>) {
-    fun toModel(composers: Map<String, Composer>) =
-        EndgameSubcategory(name, games.map { it.toModel(composers[it.fen]) })
+    fun toModel(composers: Map<String, Composer>, corrections: Map<String, CorrectionJson>) =
+        EndgameSubcategory(name, games.mapNotNull { it.toModel(composers[it.fen], corrections[it.fen]) })
 }
 
 @Serializable
 private class PositionJson(val fen: String, val target: TargetJson, val mateIn: Int? = null) {
-    fun toModel(composer: Composer?) = EndgamePosition(fen, target.goal, mateIn, composer)
+    fun toModel(composer: Composer?, correction: CorrectionJson?): EndgamePosition? {
+        val position = EndgamePosition(fen, target.goal, mateIn, composer)
+        return if (correction == null) position else correction.applied(position)
+    }
 }
 
+/** As upstream writes it. */
 @Serializable
 private enum class TargetJson(val goal: Goal) {
     @SerialName("checkmate") CHECKMATE(Goal.CHECKMATE),

@@ -10,7 +10,7 @@ struct PracticeViewModelTests {
     /// King and queen against king, from the catalogue. White mates in 8.
     private static let queenEnding = PracticeStart.position(PositionId(category: 0, subcategory: 0, index: 0))
     /// White mates in 2, starting with Nf3.
-    private static let twoKnights = PracticeStart.position(PositionId(category: 3, subcategory: 2, index: 6))
+    private static let twoKnights = PracticeStart.position(PositionId(category: 3, subcategory: 2, index: 4))
 
     /// A view model that is being observed until `body` returns.
     private func practise(
