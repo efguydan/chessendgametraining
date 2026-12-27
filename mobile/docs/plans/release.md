@@ -7,13 +7,14 @@ Get the [iOS app](ios-app.md) to TestFlight, and later to the App Store, with on
 ## Current state
 
 - The lanes for TestFlight and for the store page are ready. [Release](../architecture/release.md) describes them. Their checks and the unsigned release build are tried.
-- Nothing has been sent to Apple, so signing, uploading and the store page are not tried.
-- The app has no record in App Store Connect yet, the website is not online, and the screenshots are not made.
+- The app has its record in App Store Connect since 27 December 2026, so the name is ours. `account` confirms that the key, the team and the app belong together.
+- Nothing has been uploaded, so signing, uploading and the store page are not tried.
+- The website is online. The screenshots are designed, but not made from the finished app.
 
 ## Stages
 
 1. **Prototype.** Done.
-2. **Owner's setup,** the first part of the list below. `check` and `account` then pass.
+2. **Owner's setup,** the first part of the list below. Done, apart from the group for TestFlight, which needs a build.
 3. **Internal TestFlight,** as version 0.0.1: `beta`, then the app on a real iPhone. No review by Apple. Look at iCloud between two devices, and at a crash report with readable names.
 4. **Store page:** website online, the screenshots, and the second part of the list.
 5. **App Store candidate:** when the app has everything version 1 should have, a pull request raises `MARKETING_VERSION` to 1.0.0. `beta` uploads it, and it is tested on TestFlight like any other build. Then `store_texts` and `store_pictures` give the page its version.
@@ -80,5 +81,4 @@ Made by the owner on 27 December 2026. [ADR 0005](../adrs/0005-releases-with-fas
 - **Copyright line:** "2026 Chess Endgames Training contributors" for now, or the owner's name.
 - **Trader status in the EU.** A trader's address, telephone number and email address are shown there. Apple says that a hobbyist without commercial plans may not be one, but only the owner can answer.
 - **A second set of texts in US English,** or UK English everywhere.
-- Whether the name is free.
 - Whether a position sent to Lichess counts as collected data. Apple's [definition](https://developer.apple.com/app-store/app-privacy-details/) leaves out what is only used to answer the request. We do not know how long Lichess keeps its logs.
