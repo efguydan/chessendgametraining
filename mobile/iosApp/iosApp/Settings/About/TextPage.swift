@@ -21,7 +21,7 @@ struct TextPage: View {
                     switch block {
                     case .heading(let words): heading(words)
                     case .text(let words): text(words)
-                    case .link(let words, let url): link(words, url)
+                    case .link(let words, let url): TextLink(words, destination: url)
                     case .file(let file):
                         ForEach(Array(file.paragraphs.enumerated()), id: \.offset) { _, paragraph in
                             if paragraph.isHeading { heading(paragraph.text) } else { text(paragraph.text) }
@@ -47,17 +47,5 @@ struct TextPage: View {
             .lineSpacing(3)
             .foregroundStyle(palette.inkSecondary)
             .fixedSize(horizontal: false, vertical: true)
-    }
-
-    private func link(_ words: String, _ url: URL) -> some View {
-        Link(destination: url) {
-            Text(words)
-                .textStyle(.label)
-                .underline()
-                .foregroundStyle(palette.accent)
-                .multilineTextAlignment(.leading)
-                // Easier to hit than it looks.
-                .contentShape(.rect.inset(by: -12))
-        }
     }
 }

@@ -1,14 +1,24 @@
 @preconcurrency import EndgameCore
 import SwiftUI
 
+/// Goes to another move of the shown line.
+enum MoveStep: Equatable {
+    case back
+    case forward
+    case to(Int32)
+}
+
 /// The moves of the current line and the premoves after them, with buttons to step through the line.
 struct MoveStrip: View {
     let moves: [MoveStripItem]
     let currentMove: Int32?
-    let premoves: [PremoveItem]
+    var premoves: [PremoveItem] = []
     let canStepBack: Bool
     let canStepForward: Bool
-    let onAction: (PracticeAction) -> Void
+    let onStep: (MoveStep) -> Void
+    /// Removes a move and what follows. `nil` for a line that is only shown.
+    var onRemove: ((Int32) -> Void)?
+    var onRemovePremove: (PremoveItem.ID) -> Void = { _ in }
 
     /// How wide the line is once everything new is in its place.
     @State private var width: CGFloat = 0
@@ -16,7 +26,7 @@ struct MoveStrip: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            stepButton("Previous move", systemImage: "chevron.left", isEnabled: canStepBack) { onAction(.stepBack) }
+            stepButton("Previous move", systemImage: "chevron.left", isEnabled: canStepBack) { onStep(.back) }
             if moves.isEmpty, premoves.isEmpty {
                 Text("Starting position")
                     .textStyle(.detail)
@@ -26,7 +36,7 @@ struct MoveStrip: View {
             } else {
                 line.transition(.opacity)
             }
-            stepButton("Next move", systemImage: "chevron.right", isEnabled: canStepForward) { onAction(.stepForward) }
+            stepButton("Next move", systemImage: "chevron.right", isEnabled: canStepForward) { onStep(.forward) }
         }
         .padding(.horizontal, 5)
         .frame(minHeight: 54)
@@ -46,12 +56,12 @@ struct MoveStrip: View {
                 ScrollView(.horizontal) {
                     HStack(spacing: 2) {
                         ForEach(moves) { move in
-                            MoveCell(move: move, isCurrent: move.id == currentMove, onAction: onAction)
+                            MoveCell(move: move, isCurrent: move.id == currentMove, onStep: onStep, onRemove: onRemove)
                                 .transition(.opacity)
                         }
                         ForEach(premoves) { premove in
                             PremoveCell(premove: premove, isLast: premove == premoves.last) {
-                                onAction(.removePremove(premove.id))
+                                onRemovePremove(premove.id)
                             }
                             .padding(.leading, premove == premoves.first ? Spacing.tight : 1)
                             .transition(.opacity)
@@ -183,7 +193,8 @@ private struct PremoveCell: View {
 private struct MoveCell: View {
     let move: MoveStripItem
     let isCurrent: Bool
-    let onAction: (PracticeAction) -> Void
+    let onStep: (MoveStep) -> Void
+    let onRemove: ((Int32) -> Void)?
 
     @Environment(\.palette) private var palette
 
@@ -212,7 +223,7 @@ private struct MoveCell: View {
     }
 
     private var moveButton: some View {
-        Button { onAction(.goToMove(move.id)) } label: {
+        Button { onStep(.to(move.id)) } label: {
             Text(move.san)
                 .textStyle(.move)
                 .foregroundStyle(move.isPlayed ? palette.ink : palette.inkSecondary)
@@ -225,15 +236,17 @@ private struct MoveCell: View {
         .buttonStyle(PressStyle())
         .accessibilityLabel(move.spoken)
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
-        .accessibilityAction(named: "Remove this move and what follows") { onAction(.removeMove(move.id)) }
-        .contextMenu { removeButton(move.id, san: move.san) }
+        .accessibilityActions {
+            if let onRemove { Button("Remove this move and what follows") { onRemove(move.id) } }
+        }
+        .contextMenu { removeButton }
     }
 
     private var alternatives: some View {
         Menu {
             Section("Moves you tried here") {
                 ForEach(move.alternatives) { tried in
-                    Button { onAction(.goToMove(tried.id)) } label: {
+                    Button { onStep(.to(tried.id)) } label: {
                         if tried.id == move.id {
                             Label(tried.san, systemImage: "checkmark")
                         } else {
@@ -243,7 +256,7 @@ private struct MoveCell: View {
                     .accessibilityLabel(tried.spoken)
                 }
             }
-            removeButton(move.id, san: move.san)
+            removeButton
         } label: {
             Image(systemName: "arrow.triangle.branch")
                 .font(.system(size: 12, weight: .bold))
@@ -255,9 +268,11 @@ private struct MoveCell: View {
         .accessibilityLabel("\(move.alternatives.count) moves tried instead of \(move.spoken)")
     }
 
-    private func removeButton(_ id: Int32, san: String) -> some View {
-        Button("Remove \(san) and what follows", systemImage: "trash", role: .destructive) {
-            onAction(.removeMove(id))
+    @ViewBuilder private var removeButton: some View {
+        if let onRemove {
+            Button("Remove \(move.san) and what follows", systemImage: "trash", role: .destructive) {
+                onRemove(move.id)
+            }
         }
     }
 }

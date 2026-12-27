@@ -62,6 +62,7 @@ struct AboutScreen: View {
                 "Based on Chess Endgame Training by supertorpe and contributors, modified in 2026. "
                     + "This app is not affiliated with them."
             )
+            TextLink("Chess Endgame Training on GitHub", destination: AppInfo.original)
             Text(
                 "Free software under the GPL-3.0, with no warranty. You may share and change it under the same licence."
             )

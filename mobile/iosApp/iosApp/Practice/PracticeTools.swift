@@ -7,6 +7,8 @@ struct PracticeTools: View {
     let state: PracticeScreenState
     let remembersAnswer: Bool
     let onAction: (PracticeAction) -> Void
+    /// Does what the main button offers after a game.
+    let onWayOn: (PracticeAction) -> Void
 
     @State private var isConfirmingRestart = false
 
@@ -22,6 +24,8 @@ struct PracticeTools: View {
         .animation(Motion.change, value: [state.canUseSolve, state.canUseHint])
         .animation(Motion.change, value: state.premoves.count)
         .animation(Motion.change, value: state.canRestart)
+        .animation(Motion.change, value: state.hintTitle)
+        .animation(Motion.change, value: state.wayOn)
     }
 
     private var answers: some View {
@@ -56,18 +60,25 @@ struct PracticeTools: View {
             .frame(maxWidth: 92)
 
             ZStack {
-                if state.premoves.isEmpty { hint.transition(.opacity) } else { clear.transition(.opacity) }
+                if !state.premoves.isEmpty {
+                    clear.transition(.opacity)
+                } else if let wayOn = state.wayOn {
+                    MainActionButton(title: PracticePresentation.title(of: wayOn)) { onWayOn(wayOn.action) }
+                        .transition(.opacity)
+                } else {
+                    hint.transition(.opacity)
+                }
             }
         }
     }
 
     private var hint: some View {
         let isLooking = state.activity == .findingHint
-        return MainActionButton(title: "Hint", systemImage: "lightbulb", isBusy: isLooking) {
+        return MainActionButton(title: state.hintTitle, systemImage: "lightbulb", isBusy: isLooking) {
             onAction(isLooking ? .stop : .hint)
         }
         .disabled(!state.canUseHint)
-        .accessibilityLabel(isLooking ? "Stop looking for a hint" : "Hint")
+        .accessibilityLabel(isLooking ? "Stop looking for a hint" : state.hintTitle)
     }
 
     private var clear: some View {

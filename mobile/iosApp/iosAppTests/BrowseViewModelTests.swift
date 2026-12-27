@@ -93,6 +93,7 @@ struct BrowseViewModelTests {
         for mateIn in home.state.puzzles { #expect(home.route(for: .puzzle(mateIn: mateIn)) != nil) }
         #expect(home.state.puzzles == Array(1...10))
         #expect(home.route(for: .random) != nil)
+        #expect(home.route(for: .openLessons) == .lessons)
         #expect(home.route(for: .openCategory(5)) == .category(5))
         #expect(home.route(for: .settings) == .settings)
     }

@@ -51,6 +51,10 @@ nonisolated struct Palette: Equatable {
     /// Since iOS 27 glass is lighter by itself. With the whole tint, secondary text would be hard to read in dark mode,
     /// and the glass would lose its edge in light mode.
     var controlGlassSinceIOS27: Color { controlGlass.opacity(0.25) }
+
+    /// Laid over the glass of the system's sheets, which takes no tint. Otherwise plain buttons would hardly stand out
+    /// from it in dark mode, and the controls behind it would look like stains.
+    var sheetOverGlass: Color { sheet.opacity(0.8) }
 }
 
 nonisolated struct BoardPalette: Equatable {

@@ -4,4 +4,8 @@ build/
 .build/
 local.properties
 xcuserdata/
+.venv/
+__pycache__/
 .wrangler/
+# M. Croitor's database, which content/README.md says to download. It holds user accounts.
+content/**/*.sqlite*

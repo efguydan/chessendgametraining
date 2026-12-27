@@ -5,11 +5,16 @@ import Foundation
 enum PracticePresentation {
     // MARK: Header
 
-    static func title(for start: PracticeStart, in catalog: PositionCatalog) -> (title: String, subtitle: String) {
+    static func title(
+        for start: PracticeStart, in catalog: PositionCatalog, _ lessons: LessonCatalog
+    ) -> (title: String, subtitle: String) {
         switch start {
         case .position(let id):
             let subcategory = catalog.categories[Int(id.category)].subcategories[Int(id.subcategory)]
             return (subcategory.name, "Position \(id.index + 1) of \(subcategory.games.count)")
+        case .lesson(let id):
+            let lesson = lessons[id.lesson]
+            return (lesson.name, "Position \(id.index + 1) of \(lesson.positions.count)")
         case .matePuzzle(_, let mateIn):
             return ("Mate in \(mateIn)", "Puzzle")
         case .custom:
@@ -21,20 +26,51 @@ enum PracticePresentation {
         "\(player.name) to play and \(goal == .checkmate ? "win" : "draw")"
     }
 
-    /// - Parameter isRecorded: Whether the result belongs in the player's progress.
+    /// - Parameters:
+    ///   - isRecorded: Whether the result belongs in the player's progress.
+    ///   - name: What a lesson calls the position.
+    ///   - composer: Who composed it, for a position from the catalogue.
     static func progress(
-        _ attempt: Attempt?, challenge: Challenge, isRecorded: Bool, showsMovesToMate: Bool
-    ) -> String {
-        if let limit = challenge.moveLimit { return "Give mate within \(moves(limit.intValue))" }
-        guard isRecorded else { return "Not part of your progress" }
+        _ attempt: Attempt?, challenge: Challenge, isRecorded: Bool, showsMovesToMate: Bool, name: String? = nil,
+        composer: Composer? = nil
+    ) -> PracticeProgress {
+        if let limit = challenge.moveLimit {
+            return PracticeProgress(result: "Give mate within \(moves(limit.intValue))")
+        }
+        guard isRecorded else { return PracticeProgress(result: "Not part of your progress") }
         let result: String = switch attempt.map(onEnum(of:)) {
         case nil: "Not solved yet"
         case .failed: "Missed last time"
         case .solved(let solved):
             challenge.goal == .checkmate ? "Solved in \(moves(fullMoves(solved.halfMoves)))" : "Solved"
         }
-        guard showsMovesToMate, let mateIn = challenge.mateIn else { return result }
-        return "Mate in \(mateIn), \(result.prefix(1).lowercased() + result.dropFirst())"
+        var progress = result
+        if showsMovesToMate, let mateIn = challenge.mateIn { progress = list("Mate in \(mateIn)", result) }
+        if let composer { return credit(composer, progress) }
+        return PracticeProgress(result: name.map { list($0, progress) } ?? progress)
+    }
+
+    /// Where there is little room, the year goes first and then the initials, as books do it.
+    private static func credit(_ composer: Composer, _ progress: String) -> PracticeProgress {
+        let name = composer.name
+        // "V. and M. Platov" is as short as it gets.
+        let surnames = name.contains(". and ")
+            ? name : name.split(separator: " ").filter { !$0.hasSuffix(".") }.joined(separator: " ")
+        var forms = [composer.year.map { "\(name), \($0)" } ?? name]
+        for form in [name, surnames] where form != forms.last { forms.append(form) }
+        let spoken = "Composed by \(name)" + (composer.year.map { " in \($0)" } ?? "")
+        // After the moves to mate, a number is enough.
+        let unit = " moves"
+        let isClear = progress.hasPrefix("Mate") && progress.hasSuffix(unit)
+        return PracticeProgress(
+            composer: forms, result: isClear ? String(progress.dropLast(unit.count)) : progress,
+            spoken: "\(spoken). \(progress)"
+        )
+    }
+
+    /// Some names are questions, which end by themselves.
+    private static func list(_ first: String, _ second: String) -> String {
+        first.hasSuffix("?") ? "\(first) \(second)" : "\(first), \(second.prefix(1).lowercased() + second.dropFirst())"
     }
 
     // MARK: Moves
@@ -68,12 +104,20 @@ enum PracticePresentation {
 
     // MARK: Status
 
-    /// - Parameter notices: What the shared code said about the shown position, oldest first.
+    static let easyWinQuestion = PracticeStatus(title: "Finish this win for you?", isTitleNews: true)
+
+    static let hintTitle = "Hint"
+    /// Once the player has read the lesson's sentence.
+    static let moveHintTitle = "Show move"
+
+    /// - Parameters:
+    ///   - notices: What the shared code said about the shown position, oldest first.
+    ///   - sentence: What a lesson says about the position, once the player has asked for it.
     static func status(
         _ state: PracticeUiState, goal: Goal, player: Side, notices: [PracticeNotice], isOffline: Bool,
-        showsMovesToMate: Bool
+        showsMovesToMate: Bool, sentence: String? = nil
     ) -> PracticeStatus {
-        if state.isAskingToSolveTrivialPosition { return PracticeStatus(title: "Finish this win for you?") }
+        if state.isAskingToSolveTrivialPosition { return easyWinQuestion }
 
         let mover = state.board.sideToMove
         switch state.activity {
@@ -101,6 +145,7 @@ enum PracticePresentation {
         if state.canRequestReply {
             return PracticeStatus(title: "\(mover.name) to move", offersReply: true)
         }
+        if let sentence { return PracticeStatus(title: sentence) }
         if state.isManual {
             return PracticeStatus(title: "\(mover.name) to move", detail: "You are moving both sides")
         }
@@ -191,13 +236,20 @@ enum PracticePresentation {
                 drawReason(outcome.end, stuckSide: sideToMove).map { "\($0). You needed a win" }
                     ?? "Step back through the moves to find a better defence"
             }
-            return PracticeResult(title: title, message: message, isSuccess: false)
+            let brief: String? = switch outcome.end {
+            case .checkmate: playerMated ? nil : "Step back to find a better defence"
+            case .stalemate: nil
+            // The title says why.
+            default: "You needed a win"
+            }
+            return PracticeResult(title: title, message: message, brief: brief, isSuccess: false)
         }
 
         let help = "You had help, so this one does not count"
         if let reason = drawReason(outcome.end, stuckSide: sideToMove) {
             return PracticeResult(
-                title: "Draw", message: outcome.isAssisted ? "\(reason). \(help)" : reason, isSuccess: true
+                title: "Draw", message: outcome.isAssisted ? "\(reason). \(help)" : reason,
+                brief: outcome.isAssisted ? help : shortDrawReason(outcome.end), isSuccess: true
             )
         }
         var result = PracticeResult(title: "Checkmate", message: help, isSuccess: true)
@@ -217,7 +269,19 @@ enum PracticePresentation {
         if challenge.moveLimit == nil, let fastest = challenge.mateIn {
             result.comparison = .init(moves: taken, fastest: fastest.intValue)
         }
+        result.brief = brief(taken, isNewBest: outcome.isNewBest, best: best, fastest: result.comparison?.fastest)
         return result
+    }
+
+    /// Says in one line how fast the player won.
+    private static func brief(_ taken: Int, isNewBest: Bool, best: Attempt?, fastest: Int?) -> String {
+        let solved = "Solved in \(moves(taken))"
+        if let fastest, taken <= fastest { return "\(solved), as fast as possible" }
+        if case .solved(let best) = best.map(onEnum(of:)), fullMoves(best.halfMoves) < taken {
+            return "\(solved), your best is \(fullMoves(best.halfMoves))"
+        }
+        let start = isNewBest ? "New best of \(moves(taken))" : solved
+        return fastest.map { "\(start), the fastest is \($0)" } ?? start
     }
 
     /// `nil` for checkmate.
@@ -231,13 +295,32 @@ enum PracticePresentation {
         }
     }
 
+    /// `nil` when the whole reason is short enough for one line.
+    private static func shortDrawReason(_ end: GameEnd) -> String? {
+        switch end {
+        case .insufficientMaterial: "Not enough pieces left to give mate"
+        case .fiftyMoves: "No capture or pawn move in fifty moves"
+        default: nil
+        }
+    }
+
+    static func title(of wayOn: WayOn) -> String {
+        switch wayOn {
+        case .nextPosition, .lessonPosition: "Next position"
+        case .randomPosition: "Random position"
+        case .tryAgain: "Try again"
+        case .nextLesson: "Next lesson"
+        case .allLessons: "All lessons"
+        }
+    }
+
     static func name(of end: GameEnd) -> String {
         switch end {
         case .checkmate: "Checkmate"
         case .stalemate: "Stalemate"
         case .insufficientMaterial: "Not enough pieces"
         case .threefoldRepetition: "Draw by repetition"
-        case .fiftyMoves: "Draw by the fifty-move rule"
+        case .fiftyMoves: "Draw by fifty moves"
         }
     }
 
