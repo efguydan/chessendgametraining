@@ -179,7 +179,7 @@ struct PracticePresentationTests {
         ) -> String {
             PracticePresentation.progress(
                 attempt, challenge: challenge, isRecorded: recorded, showsMovesToMate: shows, name: name
-            )
+            ).text
         }
         #expect(progress(nil, win) == "Not solved yet")
         #expect(progress(Attempt.Failed.shared, win) == "Missed last time")
@@ -192,5 +192,69 @@ struct PracticePresentationTests {
         #expect(progress(Attempt.Solved(halfMoves: 17), win, shows: true, name: "Arrive second")
             == "Arrive second, mate in 8, solved in 9 moves")
         #expect(progress(Attempt.Failed.shared, draw, name: "Out of reach?") == "Out of reach? Missed last time")
+    }
+
+    private func credit(
+        _ name: String, _ year: Int32?, _ attempt: Attempt? = nil, _ challenge: Challenge? = nil, shows: Bool = false
+    ) -> PracticeProgress {
+        PracticePresentation.progress(
+            attempt, challenge: challenge ?? win, isRecorded: true, showsMovesToMate: shows,
+            composer: Composer(name: name, year: year.map { KotlinInt(int: $0) })
+        )
+    }
+
+    @Test func theComposerComesBeforeTheProgress() {
+        let one = credit("E. Pogosyants", 1972)
+        #expect(one == PracticeProgress(
+            composer: ["E. Pogosyants, 1972", "E. Pogosyants", "Pogosyants"], result: "Not solved yet",
+            spoken: "Composed by E. Pogosyants in 1972. Not solved yet"
+        ))
+        #expect(one.text == "E. Pogosyants, 1972. Not solved yet")
+        #expect(one.lines.last == "Pogosyants. Not solved yet")
+
+        let noYear = credit("G. Lolli", nil, Attempt.Solved(halfMoves: 23))
+        #expect(noYear.lines == ["G. Lolli. Solved in 12 moves", "Lolli. Solved in 12 moves"])
+        #expect(noYear.spoken == "Composed by G. Lolli. Solved in 12 moves")
+
+        let two = credit("V. Smyslov and G. Levenfish", 1957, Attempt.Failed.shared)
+        #expect(two.lines == [
+            "V. Smyslov and G. Levenfish, 1957. Missed last time", "V. Smyslov and G. Levenfish. Missed last time",
+            "Smyslov and Levenfish. Missed last time"
+        ])
+        #expect(two.spoken == "Composed by V. Smyslov and G. Levenfish in 1957. Missed last time")
+
+        #expect(credit("N. Grigoriev", 1932, Attempt.Solved(halfMoves: 60), draw).text == "N. Grigoriev, 1932. Solved")
+        #expect(credit("W. Batley and others", 1914).composer.last == "Batley and others")
+        #expect(credit("H. van der Heijden", 2001).composer.last == "van der Heijden")
+        #expect(credit("Pfeiffer", nil).composer == ["Pfeiffer"])
+    }
+
+    @Test func theComposerComesBeforeTheMovesToMate() {
+        #expect(credit("L. Prokeš", 1946, shows: true).text == "L. Prokeš, 1946. Mate in 8, not solved yet")
+        let solved = credit("L. Prokeš", 1946, Attempt.Solved(halfMoves: 17), shows: true)
+        #expect(solved.text == "L. Prokeš, 1946. Mate in 8, solved in 9")
+        #expect(solved.spoken == "Composed by L. Prokeš in 1946. Mate in 8, solved in 9 moves")
+    }
+
+    /// The width of an iPhone SE, without the margins and the king beside the text.
+    @Test func composersFitOnOneLineOfASmallPhone() throws {
+        let catalog = try AppServices.forTesting(engine: ScriptedEngine()).graph.positionCatalog
+        let composers = Set(catalog.categories.flatMap(\.subcategories).flatMap(\.games).compactMap(\.composer))
+        #expect(composers.count > 1000)
+        let font = TextStyle.detail.uiFont(growingLike: .subheadline, isBold: false, upTo: 15)
+        #expect(font.fontName == "Figtree-Medium")
+        func isTooLong(_ line: String) -> Bool { line.size(withAttributes: [.font: font]).width > 375 - 32 - 56 }
+
+        for (attempt, shows) in [
+            (nil, false), (Attempt.Failed.shared, false), (Attempt.Solved(halfMoves: 23), false),
+            (nil, true), (Attempt.Solved(halfMoves: 23), true)
+        ] {
+            let long = composers.filter { composer in
+                credit(composer.name, composer.year?.int32Value, attempt, shows: shows).lines.allSatisfy(isTooLong)
+            }
+            // The rest are mostly pairs, and lose a few letters.
+            #expect(long.allSatisfy { $0.name.count > 18 })
+            #expect(long.count < (shows ? 80 : 50))
+        }
     }
 }

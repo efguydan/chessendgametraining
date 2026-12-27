@@ -35,7 +35,7 @@ struct PracticeViewModelTests {
             #expect(model.state.title == "Queen")
             #expect(model.state.subtitle == "Position 1 of 14")
             #expect(model.state.goal == "White to play and win")
-            #expect(model.state.progress == "Not solved yet")
+            #expect(model.state.progress == PracticeProgress(result: "Not solved yet"))
             #expect(model.state.status.title == "Your move")
 
             model.send(.board(.tap(Square("c1"))))
@@ -53,6 +53,22 @@ struct PracticeViewModelTests {
             #expect(model.state.status.title == "Your move")
             #expect(model.state.losesMovesOnRestart)
             try await eventually("the reply is spoken") { feedback.announcements.contains("Black: king to e6") }
+        }
+    }
+
+    @Test func onlyTheCatalogueSaysWhoComposedAPosition() async throws {
+        // King and pawns, by L. Prokeš.
+        try await practise(.position(PositionId(category: 1, subcategory: 1, index: 6))) { model, services in
+            #expect(model.state.progress.text == "L. Prokeš, 1946. Not solved yet")
+            #expect(model.state.progress.spoken == "Composed by L. Prokeš in 1946. Not solved yet")
+
+            // The same position in a lesson and in the catalogue.
+            let id = LessonPositionId(lesson: "reti-manoeuvre", index: 0)
+            let fen = services.graph.lessonCatalog.position(at: id).endgame.fen
+            let games = services.graph.positionCatalog.categories.flatMap(\.subcategories).flatMap(\.games)
+            #expect(games.first { $0.fen == fen }?.composer == Composer(name: "R. Réti", year: 1921))
+            model.send(.openLessonPosition(id))
+            #expect(model.state.progress == PracticeProgress(result: "Réti's position, not solved yet"))
         }
     }
 
@@ -132,7 +148,7 @@ struct PracticeViewModelTests {
                 brief: "Solved in 2 moves, as fast as possible", comparison: .init(moves: 2, fastest: 2),
                 isSuccess: true
             ))
-            #expect(model.state.progress == "Solved in 2 moves")
+            #expect(model.state.progress.text == "Solved in 2 moves")
             #expect(feedback.cues.last == .solved)
 
             model.send(.reviewMoves)
@@ -284,7 +300,7 @@ struct PracticeViewModelTests {
 
     @Test func movesToMateShowOnlyWhenWanted() async throws {
         try await practise(Self.queenEnding, movesToMate: true) { model, _ in
-            #expect(model.state.progress == "Mate in 8, not solved yet")
+            #expect(model.state.progress.text == "Mate in 8, not solved yet")
         }
     }
 

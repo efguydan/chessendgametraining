@@ -29,11 +29,15 @@ enum PracticePresentation {
     /// - Parameters:
     ///   - isRecorded: Whether the result belongs in the player's progress.
     ///   - name: What a lesson calls the position.
+    ///   - composer: Who composed it, for a position from the catalogue.
     static func progress(
-        _ attempt: Attempt?, challenge: Challenge, isRecorded: Bool, showsMovesToMate: Bool, name: String? = nil
-    ) -> String {
-        if let limit = challenge.moveLimit { return "Give mate within \(moves(limit.intValue))" }
-        guard isRecorded else { return "Not part of your progress" }
+        _ attempt: Attempt?, challenge: Challenge, isRecorded: Bool, showsMovesToMate: Bool, name: String? = nil,
+        composer: Composer? = nil
+    ) -> PracticeProgress {
+        if let limit = challenge.moveLimit {
+            return PracticeProgress(result: "Give mate within \(moves(limit.intValue))")
+        }
+        guard isRecorded else { return PracticeProgress(result: "Not part of your progress") }
         let result: String = switch attempt.map(onEnum(of:)) {
         case nil: "Not solved yet"
         case .failed: "Missed last time"
@@ -42,7 +46,24 @@ enum PracticePresentation {
         }
         var progress = result
         if showsMovesToMate, let mateIn = challenge.mateIn { progress = list("Mate in \(mateIn)", result) }
-        return name.map { list($0, progress) } ?? progress
+        if let composer { return credit(composer, progress) }
+        return PracticeProgress(result: name.map { list($0, progress) } ?? progress)
+    }
+
+    /// Where there is little room, the year goes first and then the initials, as books do it.
+    private static func credit(_ composer: Composer, _ progress: String) -> PracticeProgress {
+        let name = composer.name
+        let surnames = name.split(separator: " ").filter { !$0.hasSuffix(".") }.joined(separator: " ")
+        var forms = [composer.year.map { "\(name), \($0)" } ?? name]
+        for form in [name, surnames] where form != forms.last { forms.append(form) }
+        let spoken = "Composed by \(name)" + (composer.year.map { " in \($0)" } ?? "")
+        // After the moves to mate, a number is enough.
+        let unit = " moves"
+        let isClear = progress.hasPrefix("Mate") && progress.hasSuffix(unit)
+        return PracticeProgress(
+            composer: forms, result: isClear ? String(progress.dropLast(unit.count)) : progress,
+            spoken: "\(spoken). \(progress)"
+        )
     }
 
     /// Some names are questions, which end by themselves.
