@@ -58,6 +58,35 @@ struct LessonPresentationTests {
         #expect(LessonPresentation.spoken(lesson) == start + " Finished")
     }
 
+    @Test func aFinishedLessonHidesNoHelp() {
+        func result(isAssisted: Bool, next: Lesson?) -> PracticeResult {
+            let outcome = PracticeOutcome(
+                end: .checkmate, goalAchieved: true, isAssisted: isAssisted, isNewBest: false, halfMoves: 21
+            )
+            let position = lessons["lucena"].positions[3].endgame
+            return LessonPresentation.result(
+                PracticePresentation.result(
+                    outcome, challenge: Challenge(position: position), player: .white, sideToMove: .black, best: nil
+                ),
+                of: outcome, in: lessons["lucena"], next: NextInLesson.LessonFinished(nextLesson: next),
+                lessons: lessons
+            )
+        }
+        let philidor = lessons["philidor"]
+        let clean = result(isAssisted: false, next: philidor)
+        #expect(clean.title == "Lesson finished")
+        #expect(clean.message == "Checkmate in 11 moves. 5 of 5 solved")
+        #expect(result(isAssisted: false, next: nil).title == "All lessons finished")
+
+        // It still leads on.
+        let helped = result(isAssisted: true, next: philidor)
+        #expect(helped.title == "Checkmate")
+        #expect(helped.message == "You had help, so this one does not count")
+        #expect(helped.lessonStep == clean.lessonStep)
+        #expect(result(isAssisted: true, next: nil).message == helped.message)
+        #expect(result(isAssisted: true, next: nil).lessonStep == .allFinished)
+    }
+
     @Test func boardsAreSeenFromThePlayersSide() {
         let rook = LessonPresentation.groups(of: lessons, progress: progress)[1].lessons
         #expect(!rook[0].board.isFlipped)

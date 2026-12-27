@@ -99,19 +99,22 @@ enum LessonPresentation {
             result.lessonStep = .samePosition
             result.message += ". It is the only one left"
         case .lessonFinished(let finished):
+            result.lessonStep = finished.nextLesson.map { next in
+                .nextLesson(NextLesson(id: next.id, name: next.name, board: board(of: next)))
+            } ?? .allFinished
+            // The lesson was finished before, and this attempt does not count.
+            guard !outcome.isAssisted else { break }
             let ending = outcome.end == .checkmate
                 ? "Checkmate in \(PracticePresentation.moves(PracticePresentation.fullMoves(outcome.halfMoves)))"
                 : PracticePresentation.name(of: outcome.end)
             result.comparison = nil
-            if let next = finished.nextLesson {
+            if finished.nextLesson != nil {
                 let count = lesson.positions.count
                 result.title = "Lesson finished"
                 result.message = "\(ending). \(BrowsePresentation.solved(count, of: count))"
-                result.lessonStep = .nextLesson(NextLesson(id: next.id, name: next.name, board: board(of: next)))
             } else {
                 result.title = "All lessons finished"
                 result.message = "\(ending). You have solved all \(lessons.lessons.count) lessons"
-                result.lessonStep = .allFinished
             }
         }
         return result
