@@ -4,7 +4,7 @@ LICENCE AGREEMENT FOR CHESS ENDGAMES TRAINING
 Chess Endgames Training is free software. You may use, study, share and change it under the terms of the GNU General Public License, version 3, as published by the Free Software Foundation. The full text is in the app, under Settings > About > Licence, and at https://www.gnu.org/licenses/gpl-3.0.html.
 
 2. Source code
-The complete source code is at https://github.com/efguydan/chessendgametraining. Every version in the App Store has a tag there with its version and build number.
+The complete source code is at https://github.com/efguydan/chessendgametraining. Every version in the App Store has a tag there with its version number.
 
 3. Whose work it is
 The app is based on Chess Endgame Training by supertorpe and contributors, and it includes Stockfish by the Stockfish developers, both under the GNU General Public License, version 3. The other parts and their licences are in the app, under Settings > About > Credits.

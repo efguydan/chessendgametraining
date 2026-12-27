@@ -2,6 +2,12 @@
 
 One short entry per merged pull request, newest first.
 
+## Shorter release tags (December 2026)
+
+- **Landed:** the tag of an upload is only its version, such as `0.0.1`. Further uploads of the same version have the build number behind it, such as `0.0.1-2`, because each one needs its own source.
+- **Deviations, follow-ups:** none.
+- **Verified:** the tests of the release checks. A small change, so without a review of its own.
+
 ## Corrected positions (December 2026)
 
 - **Landed:** 44 positions of the catalogue are hidden, because best play does not reach their goal, and 3 that asked for a draw now ask for the win that is there. The app has 3,527 positions. Every list, count and random pick sees only these. Upstream's file stays as it is: the corrections are a file of our own, and a script in CI proves it with stored answers of the tablebase.

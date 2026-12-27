@@ -121,7 +121,7 @@ end
 class CheckoutTest < Minitest::Test
   include Folders
 
-  TAG = "ios-0.0.1-3"
+  TAG = "0.0.1"
 
   def setup
     super
@@ -167,6 +167,13 @@ class CheckoutTest < Minitest::Test
   def test_the_tag_is_pushed
     assert_nil @checkout.push_tag(TAG)
     assert_equal @checkout.commit, run_git("rev-parse", "refs/tags/#{TAG}", at: @github)
+  end
+
+  def test_only_the_first_upload_of_a_version_has_the_version_alone
+    assert_equal "0.0.1", @checkout.tag_for("0.0.1", 1)
+    @checkout.push_tag("0.0.1")
+    assert_equal "0.0.1-2", @checkout.tag_for("0.0.1", 2)
+    assert_equal "0.0.2", @checkout.tag_for("0.0.2", 3)
   end
 
   def test_a_tag_that_exists_is_refused
