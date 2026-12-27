@@ -85,27 +85,6 @@ class MoveAdvisorTest {
     }
 
     @Test
-    fun onlyTheTablebaseIsCertainOfADraw() = runTest {
-        suspend fun isCertain(category: String, vararg moves: Candidate) =
-            advise(drawnEnding, FakeEngine("d5e5"), TablebaseResult(category, moves = moves.toList())).isCertainDraw
-
-        assertTrue(isCertain("draw", Candidate("d5e5", "draw"), Candidate("d5d6", "win")))
-        // With the fifty-move rule, these are draws too.
-        assertTrue(isCertain("blessed-loss", Candidate("d5e5", "cursed-win"), Candidate("d5d6", "win")))
-        assertTrue(isCertain("cursed-win", Candidate("d5e5", "blessed-loss"), Candidate("d5d6", "draw")))
-
-        assertFalse(isCertain("win", Candidate("d5e5", "loss")))
-        assertFalse(isCertain("loss", Candidate("d5e5", "win")))
-        // What counts is the position after the move.
-        assertFalse(isCertain("draw", Candidate("d5e5", "unknown")))
-        assertFalse(isCertain("draw", Candidate("d5d6", "win")))
-        // The engine expects a draw as well, but cannot know.
-        val offline = advise(drawnEnding, FakeEngine("d5e5"), tablebase = null)
-        assertEquals(Advice.Outlook.DRAWN, offline.outlook)
-        assertFalse(offline.isCertainDraw)
-    }
-
-    @Test
     fun engineAndTablebaseCountMovesToMateAlike() = runTest {
         suspend fun fromTablebase(dtm: Int): Advice {
             val result = TablebaseResult("win", moves = listOf(Candidate("c1e3", "loss", dtm)))

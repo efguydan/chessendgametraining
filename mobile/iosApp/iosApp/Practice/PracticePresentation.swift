@@ -81,26 +81,7 @@ enum PracticePresentation {
 
     // MARK: Status
 
-    static func question(in state: PracticeUiState) -> PracticeQuestion? {
-        if state.isAskingToSolveTrivialPosition { return .easyWin }
-        return state.drawOffer.map { .draw(canAccept: $0.canAccept) }
-    }
-
-    /// The open question in words. `nil` when there is none.
-    static func asking(_ state: PracticeUiState, player: Side) -> PracticeStatus? {
-        if state.isAskingToSolveTrivialPosition {
-            return PracticeStatus(title: "Finish this win for you?", isTitleNews: true)
-        }
-        return state.drawOffer.map { offer in
-            PracticeStatus(
-                title: "\(player.opposite.name) offers a draw",
-                // With help, some of the moves were not the player's own.
-                detail: state.isAssisted ? "It is still a draw"
-                    : "You have held it for \(moves(Int(offer.moves))), and it is still a draw",
-                isTitleNews: true
-            )
-        }
-    }
+    static let easyWinQuestion = PracticeStatus(title: "Finish this win for you?", isTitleNews: true)
 
     static let hintTitle = "Hint"
     /// Once the player has read the lesson's sentence.
@@ -113,7 +94,7 @@ enum PracticePresentation {
         _ state: PracticeUiState, goal: Goal, player: Side, notices: [PracticeNotice], isOffline: Bool,
         showsMovesToMate: Bool, sentence: String? = nil
     ) -> PracticeStatus {
-        if let question = asking(state, player: player) { return question }
+        if state.isAskingToSolveTrivialPosition { return easyWinQuestion }
 
         let mover = state.board.sideToMove
         switch state.activity {
@@ -288,7 +269,6 @@ enum PracticePresentation {
         case .insufficientMaterial: "Neither side has enough pieces left to give mate"
         case .threefoldRepetition: "The same position came up three times"
         case .fiftyMoves: "Fifty moves went by without a capture or a pawn move"
-        case .agreement: "Both sides agreed to a draw"
         }
     }
 
@@ -318,7 +298,6 @@ enum PracticePresentation {
         case .insufficientMaterial: "Not enough pieces"
         case .threefoldRepetition: "Draw by repetition"
         case .fiftyMoves: "Draw by fifty moves"
-        case .agreement: "Draw by agreement"
         }
     }
 

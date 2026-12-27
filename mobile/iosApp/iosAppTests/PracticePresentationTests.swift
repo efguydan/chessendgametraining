@@ -3,8 +3,8 @@
 import Testing
 
 struct PracticePresentationTests {
-    private let win = Challenge(fen: "", goal: .checkmate, mateIn: 8, moveLimit: nil, offersDraw: false)
-    private let draw = Challenge(fen: "", goal: .draw, mateIn: nil, moveLimit: nil, offersDraw: true)
+    private let win = Challenge(fen: "", goal: .checkmate, mateIn: 8, moveLimit: nil)
+    private let draw = Challenge(fen: "", goal: .draw, mateIn: nil, moveLimit: nil)
     private let puzzle = Challenge(puzzle: "", mateIn: 3)
 
     /// White is always the player.
@@ -43,7 +43,7 @@ struct PracticePresentationTests {
         }
         // Without a fastest win to compare with.
         #expect(result(.checkmate, puzzle, achieved: true, halfMoves: 5).brief == "Solved in 3 moves")
-        let unknown = Challenge(fen: "", goal: .checkmate, mateIn: nil, moveLimit: nil, offersDraw: false)
+        let unknown = Challenge(fen: "", goal: .checkmate, mateIn: nil, moveLimit: nil)
         #expect(result(.checkmate, unknown, achieved: true, newBest: true).brief == "New best of 9 moves")
     }
 
@@ -55,7 +55,7 @@ struct PracticePresentationTests {
             == "You had help, so this one does not count")
         #expect(text(result(.fiftyMoves, draw, achieved: true)) == "No capture or pawn move in fifty moves")
         #expect(text(result(.insufficientMaterial, draw, achieved: true)) == "Not enough pieces left to give mate")
-        #expect(text(result(.agreement, draw, achieved: true)) == "Both sides agreed to a draw")
+        #expect(text(result(.threefoldRepetition, draw, achieved: true)) == "The same position came up three times")
         #expect(text(result(.threefoldRepetition, win, achieved: false)) == "You needed a win")
         #expect(text(result(.stalemate, win, achieved: false)) == "Black has no legal move. You needed a win")
         #expect(text(result(.checkmate, draw, achieved: false, sideToMove: .white))
@@ -89,13 +89,6 @@ struct PracticePresentationTests {
             == "Fifty moves went by without a capture or a pawn move. You had help, so this one does not count")
     }
 
-    @Test func anAgreedDrawIsADrawLikeAnyOther() {
-        let agreed = result(.agreement, draw, achieved: true, halfMoves: 30)
-        #expect(agreed == PracticeResult(title: "Draw", message: "Both sides agreed to a draw", isSuccess: true))
-        #expect(result(.agreement, draw, achieved: true, assisted: true).message
-            == "Both sides agreed to a draw. You had help, so this one does not count")
-    }
-
     @Test func missedGoalsSayWhatHappened() {
         let mated = result(.checkmate, win, achieved: false, sideToMove: .white)
         #expect(mated.title == "You were checkmated")
@@ -122,13 +115,11 @@ struct PracticePresentationTests {
     }
 
     /// White has just replied, and Black is the player.
-    private func state(
-        isEasyWin: Bool = false, offer: DrawOffer? = nil, end: GameEnd? = nil, isAssisted: Bool = false
-    ) throws -> PracticeUiState {
+    private func state(isEasyWin: Bool = false, end: GameEnd? = nil) throws -> PracticeUiState {
         PracticeUiState(
             board: try Board(fen: "8/3k4/1K6/P7/8/8/8/8 b - - 0 1"), legalMoves: [], activity: .idle, hint: nil,
-            outcome: nil, end: end, line: [], currentIndex: -1, isAssisted: isAssisted, isManual: false,
-            isAskingToSolveTrivialPosition: isEasyWin, drawOffer: offer, canMove: false, canRequestReply: false,
+            outcome: nil, end: end, line: [], currentIndex: -1, isAssisted: false, isManual: false,
+            isAskingToSolveTrivialPosition: isEasyWin, canMove: false, canRequestReply: false,
             canStepBack: true, canStepForward: false, premoves: [], possiblePremoves: [], canRequestHint: false
         )
     }
@@ -139,29 +130,14 @@ struct PracticePresentationTests {
         )
     }
 
-    @Test func theOpponentOffersTheDrawByName() throws {
-        for canAccept in [false, true] {
-            let offered = try state(offer: DrawOffer(moves: 15, canAccept: canAccept))
-            #expect(PracticePresentation.question(in: offered) == .draw(canAccept: canAccept))
-            #expect(status(offered).title == "White offers a draw")
-            #expect(status(offered).detail == "You have held it for 15 moves, and it is still a draw")
-            #expect(status(offered).announcement
-                == "White offers a draw. You have held it for 15 moves, and it is still a draw")
-        }
-        // The solver made some of the moves.
-        let helped = try state(offer: DrawOffer(moves: 31, canAccept: true), isAssisted: true)
-        #expect(status(helped).detail == "It is still a draw")
+    @Test func theStatusAsksAboutAnEasyWinAndNamesTheEnd() throws {
+        let easyWin = status(try state(isEasyWin: true))
+        #expect(easyWin.title == "Finish this win for you?")
+        #expect(easyWin.announcement == "Finish this win for you?")
 
-        let easyWin = try state(isEasyWin: true)
-        #expect(PracticePresentation.question(in: easyWin) == .easyWin)
-        #expect(status(easyWin).title == "Finish this win for you?")
-        #expect(status(easyWin).announcement == "Finish this win for you?")
-
-        let agreed = try state(end: .agreement)
-        #expect(PracticePresentation.question(in: agreed) == nil)
-        #expect(status(agreed)
-            == PracticeStatus(title: "Draw by agreement", detail: "Step back to try something else"))
-        #expect(PracticePresentation.asking(agreed, player: .black) == nil)
+        #expect(status(try state(end: .threefoldRepetition))
+            == PracticeStatus(title: "Draw by repetition", detail: "Step back to try something else"))
+        #expect(status(try state(end: .fiftyMoves)).title == "Draw by fifty moves")
     }
 
     @Test func noticesKeepTheNumberToThemselves() {
