@@ -26,6 +26,8 @@ struct PracticeArrangementTests {
         )
         #expect(sides.boardX == (leading == 0 ? Spacing.medium : 0))
         #expect(viewport.width - sides.columnX - sides.column == (trailing == 0 ? Spacing.medium : 0))
+        // The controls are as wide as without the margin.
+        #expect(sides.column == PracticeLayout.Sides(viewport: viewport).column)
     }
 
     /// Other iPhones have the same on both sides, with or without a safe area.
