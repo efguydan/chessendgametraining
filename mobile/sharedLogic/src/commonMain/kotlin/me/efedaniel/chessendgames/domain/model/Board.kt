@@ -344,6 +344,12 @@ public class Board private constructor(
         return notation(move, piece, disambiguation(move, piece)) + check
     }
 
+    /** The legal move that [san] writes as [text], to the letter. */
+    internal fun move(text: String): Move? = legalMoves()
+        // Writing a move is slow, so only the ones that can match. Castling does not name a square.
+        .filter { it.to.toString() in text || rookMove(it) != null }
+        .firstOrNull { san(it) == text }
+
     /** Like [san], but without a check sign, because nobody knows the position a premove will be played in. */
     internal fun premoveSan(move: Move): String? = this[move.from]?.let { notation(move, it, disambiguation = "") }
 

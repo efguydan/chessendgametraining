@@ -496,7 +496,7 @@ public class PracticeStoreFactory internal constructor(
     /**
      * @param player The side the player has, or `null` for the side to move.
      * @param recordsResult Whether the result belongs in the player's progress, as it does for positions from the
-     * catalogue but not for mate puzzles.
+     * catalogue and from lessons, but not for mate puzzles.
      */
     @Throws(FenException::class)
     public fun create(challenge: Challenge, player: Side?, recordsResult: Boolean): PracticeStore = PracticeStore(

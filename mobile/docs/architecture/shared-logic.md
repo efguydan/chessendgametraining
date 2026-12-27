@@ -3,10 +3,10 @@
 `mobile/sharedLogic`, package `me.efedaniel.chessendgames`, reaches Swift as the framework `EndgameCore`. Everything is `internal` unless an app needs it.
 
 ```txt
-domain/model/         Board, Game, MoveTree, Premove, PositionCatalog, PlayerProgress, Challenge, settings
+domain/model/         Board, Game, MoveTree, Premove, PositionCatalog, LessonCatalog, PlayerProgress, Challenge, settings
 domain/usecase/       MoveAdvisor, and the ChessEngine it asks
 data/repository/      progress, settings and tablebase
-data/local/           PlatformEngine, position file parser, storage and cloud interfaces
+data/local/           PlatformEngine, position and lesson file parsers, storage and cloud interfaces
 persistence/          DataStore files; iCloud in iosMain
 presentation/state/   PracticeUiState, PracticeUiAction, PracticeUiEvent
 presentation/store/   PracticeStore and its factory
@@ -61,6 +61,23 @@ While the opponent is replying, `Premove` queues a move for the player. `premove
 - **Clearing.** Interrupting the opponent, restarting, moving both sides, a failed search, the end of the game and turning the setting off clear the queue.
 - **Easy wins.** The question comes at the same moment as without premoves, and they wait behind it. Playing on continues with them, and finishing the win clears them.
 
+## Lessons
+
+`LessonCatalog` holds the groups, their lessons and the positions of each. Its parser refuses a file with anything unexpected, such as an unknown group, a repeated id, a FEN that cannot be played, or a move that is not legal or not written exactly as `Board.san` writes it. A lesson's main line is already played out: each step has the `PlayedMove`, with the board after it, and a note.
+
+A lesson's position is an `EndgamePosition` with a title and a hint. It is played like one from the catalogue, with the same `Challenge` and `PracticeStore`. The hint is only text for the app to show.
+
+`PlayerProgress` counts solved positions and finished lessons, and knows where to carry on. `LessonCatalog.next` decides what to offer after the player has reached the goal:
+
+| Progress after the attempt | Next |
+| --- | --- |
+| Another position of the lesson is not solved | The first such position after this one, then the ones before it |
+| Only this one is not solved, because of help | The same position again |
+| All are solved | The lesson is finished. Next is the first unfinished lesson after it, then the ones before it, or none |
+| All are solved, and were before the attempt | The following position. After the last one, the lesson is finished as above |
+
+The app says whether the lesson was finished before the attempt, because the progress no longer shows it afterwards.
+
 ## Settings
 
 `AppSettings` has three parts: `practice` (tablebase, repetition, search limits, trivial positions, premoves, whether to show moves to mate), `appearance`, and whether progress syncs. Each has its own setter in `SettingsRepository`.
@@ -69,6 +86,6 @@ While the opponent is replying, `Premove` queues a move for the player. `premove
 
 ## Tests
 
-Tests live in `commonTest` and run on the JVM and the iOS simulator. `iosTest` covers the graph and iCloud notifications. The build script tells the tests where upstream's position files are. Time, pace, dispatchers and storage are injected, so no common test waits for a clock or uses the network.
+Tests live in `commonTest` and run on the JVM and the iOS simulator. `iosTest` covers the graph and iCloud notifications. The build script tells the tests where upstream's position files and our lessons are. Time, pace, dispatchers and storage are injected, so no common test waits for a clock or uses the network.
 
 For Swift tests, `createIosAppGraph` has a version that takes a `storageDirectory`. It keeps everything in that folder and stays off iCloud. It still uses the real tablebase unless the settings turn that off.

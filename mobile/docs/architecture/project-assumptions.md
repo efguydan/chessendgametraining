@@ -5,8 +5,9 @@ What the code takes for granted today. Update this list in the same change that 
 ## Product
 
 - One player per device. There are no profiles.
-- The app is in English. Kotlin code returns no text meant for the screen.
-- Only positions from the catalogue count towards progress. Mate puzzles do not. The app decides this with `recordsResult`.
+- The app is in English. Kotlin code contains no text meant for the screen. Names and lessons come from the bundled files.
+- Positions from the catalogue and from lessons count towards progress. Mate puzzles do not. The app decides this with `recordsResult`.
+- A lesson is finished when all of its positions are solved. Its hint sentences are no help, because they do not name the move.
 - As in the original app, stepping back after a failed attempt and then winning counts as solved.
 - Asking the opponent to reply is not help. Moving for the opponent is.
 - A premove is an ordinary move, and not help. It is never played while the player is in another app. *Checked by `PracticeStorePremoveTest`.*
@@ -23,6 +24,13 @@ What the code takes for granted today. Update this list in the same change that 
 - Every bundled position is legal and not already over. *Checked by `PositionCatalogTest`.*
 - A FEN identifies a position. If upstream changes one, progress on it is lost.
 - The side to move in a position is the side the player has, unless the app says otherwise.
+
+## Lessons
+
+- `mobile/content/lessons.json` has 26 lessons with 103 positions. Every position is legal and not already over, and every main line is legal. *Checked by `LessonCatalogTest`.*
+- The goals, the main lines and the text agree with the tablebase. *Checked by `mobile/content/check`, which is run by hand.*
+- A position that is also in the main catalogue has the same FEN and the same goal there, so sharing its result is right. *Checked by `LessonCatalogTest`.*
+- The id of a lesson never changes.
 
 ## Tablebase
 
