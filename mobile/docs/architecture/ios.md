@@ -7,6 +7,7 @@ App/            start, services, navigation, the Stockfish adapter, launch argum
 DesignSystem/   Tokens, Components, Feedback (sounds and haptics), Fonts
 Board/          the chess board: drawing, touches, VoiceOver, pieces that keep their identity
 Home/           Home, a category and its grid of positions
+Lessons/        the list of lessons, and a lesson with its main line, text and positions
 Practice/       playing a position
 Settings/       settings, About, credits and licences
 ```
@@ -24,17 +25,51 @@ Screen  ─owns─►  view model  ─►  shared stores and repositories
 - A **screen** (`PracticeScreen`) owns its view model and runs `observe()` for as long as it shows.
 - A **view model** (`PracticeViewModel`) is `@Observable`. It follows the shared flows and builds one `Equatable` state struct from them. It adds only what belongs to the screen, such as the chosen piece or whether the board is flipped. Everything the player does arrives as one action enum.
 - A **content view** draws that state and knows nothing else.
-- **Words** come from `PracticePresentation` and `BrowsePresentation`, which keep no state, so tests can check every wording.
+- **Words** come from `PracticePresentation`, `BrowsePresentation` and `LessonPresentation`, which keep no state, so tests can check every wording.
 
 `PracticeViewModel` makes one shared `PracticeStore` for each position, and disposes of it when the player opens another one or leaves. While the store is busy, buttons that it would ignore are disabled.
+
+When the store asks whether to finish an easy win, `StatusView` shows the question, and `PracticeTools` two answers in the place of the tools. VoiceOver reads the question out once, after the move that led to it.
 
 Premoves have no view model of their own. While the store is replying, the board offers `possiblePremoves` instead of legal moves, and `PracticeViewModel` sends a `Premove` instead of a `Play`. It decides when the finger lifts, so a drag that the reply interrupts goes on as an ordinary move if it still can. `PremoveMarks` works out which squares, faded pieces and numbers the board draws for the queue. `HoldButton` clears it, and tells the store while a finger rests on it. The app also tells the store when it goes to the background and comes back, so that no premove is played unseen.
 
 `StockfishAdapter` connects `StockfishKit` to the `PlatformEngine` that the shared code asks for moves.
 
+### The line under the goal
+
+It names the composer of a position from the catalogue, if known, and then the result so far: "E. Pogosyants, 1972. Not solved yet". On an iPad, and on an iPhone on its side, the whole line shows and takes a second one if it needs to.
+
+A phone held upright has no room for that without moving the board. `PracticeProgress` therefore has the name in up to three lengths, and `GoalLabel` shows the longest that fits on one line. The year goes first and then the initials, except that "V. and M. Platov" stays. If even the shortest is too long, the name loses its last letters. Text larger than the default size goes through the same lengths, but instead of cutting a name it then shows the whole line on two. VoiceOver always reads the whole name and the year.
+
+### The result of a game
+
+`PracticeArrangement` decides where the result goes. On a phone held upright, and in a narrow window on an iPad, it comes up in the system's sheet (`resultSheet`), which is as high as its content. Elsewhere it has a place of its own beside or below the board, and shows in `ResultPanel`. When the device turns, it changes from one to the other. Both draw `ResultContent`. The sheet has one line of text, which is `brief` or else `message`, and the panel has bars that compare the moves.
+
+The sheet does not dim the board, so the screen behind it stays in use. The system does not expect that everywhere, so the app takes care of a few things:
+
+- **Closing.** Swiping the sheet down leaves the final position on the board, and the main button offers what the result offered. "Review moves" goes back to the start. When something else takes the result away, the sheet goes without either.
+- **Waiting.** The system forgets a sheet that comes while something else is presented, such as the question before a restart. The result waits until that is gone. The other way round, the tools take no taps from the end of the game until the result is closed, so that the question before a restart cannot come in its way.
+- **Leaving.** The sheet belongs to the window and not to the screen. It goes when the player leaves the screen, and does not come up while they are swiping back.
+- **Sharing.** `ShareLink` cannot present anything while the sheet is up. The menu then shares through `UIApplication.share`, which presents from the sheet.
+- **VoiceOver** reads only the sheet while it is up, and starts at its title.
+
+After the result, `wayOn` in the state says where the main button leads. The tools show it in the place of Hint for as long as the shown position is over. The view model remembers how each line of the attempt ended, because the store forgets it when the player steps away. After a choice in the result or on that button, the tools ignore taps for a moment, because a double tap could ask for a hint.
+
+### Lessons
+
+`LessonViewModel` steps through the main line of a lesson, which the shared code has already played out. It keeps a `PieceSprites` for the board and gives `MoveStrip` the same items as practice does. Without `onRemove` the strip is only for stepping. The space under it always fits the longest note of the lesson.
+
+A lesson's position is played by `PracticeViewModel`, as `PracticeStart.lesson`. That adds three things:
+
+- **The hint sentence.** Until a move is played, the first tap on Hint shows the lesson's sentence without telling the store, so the attempt stays clean. The next tap asks the store for a move. It is ignored right after the first, because a double tap would cost the clean result. Once a move was played, only Restart brings the sentence back.
+- **Where the lesson goes on.** When an attempt begins, the view model remembers whether the lesson was finished. After a success it asks `LessonCatalog.next`, and the result has the answer in `lessonStep`.
+- **Staying in the lesson.** Next and Previous in the menu go through the lesson's positions, which `LessonCatalog` knows, and Random is left out. `LastPositions` remembers only positions from the catalogue, so Continue on Home does not change.
+
 ## Navigation
 
-`RootView` has one `NavigationStack` with a path of `Route` values: a category, a position to practise, or the settings. Screens ask for a route and do not navigate themselves. Pages below Settings are the exception, because nothing else leads there.
+`RootView` has one `NavigationStack` with a path of `Route` values: a category, the lessons, a lesson, a position to practise, or the settings. Screens ask for a route and do not navigate themselves. A lesson takes the place of whatever is above the list of lessons, so after "Next lesson" the way back leads to the list. Pages below Settings are the exception, because nothing else leads there.
+
+The system has no transition for one lesson replacing another on the same level. `RootView` fades it in, tells VoiceOver that the screen changed, and ignores taps for a moment, so a double tap does not reach the new lesson.
 
 Every screen uses the system's navigation bar. `barTitle` gives it the app's font and colours. On the board, `SwipeBackRules` lets a touch on a piece drag it, and keeps swiping back from the edge of the screen everywhere else.
 
@@ -46,18 +81,20 @@ Screens use tokens and components from `DesignSystem`, never raw colours, fonts 
 
 - **Tokens:** `Palette`, `TextStyle` (Figtree, growing with the player's text size), `Spacing`, `Radius`, `ControlSize` and `Motion`. [Animations](animations.md) explains the last one. Anything to tap is at least 44 points high.
 - **Themes:** Slate, Green, Plum and Terracotta, each with a dark and a light palette in `ThemePalettes.swift`. A theme colours the app and the board together. `RootView` puts the palette and the piece style in the environment. Tests check that text is readable in every theme.
-- **Layouts** follow the space there is, not the device: `PracticeArrangement` and `HomeArrangement` choose one from the size.
+- **Layouts** follow the space there is, not the device: `PracticeArrangement` and `HomeArrangement` choose one from the size. A lesson uses the sides of practice where the board is beside the text. Where it is above the text, it leaves room for the move strip and the note. The list of lessons has as many columns as fit.
 
 ### Liquid Glass
 
-Only controls that float above content are glass: the move strip, the tool buttons and the result sheet. They call `floatingSurface(_:in:)`, which decides in one place:
+Only controls that float above content are glass: the move strip, the tool buttons and the result. Except for the sheet on a phone, they call `floatingSurface(_:in:)`, which decides in one place:
 
 | | iOS 26 and later | iOS 17 to 25, or Reduce Transparency |
 | --- | --- | --- |
-| Control, sheet | Glass, tinted with the theme | Solid, with an edge and a shadow |
+| Control, result panel | Glass, tinted with the theme | Solid, with an edge and a shadow |
 | Main action | Solid | Solid |
 
 Since iOS 27 glass is lighter by itself, so controls take only a quarter of their tint there. They then look much like on iOS 26, and secondary text keeps a contrast of 4.5 to 1. Tests check a simple model of that glass, not the real one, so measure screenshots again when a tint, a secondary ink or the system's glass changes.
+
+The sheet on a phone brings the system's glass, which takes no tint. `sheetOverGlass` lays the colour of the theme over it. Before iOS 26, and with Reduce Transparency, the sheet is solid.
 
 What scrolls under the navigation bar fades out softly. iOS 26 does that by itself, but iOS 27 ends it with a hard line. `RootView` therefore asks for the fade once, with `softScrollEdges` on the navigation stack, which covers every screen in it. It does so from iOS 27.2. On 27.0 the same request leaves the bar without a background, so the hard line stays there. It also stays on 27.1, which we could not test.
 
@@ -67,7 +104,7 @@ Glass that comes and goes inside a `FloatingGroup` grows out of its neighbour, u
 
 - The screen stays on while the player thinks. After ten minutes without a touch or a move, the device locks as usual.
 - The tablebase request says nothing about the player. `PrivacyPolicy` describes what the app sends and keeps, so change the two together.
-- Debug builds take launch arguments, such as `-position 0.0.3 -storage temporary -sound off`. `LaunchOptions` lists them.
+- Debug builds take launch arguments, such as `-position 0.0.3 -storage temporary -sound off` or `-lesson lucena`. `LaunchOptions` lists them.
 
 ## Tests
 

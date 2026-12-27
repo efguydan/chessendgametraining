@@ -4,7 +4,7 @@
 
 Release Chess Endgames Training on the App Store: a native app for practising endgames against best play, with its own look and progress that syncs between the player's Apple devices.
 
-Version 1 covers all 3,571 endgame positions and the mate-in-1-to-10 puzzles, on iPhone and iPad, iOS 17 or later, in English. The app is free.
+Version 1 covers all 3,571 endgame positions, the mate-in-1-to-10 puzzles and 26 [lessons](lessons.md) on classic endgames, on iPhone and iPad, iOS 17 or later, in English. The app is free.
 
 ## Current state
 
@@ -52,10 +52,14 @@ Each stage ends in something that can be run and reviewed.
 - Visual direction: a slate blue theme with a white main button by default, so the app does not look like chess.com. Players can switch to Green, Plum or Terracotta in Settings, which changes the app and the board together. Every theme has a dark and a light version, which follows the system setting unless the player picks one. The font is Figtree (OFL).
 - Home's bar shows the app icon and "Endgames". The app icon is a single white king on slate blue, chosen over two kings in opposition. Its sources are in `mobile/iosApp/Artwork`.
 - Every screen uses the standard iOS navigation bar, which brings swipe back, accessibility and Liquid Glass with it.
-- Liquid Glass on iOS 26 and later also for our own controls that float above content: the move strip, action buttons and the result sheet. The board, cards, tiles and settings rows stay solid. iOS 17 to 25 gets solid versions of the same controls.
+- Liquid Glass on iOS 26 and later also for our own controls that float above content: the move strip, action buttons and the result. The board, cards, tiles and settings rows stay solid. iOS 17 to 25 gets solid versions of the same controls.
 - Premoves, approved on 26 December 2026 and on by default, with a switch in Settings. While the opponent thinks, the player can queue several moves. The first plays after the reply if it is legal, and otherwise all are cleared with a reason. While any are queued, the Hint button clears them. A premove may go to a square with a piece of the player's own, to recapture there. Stepping back and Solve interrupt the opponent and clear premoves.
+- The result of a game, changed on 27 December 2026: on a phone held upright it is the system's sheet, at the height of its content and without dimming, so the board never moves. One line of text replaces the bars that compare the moves. Swiping it down leaves the final position on the board, and "Review moves" goes back to the start. Where the game is over, the main button then offers what the result offered, in the place of Hint. In landscape and on an iPad, the result keeps its place beside or below the board, with the bars.
 - Moves to mate are hidden by default, because the number can give the answer away. A setting shows them.
 - "Report a problem" opens the repository's GitHub issues page.
+- Upstream's owner allows the app. We asked about the App Store and the name in [a public issue](https://github.com/supertorpe/chessendgametraining/issues/102). They answered that they have no problem with that, as long as the About page links to their project. The link is right under "Based on Chess Endgame Training".
+- Many of the endgame positions come from the collection of M. Croitor. According to upstream's owner in the same issue, D. Kofránek collected positions there and sorted them for training. The published collection has 2,263 of the 3,571. The other 1,308 are not in it, whole groups among them, such as the basic mates, and we do not know where they come from.
+- Composers are credited, decided on 27 December 2026. Where we know who composed a position of the catalogue, the line under its goal says so, with the year. The credits name all of them as a group, with M. Croitor and D. Kofránek. A missing name is better than a wrong one, so 1,487 positions say nothing. See [composers.json](../../content/README.md#composers).
 - No tips for now. They were built and removed again before the first release. If they come back, they need in-app purchase, because Apple does not generally accept external donation links from individual developers.
 
 ## Checks on a real iPhone
@@ -65,9 +69,8 @@ Each stage ends in something that can be run and reviewed.
 
 ## Open questions
 
-- The 3,571 endgame positions are credited to a blog that states no licence. The user has asked upstream where they come from (sent by 2026-12-26). Without permission, replace them with positions we generate ourselves before release. The mate puzzles are GPL-3.0 and fine.
-- GPL-3.0 and the App Store's terms conflict on paper. The user has asked upstream for permission and is waiting for an answer. Stockfish's authors cannot realistically all be asked, but Lichess's GPL app also ships Stockfish on the App Store. Submit a custom GPL licence text instead of Apple's standard one.
+- M. Croitor's collection, where many of the endgame positions come from, has no licence text. On 27 December 2026 the user [asked him](https://github.com/mcroitor/endgame.md/issues/23) whether the app may use them, and waits for an answer. His tags match those of Harold van der Heijden's study database, so part of the collection may come from there. Without permission, replace the positions with ones we generate ourselves before release. The mate puzzles are GPL-3.0 and fine.
+- GPL-3.0 and the App Store's terms conflict on paper. Upstream has no objection, but Stockfish's authors cannot realistically all be asked. Lichess's GPL app also ships Stockfish on the App Store. Submit a custom GPL licence text instead of Apple's standard one.
 - Read Lichess's terms of service for use of the tablebase by other apps. We could not load the page automatically.
 - EU trader status in App Store Connect. Apple asks for it also when an app is free.
-- The name is one letter away from upstream's "Chess Endgame Training". The same message to upstream asks whether they are happy with it. Have a suffix or alternative ready in case App Review objects.
-- Whether the name is available in App Store Connect. The limit is 30 characters, and the name uses 23.
+- Whether the name is available in App Store Connect. The limit is 30 characters, and the name uses 23. It is one letter away from upstream's, so have a suffix or alternative ready in case App Review objects.

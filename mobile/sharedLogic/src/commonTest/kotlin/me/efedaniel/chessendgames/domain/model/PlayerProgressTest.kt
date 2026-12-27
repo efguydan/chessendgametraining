@@ -2,8 +2,11 @@ package me.efedaniel.chessendgames.domain.model
 
 import me.efedaniel.chessendgames.data.local.ProgressCodec
 import me.efedaniel.chessendgames.testutil.bundledCatalog
+import me.efedaniel.chessendgames.testutil.bundledLessons
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -61,8 +64,9 @@ class PlayerProgressTest {
     }
 
     @Test
-    fun fullCatalogueFitsInICloud() {
-        val progress = bundledCatalog.categories.flatMap { it.subcategories }.flatMap { it.games }
+    fun everyResultFitsInICloud() {
+        val catalogue = bundledCatalog.categories.flatMap { it.subcategories }.flatMap { it.games }
+        val progress = (catalogue + bundledLessons.lessons.flatMap { it.positions }.map { it.endgame })
             .fold(PlayerProgress()) { progress, game -> progress.recording(Attempt.Solved(100), game.fen) }
         val text = ProgressCodec.encode(progress)
         assertTrue(text.encodeToByteArray().size < 500_000)
@@ -89,5 +93,36 @@ class PlayerProgressTest {
         val progress = progress("a" to Attempt.Solved(3), "b" to Attempt.Failed, "c" to Attempt.Solved(5))
         assertEquals(1, progress.solvedCount(rooks))
         assertEquals(2, progress.solvedCount(EndgameCategory("all", listOf(rooks, pawns))))
+        assertEquals(2, progress.solvedCount)
+    }
+
+    @Test
+    fun followsThePlayerThroughALesson() {
+        val lucena = assertNotNull(bundledLessons["lucena"])
+        val fens = lucena.positions.map { it.endgame.fen }
+        var progress = progress(fens[0] to Attempt.Solved(41), fens[1] to Attempt.Failed, fens[2] to Attempt.Solved(9))
+        assertEquals(2, progress.solvedCount(lucena))
+        assertFalse(progress.isFinished(lucena))
+        assertEquals(LessonPositionId("lucena", 1), progress.firstUnsolvedPosition(lucena))
+        assertEquals(0, progress.finishedCount(bundledLessons))
+
+        progress = fens.fold(progress) { current, fen -> current.recording(Attempt.Solved(20), fen) }
+        assertEquals(5, progress.solvedCount(lucena))
+        assertTrue(progress.isFinished(lucena))
+        assertNull(progress.firstUnsolvedPosition(lucena))
+        assertEquals(1, progress.finishedCount(bundledLessons))
+    }
+
+    @Test
+    fun aPositionInBothPlacesSharesItsResult() {
+        val saavedra = "8/8/1KP5/3r4/8/8/8/k7 w - - 0 1"
+        val lesson = assertNotNull(bundledLessons["rook-against-pawn"])
+        val category = bundledCatalog.categories.single { category ->
+            category.subcategories.any { subcategory -> subcategory.games.any { it.fen == saavedra } }
+        }
+        val progress = progress(saavedra to Attempt.Solved(51))
+        assertEquals(1, progress.solvedCount(category))
+        assertEquals(1, progress.solvedCount(lesson))
+        assertEquals(1, progress.solvedCount)
     }
 }

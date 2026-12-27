@@ -3,11 +3,19 @@
 /// What the practice screen opens with.
 enum PracticeStart: Hashable {
     case position(PositionId)
+    case lesson(LessonPositionId)
     case matePuzzle(fen: String, mateIn: Int)
     case custom(fen: String, goal: Goal)
 
-    /// Only positions from the catalogue count towards the player's progress.
+    var isInLesson: Bool {
+        if case .lesson = self { true } else { false }
+    }
+
+    /// Only positions from the catalogue and from lessons count towards the player's progress.
     var isRecorded: Bool {
-        if case .position = self { true } else { false }
+        switch self {
+        case .position, .lesson: true
+        case .matePuzzle, .custom: false
+        }
     }
 }

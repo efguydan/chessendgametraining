@@ -1,5 +1,20 @@
 import SwiftUI
 
+/// Above a part of a screen.
+struct SectionTitle: View {
+    private let title: String
+    @Environment(\.palette) private var palette
+
+    init(_ title: String) { self.title = title }
+
+    var body: some View {
+        Text(title)
+            .textStyle(.sectionTitle)
+            .foregroundStyle(palette.ink)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
 /// Rows that belong together, on one card, under a name if they need one.
 struct RowGroup<Content: View>: View {
     var title: String?
@@ -76,6 +91,7 @@ struct LinkRow: View {
         case outside
     }
 
+    var number: RowNumber?
     let title: String
     var detail: String?
     /// A short fact at the end of the row.
@@ -89,6 +105,7 @@ struct LinkRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: Spacing.medium) {
+                if let number { number }
                 // Very large text needs the width.
                 let isStacked = dynamicTypeSize.isAccessibilitySize
                 VStack(alignment: .leading, spacing: 1) {
@@ -115,5 +132,27 @@ struct LinkRow: View {
         }
         .buttonStyle(PressStyle())
         .accessibilityAddTraits(destination == .outside ? .isLink : [])
+    }
+}
+
+/// Counts a row among others. A check takes the place of the number when the row is done.
+struct RowNumber: View {
+    let number: Int
+    let isDone: Bool
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        ZStack {
+            if isDone {
+                Image(systemName: "checkmark").font(.system(size: 17, weight: .bold)).transition(.opacity)
+            } else {
+                Text("\(number)").textStyle(.cardTitle).lineLimit(1).minimumScaleFactor(0.5).transition(.opacity)
+            }
+        }
+        .foregroundStyle(isDone ? palette.onSolved : palette.ink)
+        .frame(width: 40, height: 40)
+        .background(isDone ? palette.solved : palette.inset, in: .rect(cornerRadius: Radius.tile))
+        .animation(Motion.change, value: isDone)
+        .accessibilityHidden(true)
     }
 }

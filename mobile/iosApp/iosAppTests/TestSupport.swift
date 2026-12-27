@@ -51,21 +51,56 @@ final class RecordingFeedback: FeedbackPlaying {
 }
 
 extension AppServices {
-    /// Services with their own empty storage and no network.
+    /// Services with their own storage and no network.
+    ///
+    /// - Parameter solved: Positions that are solved already, by the id of their lesson.
     static func forTesting(
         engine: any PlatformEngine, feedback: any FeedbackPlaying = RecordingFeedback(), movesToMate: Bool = false,
-        searchSeconds: Int32 = 10, searchDepth: Int32 = 20
+        searchSeconds: Int32 = 10, searchDepth: Int32 = 20, solving solved: [String: [Int]] = [:]
     ) throws -> AppServices {
-        let services = try AppServices(
-            engine: engine, feedback: feedback,
-            storageDirectory: .temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory),
-            bundle: Bundle(for: AppServices.self)
-        )
+        func make(in directory: URL) throws -> AppServices {
+            try AppServices(
+                engine: engine, feedback: feedback, storageDirectory: directory, bundle: Bundle(for: AppServices.self)
+            )
+        }
+        func newDirectory() -> URL {
+            .temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        }
+        let directory = newDirectory()
+        if !solved.isEmpty {
+            let lessons = try make(in: newDirectory()).graph.lessonCatalog
+            try saveProgress(in: directory, solving: solved.flatMap { id, indices in
+                indices.map { lessons[id].positions[$0].endgame.fen }
+            })
+        }
+        let services = try make(in: directory)
         services.graph.settingsRepository.setPractice(PracticeSettings(
             useTablebase: false, countsRepetition: true, searchDepth: searchDepth, searchSeconds: searchSeconds,
             trivialPositions: .ask, showsMovesToMate: movesToMate, allowsPremoves: true
         ))
         return services
+    }
+
+    /// Writes the file that the shared code keeps progress in.
+    private static func saveProgress(in directory: URL, solving fens: [String]) throws {
+        let results = Dictionary(uniqueKeysWithValues: fens.map { ($0, 21) })
+        let progress = try JSONSerialization.data(
+            withJSONObject: ["generation": 0, "results": results, "lineage": "0123456789ab"] as [String: Any]
+        )
+        /// A field of a protocol buffer, which is its number, the length of its content and the content.
+        func field(_ number: UInt8, _ content: Data) -> Data {
+            var data = Data([number << 3 | 2])
+            var length = content.count
+            while length > 127 {
+                data.append(UInt8(length & 127 | 128))
+                length >>= 7
+            }
+            data.append(UInt8(length))
+            return data + content
+        }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try field(1, field(1, Data("progress".utf8)) + field(2, field(5, progress)))
+            .write(to: directory.appending(path: "progress.preferences_pb"))
     }
 }
 

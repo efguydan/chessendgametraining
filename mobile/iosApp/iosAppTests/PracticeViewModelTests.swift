@@ -35,7 +35,7 @@ struct PracticeViewModelTests {
             #expect(model.state.title == "Queen")
             #expect(model.state.subtitle == "Position 1 of 14")
             #expect(model.state.goal == "White to play and win")
-            #expect(model.state.progress == "Not solved yet")
+            #expect(model.state.progress == PracticeProgress(result: "Not solved yet"))
             #expect(model.state.status.title == "Your move")
 
             model.send(.board(.tap(Square("c1"))))
@@ -53,6 +53,22 @@ struct PracticeViewModelTests {
             #expect(model.state.status.title == "Your move")
             #expect(model.state.losesMovesOnRestart)
             try await eventually("the reply is spoken") { feedback.announcements.contains("Black: king to e6") }
+        }
+    }
+
+    @Test func onlyTheCatalogueSaysWhoComposedAPosition() async throws {
+        // King and pawns, by L. Prokeš.
+        try await practise(.position(PositionId(category: 1, subcategory: 1, index: 6))) { model, services in
+            #expect(model.state.progress.text == "L. Prokeš, 1946. Not solved yet")
+            #expect(model.state.progress.spoken == "Composed by L. Prokeš in 1946. Not solved yet")
+
+            // The same position in a lesson and in the catalogue.
+            let id = LessonPositionId(lesson: "reti-manoeuvre", index: 0)
+            let fen = services.graph.lessonCatalog.position(at: id).endgame.fen
+            let games = services.graph.positionCatalog.categories.flatMap(\.subcategories).flatMap(\.games)
+            #expect(games.first { $0.fen == fen }?.composer == Composer(name: "R. Réti", year: 1921))
+            model.send(.openLessonPosition(id))
+            #expect(model.state.progress == PracticeProgress(result: "Réti's position, not solved yet"))
         }
     }
 
@@ -84,11 +100,27 @@ struct PracticeViewModelTests {
             #expect(model.state.strip.map(\.san) == ["h8=Q"])
             #expect(model.state.isAskingToFinish)
             #expect(!model.state.canStepBack)
+            try await eventually("the question is spoken") { !feedback.announcements.isEmpty }
 
             model.send(.answerFinish(accepted: false, remember: true))
             #expect(!model.state.isAskingToFinish)
             #expect(services.graph.settingsRepository.settings.value.practice.trivialPositions == .playOn)
-            try await eventually("the opponent replies") { model.state.strip.count == 2 }
+            try await eventually("the reply is spoken") { feedback.announcements.last == "Black: king to b3" }
+            #expect(feedback.announcements.dropLast() == ["Finish this win for you?"], "only once")
+        }
+    }
+
+    @Test func theQuestionIsSpokenAfterTheReply() async throws {
+        try await practise(.custom(fen: "7k/8/5K2/8/8/8/6p1/6Q1 w - - 0 1", goal: .checkmate)) { model, services in
+            let repository = services.graph.settingsRepository
+            repository.setPractice(repository.settings.value.practice.with(trivialPositions: .playOn))
+            play("g1", "g2", in: model)
+            try await eventually("the opponent thinks") { engine.searches.count == 1 }
+            repository.setPractice(repository.settings.value.practice.with(trivialPositions: .ask))
+            engine.searches[0].completion.found(move: "h8h7")
+            try await eventually("both are spoken") { feedback.announcements.count == 2 }
+            #expect(feedback.announcements == ["Black: king to h7", "Finish this win for you?"])
+            #expect(model.state.isAskingToFinish)
         }
     }
 
@@ -112,10 +144,11 @@ struct PracticeViewModelTests {
             try await eventually("the result shows") { model.state.result != nil }
 
             #expect(model.state.result == PracticeResult(
-                title: "Checkmate", message: "A new best for this position",
-                comparison: .init(moves: 2, fastest: 2), isSuccess: true
+                title: "Checkmate", message: "Solved in 2 moves",
+                brief: "Solved in 2 moves, as fast as possible", comparison: .init(moves: 2, fastest: 2),
+                isSuccess: true
             ))
-            #expect(model.state.progress == "Solved in 2 moves")
+            #expect(model.state.progress.text == "Solved in 2 moves")
             #expect(feedback.cues.last == .solved)
 
             model.send(.reviewMoves)
@@ -128,14 +161,76 @@ struct PracticeViewModelTests {
         }
     }
 
+    @Test func afterTheResultTheMainButtonLeadsOnWhereTheGameIsOver() async throws {
+        engine.replies = ["g7g5"]
+        try await practise(Self.twoKnights) { model, _ in
+            play("g1", "f3", in: model)
+            try await eventually("the reply arrives") { model.state.strip.count == 2 }
+            play("e2", "g3", in: model)
+            #expect(model.state.strip.count == 3)
+            #expect(model.state.wayOn == nil, "not before the result")
+            // Restart would ask its question where the result is about to come.
+            #expect(model.state.awaitsChoice)
+            try await eventually("the result shows") { model.state.result != nil }
+            #expect(model.state.wayOn == nil, "the result has it")
+            #expect(model.state.awaitsChoice)
+
+            // The final position stays.
+            model.send(.closeResult)
+            #expect(model.state.result == nil)
+            #expect(model.state.currentMove == model.state.strip.last?.id)
+            #expect(model.state.wayOn == .nextPosition)
+            #expect(!model.state.awaitsChoice)
+
+            // Back at the start.
+            model.send(.reviewMoves)
+            #expect(model.state.wayOn == nil)
+            #expect(model.state.canUseHint)
+            for _ in 1...3 { model.send(.step(.forward)) }
+            #expect(model.state.result == nil)
+            #expect(model.state.wayOn == .nextPosition)
+            model.send(.step(.back))
+            #expect(model.state.wayOn == nil)
+
+            model.send(.step(.forward))
+            let title = model.state.subtitle
+            model.send(WayOn.nextPosition.action)
+            #expect(model.state.wayOn == nil)
+            #expect(model.state.subtitle != title)
+        }
+    }
+
+    @Test func everyEndKeepsItsOwnMainButton() async throws {
+        try await practise(.custom(fen: "k7/8/1K6/8/8/8/2Q5/8 w - - 0 1", goal: .checkmate)) { model, _ in
+            play("c2", "c7", in: model)
+            try await eventually("the stalemate shows") { model.state.result?.title == "Stalemate" }
+            model.send(.step(.back))
+            #expect(model.state.result == nil)
+            play("c2", "c8", in: model)
+            try await eventually("the mate shows") { model.state.result?.title == "Checkmate" }
+            model.send(.reviewMoves)
+
+            let ends = try #require(model.state.strip.first?.alternatives)
+            #expect(ends.map(\.san) == ["Qc7", "Qc8#"])
+            model.send(.step(.to(ends[0].id)))
+            #expect(model.state.wayOn == .tryAgain)
+            model.send(.step(.to(ends[1].id)))
+            #expect(model.state.wayOn == .randomPosition)
+
+            // The moves of the next attempt can have the same numbers.
+            model.send(.tryAgain)
+            #expect(model.state.wayOn == nil)
+        }
+    }
+
     @Test func otherMovesFromTheSamePositionBecomeAlternatives() async throws {
         engine.replies = ["g7g5", "g7g6"]
         try await practise(Self.twoKnights) { model, _ in
             play("g1", "f3", in: model)
             try await eventually("the first reply arrives") { model.state.strip.count == 2 }
-            model.send(.stepBack)
+            model.send(.step(.back))
             #expect(model.state.status == PracticeStatus(title: "Black to move", offersReply: true))
-            model.send(.stepBack)
+            model.send(.step(.back))
             #expect(model.state.canStepForward)
 
             play("h3", "g3", in: model)
@@ -144,7 +239,7 @@ struct PracticeViewModelTests {
             #expect(first.san == "Kg3")
             #expect(first.alternatives.map(\.san) == ["Nf3", "Kg3"])
 
-            model.send(.goToMove(first.alternatives[0].id))
+            model.send(.step(.to(first.alternatives[0].id)))
             #expect(model.state.strip.map(\.san) == ["Nf3", "g5"])
             #expect(model.state.strip.map(\.isPlayed) == [true, false])
 
@@ -209,7 +304,7 @@ struct PracticeViewModelTests {
 
     @Test func movesToMateShowOnlyWhenWanted() async throws {
         try await practise(Self.queenEnding, movesToMate: true) { model, _ in
-            #expect(model.state.progress == "Mate in 8, not solved yet")
+            #expect(model.state.progress.text == "Mate in 8, not solved yet")
         }
     }
 

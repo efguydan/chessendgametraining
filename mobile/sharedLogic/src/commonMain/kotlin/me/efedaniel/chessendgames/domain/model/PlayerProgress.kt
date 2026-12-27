@@ -32,13 +32,30 @@ public class PlayerProgress internal constructor(
     @ObjCName("attempt")
     public operator fun get(@ObjCName("at") fen: String): Attempt? = attempts[fen]
 
+    /** Every position solved, in the catalogue and in lessons. One that is in both counts once. */
+    public val solvedCount: Int get() = attempts.values.count { it is Attempt.Solved }
+
     @ObjCName("solvedCount")
-    public fun solvedCount(@ObjCName("in") subcategory: EndgameSubcategory): Int =
-        subcategory.games.count { attempts[it.fen] is Attempt.Solved }
+    public fun solvedCount(@ObjCName("in") subcategory: EndgameSubcategory): Int = subcategory.games.count(::isSolved)
 
     @ObjCName("solvedCount")
     public fun solvedCount(@ObjCName("in") category: EndgameCategory): Int =
         category.subcategories.sumOf { solvedCount(it) }
+
+    @ObjCName("solvedCount")
+    public fun solvedCount(@ObjCName("in") lesson: Lesson): Int = lesson.positions.count { isSolved(it.endgame) }
+
+    /** Every position of the lesson is solved. */
+    public fun isFinished(@ObjCName(swiftName = "_") lesson: Lesson): Boolean =
+        lesson.positions.all { isSolved(it.endgame) }
+
+    public fun finishedCount(@ObjCName("in") lessons: LessonCatalog): Int = lessons.lessons.count(::isFinished)
+
+    /** Where to begin or carry on with a lesson. `null` when it is finished. */
+    public fun firstUnsolvedPosition(@ObjCName("in") lesson: Lesson): LessonPositionId? =
+        lesson.positions.indexOfFirst { !isSolved(it.endgame) }.takeIf { it >= 0 }?.let { LessonPositionId(lesson.id, it) }
+
+    internal fun isSolved(position: EndgamePosition): Boolean = attempts[position.fen] is Attempt.Solved
 
     /** Adds a result, keeping the better one when the position was already tried. */
     internal fun recording(attempt: Attempt, fen: String): PlayerProgress {

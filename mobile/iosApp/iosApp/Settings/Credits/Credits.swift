@@ -23,7 +23,7 @@ extension Credit {
                     "This app uses the positions and ideas of Chess Endgame Training, with a new app around them, made "
                         + "in 2026. The two are not affiliated."
                 ),
-                .link("Source code", url("https://github.com/supertorpe/chessendgametraining")),
+                .link("Source code", AppInfo.original),
                 .file(.gpl)
             ]
         },
@@ -52,6 +52,23 @@ extension Credit {
         },
         Credit(name: "Lichess tablebase", detail: "Perfect replies with 7 pieces or fewer"),
         Credit(name: "Syzygy", detail: "The tablebase format, by Ronald de Man"),
+        Credit(name: "Endgame positions", detail: "Many are studies, collected by M. Croitor") {
+            [
+                .text(
+                    "Many of the endgame positions are studies, made by hundreds of composers over more than a "
+                        + "century. Where the app knows who composed a position, it says so under the goal."
+                ),
+                .text(
+                    "Many of them come from the collection of M. Croitor. According to the owner of Chess Endgame "
+                        + "Training, D. Kofránek collected positions there and sorted them for training. The names "
+                        + "and years come from the collection as well, which has no licence text."
+                ),
+                .link("M. Croitor's collection", url("https://github.com/mcroitor/endgame.md")),
+                .link("Where the positions come from", AppInfo.original.appending(path: "issues/102")),
+                .text("If a name is wrong or missing, please report it."),
+                .link("Report a problem", AppInfo.issues)
+            ]
+        },
         Credit(name: "Mate puzzles", detail: "Mate in 1 to 10, by calebjcourtney", licence: "GPL-3.0") {
             [
                 .link("Source code", url("https://github.com/calebjcourtney/chess-endgame-training")),

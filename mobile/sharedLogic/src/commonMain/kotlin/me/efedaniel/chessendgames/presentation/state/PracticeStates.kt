@@ -24,6 +24,7 @@ public data class PracticeOutcome(
     val goalAchieved: Boolean,
     /** A hint, the solver or manual moves were used, so the result does not count. */
     val isAssisted: Boolean,
+    /** The position was solved before, and this took fewer moves. */
     val isNewBest: Boolean,
     val halfMoves: Int,
 )
@@ -60,7 +61,10 @@ public data class PracticeUiState(
     val isAssisted: Boolean,
     /** The player moves both sides. */
     val isManual: Boolean,
-    /** The app should ask whether to finish a trivially won position automatically. */
+    /**
+     * The app should ask whether to finish a trivially won position automatically. Nothing can be played or stepped
+     * through until the player answers.
+     */
     val isAskingToSolveTrivialPosition: Boolean,
     val canMove: Boolean,
     /**
@@ -138,6 +142,9 @@ public sealed class PracticeUiAction {
 /** Something that happened once. The state already shows it when the event arrives. */
 public sealed class PracticeUiEvent {
     public data class Moved(val played: PlayedMove, val isPremove: Boolean = false) : PracticeUiEvent()
+
+    /** The player has been asked the question of [PracticeUiState.isAskingToSolveTrivialPosition]. */
+    public data object Asked : PracticeUiEvent()
     public data class Noticed(val notice: PracticeNotice) : PracticeUiEvent()
     public data class Finished(val outcome: PracticeOutcome) : PracticeUiEvent()
 }

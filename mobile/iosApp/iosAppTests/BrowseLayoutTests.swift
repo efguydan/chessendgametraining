@@ -20,12 +20,17 @@ struct BrowseLayoutTests {
     }
 
     @Test func launchArgumentsOpenScreens() throws {
-        let catalog = try AppServices.forTesting(engine: ScriptedEngine()).graph.positionCatalog
-        func path(_ arguments: String...) -> [Route] { LaunchOptions(arguments: arguments).path(in: catalog) }
+        let graph = try AppServices.forTesting(engine: ScriptedEngine()).graph
+        func path(_ arguments: String...) -> [Route] { LaunchOptions(arguments: arguments).path(in: graph) }
         let position = PracticeStart.position(PositionId(category: 5, subcategory: 6, index: 10))
         #expect(path() == [])
         #expect(path("-category", "5") == [.category(5)])
         #expect(path("-category", "5", "-position", "5.6.10") == [.category(5), .practice(position)])
         #expect(path("-screen", "settings") == [.settings])
+        #expect(path("-screen", "lessons") == [.lessons])
+        #expect(path("-lesson", "lucena") == [.lessons, .lesson("lucena")])
+        let lessonPosition = PracticeStart.lesson(LessonPositionId(lesson: "lucena", index: 1))
+        #expect(path("-lesson", "lucena.1") == [.lessons, .lesson("lucena"), .practice(lessonPosition)])
+        #expect(path("-lesson", "unknown") == [])
     }
 }

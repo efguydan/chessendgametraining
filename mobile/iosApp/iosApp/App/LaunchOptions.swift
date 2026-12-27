@@ -5,7 +5,8 @@ import Foundation
 /// Release builds ignore them.
 ///
 /// - `-position <category>.<subcategory>.<index>`: opens a position from the catalogue, counting from 0.
-/// - `-category <category>` and `-screen settings`: open another screen.
+/// - `-category <category>`, `-screen lessons` and `-screen settings`: open another screen.
+/// - `-lesson <id>`: opens a lesson, such as `-lesson lucena`. With `-lesson lucena.1`, its second position.
 /// - `-puzzle <moves>`: opens a random mate puzzle.
 /// - `-fen <fen>` and `-goal win|draw`: opens any position.
 /// - `-theme`, `-mode`, `-pieces`: change the look, such as `-theme green -mode light -pieces classic`.
@@ -34,10 +35,22 @@ struct LaunchOptions {
         return .temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
     }
 
-    func path(in catalog: PositionCatalog) -> [Route] {
-        if values["screen"] == "settings" { return [.settings] }
+    func path(in graph: any AppGraph) -> [Route] {
+        switch values["screen"] {
+        case "settings": return [.settings]
+        case "lessons": return [.lessons]
+        default: break
+        }
+        if let path = values["lesson"].flatMap({ lessonPath($0, in: graph.lessonCatalog) }) { return path }
         let category = values["category"].flatMap(Int.init).map(Route.category)
-        return [category, start(in: catalog).map(Route.practice)].compactMap(\.self)
+        return [category, start(in: graph.positionCatalog).map(Route.practice)].compactMap(\.self)
+    }
+
+    private func lessonPath(_ value: String, in catalog: LessonCatalog) -> [Route]? {
+        let parts = value.split(separator: ".").map(String.init)
+        guard let id = parts.first, catalog.lesson(id: id) != nil else { return nil }
+        let position = parts.dropFirst().first.flatMap(Int32.init).map { LessonPositionId(lesson: id, index: $0) }
+        return [.lessons, .lesson(id)] + (position.map { [.practice(.lesson($0))] } ?? [])
     }
 
     private func start(in catalog: PositionCatalog) -> PracticeStart? {

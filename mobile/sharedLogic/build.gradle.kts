@@ -55,15 +55,20 @@ skie {
     }
 }
 
-// Tests read the positions where upstream keeps them, so there is only ever one copy.
+// Tests read the positions where upstream keeps them, and our own files where we do, so there is only ever one copy.
 val positions = rootProject.layout.projectDirectory.dir("../code/src/static")
+val content = rootProject.layout.projectDirectory.dir("content")
 tasks.withType<AbstractTestTask>().configureEach {
     inputs.files(positions.file("endgamedatabase.json"), positions.file("checkmate.json"))
         .withPropertyName("positions")
         .withPathSensitivity(PathSensitivity.NONE)
+    inputs.files(content.file("lessons.json"), content.file("composers.json"))
+        .withPropertyName("content")
+        .withPathSensitivity(PathSensitivity.NONE)
+    val paths = mapOf("POSITIONS_DIR" to positions.asFile.path, "CONTENT_DIR" to content.asFile.path)
     when (this) {
-        is KotlinJvmTest -> environment("POSITIONS_DIR", positions.asFile.path)
+        is KotlinJvmTest -> environment(paths)
         // simctl hands variables with this prefix to the process it starts.
-        is KotlinNativeTest -> environment("SIMCTL_CHILD_POSITIONS_DIR", positions.asFile.path)
+        is KotlinNativeTest -> paths.forEach { (name, path) -> environment("SIMCTL_CHILD_$name", path) }
     }
 }

@@ -8,7 +8,7 @@ nonisolated enum HomeArrangement: Equatable {
     case low
     /// One wide column.
     case tall
-    /// The next position beside the categories.
+    /// The next position beside the lessons and the categories.
     case wide
 
     init(_ size: CGSize, hasLargeText: Bool = false) {
@@ -39,7 +39,7 @@ nonisolated enum HomeArrangement: Equatable {
     }
 }
 
-/// Places the next position, the categories and the puzzles, in that order.
+/// Places the next position, the lessons, the categories and the puzzles, in that order.
 nonisolated struct HomeLayout: Layout {
     let arrangement: HomeArrangement
 
@@ -58,16 +58,17 @@ nonisolated struct HomeLayout: Layout {
     }
 
     private func frames(width: CGFloat, _ subviews: Subviews) -> [CGRect] {
-        let (next, categories, puzzles) = (subviews[0], subviews[1], subviews[2])
+        let (next, lessons, categories, puzzles) = (subviews[0], subviews[1], subviews[2], subviews[3])
         func height(_ view: LayoutSubview, _ width: CGFloat) -> CGFloat {
             view.sizeThatFits(ProposedViewSize(width: width, height: nil)).height
         }
 
         guard arrangement == .wide else {
             var y: CGFloat = 0
-            return subviews.map { view in
+            return subviews.enumerated().map { index, view in
                 let frame = CGRect(x: 0, y: y, width: width, height: height(view, width))
-                y = frame.maxY
+                // The other parts have a title, which keeps its own distance.
+                y = frame.maxY + (index == 0 ? Spacing.small : 0)
                 return frame
             }
         }
@@ -75,12 +76,14 @@ nonisolated struct HomeLayout: Layout {
         let side = min(400, (width - gap) * 0.36)
         let rest = width - gap - side
         let nextHeight = height(next, side)
-        let left = nextHeight + height(puzzles, side)
+        let lessonsHeight = height(lessons, rest)
+        // Both sides end level.
+        let total = max(nextHeight + height(puzzles, side), lessonsHeight + height(categories, rest))
         return [
             CGRect(x: 0, y: 0, width: side, height: nextHeight),
-            // Ends level with the puzzles.
-            CGRect(x: side + gap, y: 0, width: rest, height: max(left, height(categories, rest))),
-            CGRect(x: 0, y: nextHeight, width: side, height: left - nextHeight)
+            CGRect(x: side + gap, y: 0, width: rest, height: lessonsHeight),
+            CGRect(x: side + gap, y: lessonsHeight, width: rest, height: total - lessonsHeight),
+            CGRect(x: 0, y: nextHeight, width: side, height: total - nextHeight)
         ]
     }
 }

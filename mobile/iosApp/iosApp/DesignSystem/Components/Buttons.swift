@@ -47,7 +47,7 @@ struct ToolButton: View {
 /// The main action, floating above the content.
 struct MainActionButton: View {
     let title: String
-    let systemImage: String
+    var systemImage: String?
     var isBusy = false
     let action: () -> Void
 
@@ -57,11 +57,13 @@ struct MainActionButton: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: Spacing.small) {
-                ZStack {
-                    Image(systemName: systemImage).fontWeight(.semibold).opacity(isBusy ? 0 : 1)
-                    if isBusy { ProgressView().tint(palette.onAccent).transition(.opacity) }
+                if let systemImage {
+                    ZStack {
+                        Image(systemName: systemImage).fontWeight(.semibold).opacity(isBusy ? 0 : 1)
+                        if isBusy { ProgressView().tint(palette.onAccent).transition(.opacity) }
+                    }
                 }
-                Text(title).lineLimit(1).minimumScaleFactor(0.7)
+                Text(title).lineLimit(1).minimumScaleFactor(0.7).contentTransition(.opacity)
             }
             .textStyle(.mainAction)
             .foregroundStyle(palette.onAccent)
@@ -73,7 +75,9 @@ struct MainActionButton: View {
         }
         .buttonStyle(PressStyle())
         .animation(Motion.change, value: isBusy)
-        .accessibilityShowsLargeContentViewer { Label(title, systemImage: systemImage) }
+        .accessibilityShowsLargeContentViewer {
+            if let systemImage { Label(title, systemImage: systemImage) } else { Text(title) }
+        }
     }
 }
 

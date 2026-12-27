@@ -7,11 +7,15 @@ import me.efedaniel.chessendgames.data.local.NoCloudStore
 import me.efedaniel.chessendgames.data.repository.SyncedProgressRepository
 import me.efedaniel.chessendgames.domain.model.Attempt
 import me.efedaniel.chessendgames.domain.model.Challenge
+import me.efedaniel.chessendgames.domain.model.LessonPositionId
+import me.efedaniel.chessendgames.domain.model.NextInLesson
 import me.efedaniel.chessendgames.domain.model.PositionId
 import me.efedaniel.chessendgames.domain.model.PracticeSettings
 import me.efedaniel.chessendgames.presentation.state.PracticeActivity
 import me.efedaniel.chessendgames.presentation.state.PracticeUiAction
 import me.efedaniel.chessendgames.testutil.FakePlatformEngine
+import me.efedaniel.chessendgames.testutil.composersFile
+import me.efedaniel.chessendgames.testutil.lessonsFile
 import me.efedaniel.chessendgames.testutil.positionsFile
 import okio.FileSystem
 import okio.Path
@@ -30,7 +34,8 @@ class IosAppGraphTest {
     private val engine = FakePlatformEngine()
 
     private fun graph(directory: Path): AppGraph = createIosAppGraph(
-        engine, positionsFile("endgamedatabase.json"), positionsFile("checkmate.json"), "TestApp/1.0", "$directory",
+        engine, positionsFile("endgamedatabase.json"), positionsFile("checkmate.json"), composersFile(), lessonsFile(),
+        "TestApp/1.0", "$directory",
     )
 
     private fun emptyDirectory(): Path = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / NSUUID().UUIDString
@@ -51,6 +56,37 @@ class IosAppGraphTest {
         waitUntil { store.state.value.activity == PracticeActivity.IDLE }
         assertEquals(reply, store.state.value.lastMove)
         store.dispose()
+    }
+
+    @Test
+    fun aLessonPositionIsPlayedAndRecordedLikeAnyOther() {
+        val graph = graph(emptyDirectory())
+        graph.settingsRepository.setPractice(PracticeSettings(useTablebase = false))
+        val lesson = assertNotNull(graph.lessonCatalog["rook-pawn-draw"])
+        val first = LessonPositionId(lesson.id, index = 0)
+
+        // The main line ends in stalemate, which is the draw the player needs.
+        val challenge = Challenge(graph.lessonCatalog[first].endgame)
+        val store = graph.practiceStoreFactory.create(challenge, player = null, recordsResult = true)
+        for (step in lesson.line) {
+            val move = step.played.move
+            if (step.played.side == store.player) {
+                store.onAction(PracticeUiAction.Play(move))
+            } else {
+                waitUntil { engine.searches.isNotEmpty() }
+                engine.searches.removeAt(0).completion.found(move.uci)
+                waitUntil { store.state.value.activity == PracticeActivity.IDLE }
+            }
+        }
+        assertEquals(true, store.state.value.outcome?.goalAchieved)
+        store.dispose()
+
+        val progress = graph.progressRepository.progress.value
+        assertEquals(1, progress.solvedCount(lesson))
+        assertEquals(
+            NextInLesson.Position(first.copy(index = 1)),
+            graph.lessonCatalog.next(first, progress, wasFinished = false),
+        )
     }
 
     @Test
@@ -76,7 +112,10 @@ class IosAppGraphTest {
             override fun write(value: String) = Unit
         }
         val directory = emptyDirectory()
-        val graph = createGraph(engine, """{"categories":[]}""", "[]", "TestApp/1.0", { directory }, cloud)
+        val noComposers = """{"version":1,"composers":{}}"""
+        val graph = createGraph(
+            engine, """{"categories":[]}""", "[]", noComposers, lessonsFile(), "TestApp/1.0", { directory }, cloud,
+        )
         waitUntil { reads.value > 0 }
         assertSame(cloud, graph.cloudStore)
     }
