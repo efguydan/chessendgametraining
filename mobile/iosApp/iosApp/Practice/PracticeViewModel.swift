@@ -110,9 +110,9 @@ final class PracticeViewModel {
     func send(_ action: PracticeAction) {
         switch action {
         case .board(let action): play(action)
-        case .stepBack: step(PracticeUiAction.StepBack.shared)
-        case .stepForward: step(PracticeUiAction.StepForward.shared)
-        case .goToMove(let id): step(PracticeUiAction.GoToMove(id: id))
+        case .step(.back): step(PracticeUiAction.StepBack.shared)
+        case .step(.forward): step(PracticeUiAction.StepForward.shared)
+        case .step(.to(let id)): step(PracticeUiAction.GoToMove(id: id))
         case .removeMove(let id): step(PracticeUiAction.RemoveMove(id: id))
 
         case .hint: tell(PracticeUiAction.RequestHint.shared)

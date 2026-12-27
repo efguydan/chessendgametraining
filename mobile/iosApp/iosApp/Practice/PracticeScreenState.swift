@@ -103,9 +103,7 @@ struct PracticeResult: Equatable {
 
 enum PracticeAction {
     case board(BoardAction)
-    case stepBack
-    case stepForward
-    case goToMove(Int32)
+    case step(MoveStep)
     case removeMove(Int32)
 
     case hint

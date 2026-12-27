@@ -133,9 +133,9 @@ struct PracticeViewModelTests {
         try await practise(Self.twoKnights) { model, _ in
             play("g1", "f3", in: model)
             try await eventually("the first reply arrives") { model.state.strip.count == 2 }
-            model.send(.stepBack)
+            model.send(.step(.back))
             #expect(model.state.status == PracticeStatus(title: "Black to move", offersReply: true))
-            model.send(.stepBack)
+            model.send(.step(.back))
             #expect(model.state.canStepForward)
 
             play("h3", "g3", in: model)
@@ -144,7 +144,7 @@ struct PracticeViewModelTests {
             #expect(first.san == "Kg3")
             #expect(first.alternatives.map(\.san) == ["Nf3", "Kg3"])
 
-            model.send(.goToMove(first.alternatives[0].id))
+            model.send(.step(.to(first.alternatives[0].id)))
             #expect(model.state.strip.map(\.san) == ["Nf3", "g5"])
             #expect(model.state.strip.map(\.isPlayed) == [true, false])
 

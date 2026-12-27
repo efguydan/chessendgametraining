@@ -129,7 +129,7 @@ struct PracticePremoveTests {
     @Test func premovesTakeThePlaceOfWhatWasPlayedBefore() async throws {
         try await premoving { model in
             try await reply("f8g8", in: model)
-            model.send(.stepBack)
+            model.send(.step(.back))
             #expect(model.state.strip.count == 2)
             model.send(.requestReply)
             play("g3", "f3", in: model)
@@ -278,7 +278,7 @@ struct PracticePremoveTests {
     }
 
     @Test func steppingBackAndSolvingInterruptTheOpponent() async throws {
-        for (action, activity) in [(PracticeAction.stepBack, PracticeActivity.idle), (.solve, .solving)] {
+        for (action, activity) in [(PracticeAction.step(.back), PracticeActivity.idle), (.solve, .solving)] {
             engine.reset()
             try await premoving { model in
                 play("g3", "f3", in: model)

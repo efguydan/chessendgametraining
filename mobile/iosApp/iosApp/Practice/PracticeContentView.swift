@@ -35,7 +35,9 @@ struct PracticeContentView: View {
                         }
                     MoveStrip(
                         moves: state.strip, currentMove: state.currentMove, premoves: state.premoves,
-                        canStepBack: state.canStepBack, canStepForward: state.canStepForward, onAction: onAction
+                        canStepBack: state.canStepBack, canStepForward: state.canStepForward,
+                        onStep: { onAction(.step($0)) }, onRemove: { onAction(.removeMove($0)) },
+                        onRemovePremove: { onAction(.removePremove($0)) }
                     )
                     .modifier(HiddenByResult(isHidden: givesWay))
                     StatusView(

@@ -71,8 +71,8 @@ private struct StripHost: View {
     var body: some View {
         MoveStrip(
             moves: model.moves, currentMove: model.moves.last?.id, premoves: model.premoves, canStepBack: true,
-            canStepForward: false
-        ) { _ in }
+            canStepForward: false, onStep: { _ in }
+        )
     }
 }
 
