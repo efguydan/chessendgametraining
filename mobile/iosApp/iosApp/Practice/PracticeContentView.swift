@@ -19,14 +19,15 @@ struct PracticeContentView: View {
         GeometryReader { proxy in
             let size = proxy.size
             let arrangement = PracticeArrangement(size)
-            let sides = arrangement == .wide ? PracticeLayout.Sides(viewport: size) : nil
+            let safeArea = proxy.safeAreaInsets
+            let sides = arrangement == .wide ? PracticeLayout.Sides(viewport: size, safeArea: safeArea) : nil
             // A phone has no place of its own for the result, which comes up in a sheet.
             let usesSheet = arrangement == .phone
             // The controls would stick out behind the panel.
             let givesWay = state.result != nil && !usesSheet
             ScrollView {
                 // In a lesson the status is often a sentence of two lines, which needs some air.
-                PracticeLayout(viewport: size, statusRoom: state.isInLesson ? 52 : 40) {
+                PracticeLayout(viewport: size, safeArea: safeArea, statusRoom: state.isInLesson ? 52 : 40) {
                     GoalLabel(
                         goal: state.goal, progress: state.progress, player: state.player,
                         hasRoomToWrap: arrangement != .phone
@@ -68,12 +69,12 @@ struct PracticeContentView: View {
                             .transition(ResultTransition(reduceMotion: reduceMotion))
                     }
                 }
-                .modifier(ResultPlace(sides: sides, size: size, bottomInset: proxy.safeAreaInsets.bottom))
+                .modifier(ResultPlace(sides: sides, size: size, bottomInset: safeArea.bottom))
                 .animation(Motion.sheet, value: state.result)
             }
             .resultSheet(
                 usesSheet ? state.result : nil, isUp: $isSheetUp, hasNext: state.hasNext,
-                bottomInset: proxy.safeAreaInsets.bottom, onAction: leaveResult, onClose: { onAction(.closeResult) }
+                bottomInset: safeArea.bottom, onAction: leaveResult, onClose: { onAction(.closeResult) }
             )
         }
         .task(id: leftResultAt) {
