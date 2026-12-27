@@ -1,0 +1,2078 @@
+{
+  "version": 1,
+  "groups": [
+    {
+      "id": "pawn",
+      "name": "Pawn endings"
+    },
+    {
+      "id": "rook",
+      "name": "Rook endings"
+    },
+    {
+      "id": "queen",
+      "name": "Queen endings"
+    },
+    {
+      "id": "minor",
+      "name": "Bishops and knights"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "square-of-the-pawn",
+      "group": "pawn",
+      "name": "The square of the pawn",
+      "otherNames": [
+        "Rule of the square"
+      ],
+      "idea": "See at a glance whether a king can catch a passed pawn.",
+      "paragraphs": [
+        "When a pawn runs and its own king cannot help, do not count moves. Draw a square. One side is the pawn's path to the queening square. The other is just as long and points towards the enemy king.",
+        "If that king can step into the square, it catches the pawn. If it cannot, the pawn queens.",
+        "Two things spoil the picture. A pawn on its starting square may jump two squares, so measure from the square in front of it. And a pawn in the king's way, of either colour, can cost the one move that matters."
+      ],
+      "mistake": "The typical mistake is to chase the pawn from behind instead of walking diagonally to its queening square.",
+      "positions": [
+        {
+          "fen": "8/8/5K2/p7/8/8/8/7k w - - 0 1",
+          "goal": "draw",
+          "title": "Step into the square",
+          "hint": "Draw the square from the pawn down to a1. Where is its nearest edge?"
+        },
+        {
+          "fen": "8/p5K1/8/8/8/8/8/6k1 w - - 0 1",
+          "goal": "draw",
+          "title": "The double step",
+          "hint": "The pawn has not moved yet. You must be in time even if it jumps."
+        },
+        {
+          "fen": "8/8/8/8/6k1/8/P7/7K w - - 0 1",
+          "goal": "win",
+          "mateIn": 14,
+          "title": "One move decides",
+          "hint": "The black king is one step outside the square. Do not let it in."
+        },
+        {
+          "fen": "8/3p4/8/2P5/P3k3/8/8/7K w - - 0 1",
+          "goal": "win",
+          "mateIn": 17,
+          "title": "A roadblock",
+          "hint": "Black's king can catch the a-pawn. Put something in its way first."
+        }
+      ],
+      "line": [
+        {
+          "move": "Ke5",
+          "note": "The only move. The king steps into the square."
+        },
+        {
+          "move": "a4",
+          "note": ""
+        },
+        {
+          "move": "Kd4",
+          "note": "Down the diagonal, always inside the square."
+        },
+        {
+          "move": "a3",
+          "note": ""
+        },
+        {
+          "move": "Kc3",
+          "note": ""
+        },
+        {
+          "move": "a2",
+          "note": ""
+        },
+        {
+          "move": "Kb2",
+          "note": "Just in time. The pawn falls."
+        }
+      ]
+    },
+    {
+      "id": "opposition",
+      "group": "pawn",
+      "name": "The opposition",
+      "otherNames": [],
+      "idea": "Face the enemy king with one square between you, and make it give way.",
+      "paragraphs": [
+        "Two kings that face each other with one square between them are in opposition. Whoever does not have to move has the upper hand, because the other king must step aside.",
+        "The attacker leads with the king, takes the opposition, and goes past when the other king gives way. Do not hurry the pawn, because a spare pawn move can hand the turn to your opponent at the right moment.",
+        "The defender uses it too. When the pawn reaches the sixth rank, step straight back, so that you can face the king on either side."
+      ],
+      "mistake": "The typical mistake is to push the pawn early, waste the spare move, and face the king with the wrong side to move.",
+      "positions": [
+        {
+          "fen": "8/8/4k3/8/8/3KP3/8/8 w - - 0 1",
+          "goal": "win",
+          "mateIn": 19,
+          "title": "Take the opposition",
+          "hint": "Leave one square between the kings, with Black to move."
+        },
+        {
+          "fen": "8/3k4/8/8/4K3/4P3/8/8 b - - 0 1",
+          "goal": "draw",
+          "title": "Do not let it past",
+          "hint": "White wants to come forward. Meet the king head on."
+        },
+        {
+          "fen": "8/4k3/4P3/3K4/8/8/8/8 b - - 0 1",
+          "goal": "draw",
+          "title": "Step back the right way",
+          "hint": "Think ahead: where will you stand when White's king comes up?"
+        },
+        {
+          "fen": "8/4k3/8/4K3/8/4P3/8/8 w - - 0 1",
+          "goal": "win",
+          "mateIn": 15,
+          "title": "The spare move",
+          "hint": "The kings already face each other, but it is your turn. Hand the turn over."
+        }
+      ],
+      "line": [
+        {
+          "move": "Ke4",
+          "note": "The only winning move. Now Black must give way."
+        },
+        {
+          "move": "Kd6",
+          "note": ""
+        },
+        {
+          "move": "Kf5",
+          "note": "Go past on the other side."
+        },
+        {
+          "move": "Ke7",
+          "note": ""
+        },
+        {
+          "move": "Ke5",
+          "note": "The opposition again."
+        },
+        {
+          "move": "Kd7",
+          "note": ""
+        },
+        {
+          "move": "Kf6",
+          "note": ""
+        },
+        {
+          "move": "Ke8",
+          "note": ""
+        },
+        {
+          "move": "Ke6",
+          "note": "The king is far enough ahead. The pawn can walk in."
+        }
+      ]
+    },
+    {
+      "id": "key-squares",
+      "group": "pawn",
+      "name": "Key squares",
+      "otherNames": [
+        "Critical squares"
+      ],
+      "idea": "Bring your king to a key square and the pawn will queen.",
+      "paragraphs": [
+        "Every pawn has key squares. Once your king stands on one of them and the pawn is safe, you win, whoever is to move.",
+        "For a pawn on its second, third or fourth rank they lie two ranks in front of it: the square on its own file and one on either side. A pawn on e4 has d6, e6 and f6. A rook's pawn is an exception.",
+        "So plan a king walk, not a pawn run. Head for the key square that the other king is slowest to cover, even if the route looks long."
+      ],
+      "mistake": "The typical mistake is to push the pawn first. Every push moves the key squares one rank further away.",
+      "positions": [
+        {
+          "fen": "8/4k3/8/8/8/2P5/2K5/8 w - - 0 1",
+          "goal": "win",
+          "mateIn": 21,
+          "title": "Pick the right side",
+          "hint": "The key squares are b5, c5 and d5. Which is hardest for Black to cover?"
+        },
+        {
+          "fen": "1k6/8/8/8/3P4/3K4/8/8 w - - 0 1",
+          "goal": "win",
+          "mateIn": 17,
+          "title": "Away from the king",
+          "hint": "The key squares are c6, d6 and e6. Black comes from the left."
+        },
+        {
+          "fen": "3k4/8/8/8/8/1P6/1K6/8 w - - 0 1",
+          "goal": "win",
+          "mateIn": 23,
+          "title": "A knight's pawn",
+          "hint": "The key squares are a5, b5 and c5. The edge of the board can be useful."
+        },
+        {
+          "fen": "8/1k6/8/8/8/8/2K1P3/8 b - - 0 1",
+          "goal": "draw",
+          "title": "Guard the key squares",
+          "hint": "Find the three key squares of the e-pawn, then hurry towards them."
+        }
+      ],
+      "line": [
+        {
+          "move": "Kb3",
+          "note": "The only winning move: go to the side Black cannot cover."
+        },
+        {
+          "move": "Kd6",
+          "note": ""
+        },
+        {
+          "move": "Kb4",
+          "note": ""
+        },
+        {
+          "move": "Kc6",
+          "note": "Black covers the key squares for now."
+        },
+        {
+          "move": "Kc4",
+          "note": "The opposition decides who gets through."
+        },
+        {
+          "move": "Kb6",
+          "note": ""
+        },
+        {
+          "move": "Kd5",
+          "note": "A key square. The pawn will queen."
+        }
+      ]
+    },
+    {
+      "id": "rook-pawn-draw",
+      "group": "pawn",
+      "name": "The rook's pawn draw",
+      "otherNames": [],
+      "idea": "Against an a- or h-pawn, reach the corner or lock the king in.",
+      "paragraphs": [
+        "An a- or h-pawn is the hardest pawn to win with, because there is no way round on one side.",
+        "The defender has two ways to draw. The first is to reach the corner where the pawn wants to queen. Nobody can chase you out, and pushing the pawn only leads to stalemate. The second is to lock the attacking king in. If it stands in front of its own pawn, face it from the c-file (or the f-file) and it cannot get out.",
+        "To win, the attacker must take b7 (or g7) with the king before the defender arrives."
+      ],
+      "mistake": "The typical mistake is to chase the pawn when one step towards the corner would have saved the game.",
+      "positions": [
+        {
+          "fen": "8/3k4/1K6/P7/8/8/8/8 b - - 0 1",
+          "goal": "draw",
+          "title": "Reach the corner",
+          "hint": "Forget the pawn. Which squares must you reach?"
+        },
+        {
+          "fen": "8/8/8/8/8/K7/P1k5/8 b - - 0 1",
+          "goal": "draw",
+          "title": "Lock the king in",
+          "hint": "White's king is on the edge, in front of its own pawn. Keep it there."
+        },
+        {
+          "fen": "8/3k4/K7/8/8/P7/8/8 w - - 0 1",
+          "goal": "win",
+          "mateIn": 14,
+          "title": "Shut the corner",
+          "hint": "One square controls the whole corner. Take it before Black does."
+        },
+        {
+          "fen": "8/1K6/3k4/8/8/P7/8/8 b - - 0 1",
+          "goal": "draw",
+          "title": "Out of reach?",
+          "hint": "You will not reach the corner this time. Look for another target."
+        }
+      ],
+      "line": [
+        {
+          "move": "Kc8",
+          "note": "The only move. Black gets to the corner."
+        },
+        {
+          "move": "a6",
+          "note": ""
+        },
+        {
+          "move": "Kb8",
+          "note": ""
+        },
+        {
+          "move": "a7+",
+          "note": ""
+        },
+        {
+          "move": "Ka8",
+          "note": ""
+        },
+        {
+          "move": "Ka6",
+          "note": "Stalemate. Every other move gives up the pawn."
+        }
+      ]
+    },
+    {
+      "id": "distant-opposition",
+      "group": "pawn",
+      "name": "The distant opposition",
+      "otherNames": [
+        "Long-distance opposition"
+      ],
+      "idea": "Take the opposition from far away, while the kings still have room.",
+      "paragraphs": [
+        "The opposition also works at long range. Two kings on the same file with three or five squares between them are in distant opposition.",
+        "When the other king comes one step closer, you do the same, and you arrive in the normal opposition with the other side to move. If it steps sideways, you step sideways with it.",
+        "So when the kings are far apart, count the squares between them. After your move you want an odd number. Attacker and defender can both use it."
+      ],
+      "mistake": "The typical mistake is to rush straight ahead because it looks active, and to arrive one move too early.",
+      "positions": [
+        {
+          "fen": "8/4k3/8/8/8/8/2P2K2/8 w - - 0 1",
+          "goal": "win",
+          "mateIn": 22,
+          "title": "Three squares apart",
+          "hint": "Look for the file where an odd number of squares separates the kings."
+        },
+        {
+          "fen": "6k1/8/8/8/8/8/3P4/7K w - - 0 1",
+          "goal": "win",
+          "mateIn": 23,
+          "title": "Five squares apart",
+          "hint": "The kings are as far apart as they can be. The rule is still the same."
+        },
+        {
+          "fen": "5k2/8/8/8/8/2P1K3/8/8 b - - 0 1",
+          "goal": "draw",
+          "title": "The defender's turn",
+          "hint": "Do not rush forward. Which square lets you answer every king move?"
+        },
+        {
+          "fen": "2k5/8/1p6/1P6/3K4/8/8/8 b - - 0 1",
+          "goal": "draw",
+          "title": "Behind locked pawns",
+          "hint": "White wants to get round to your b-pawn. Face the king from a distance."
+        }
+      ],
+      "line": [
+        {
+          "move": "Ke3",
+          "note": "The only winning move. Three squares between the kings, Black to move."
+        },
+        {
+          "move": "Ke6",
+          "note": ""
+        },
+        {
+          "move": "Ke4",
+          "note": "Black came closer, so White does too: normal opposition."
+        },
+        {
+          "move": "Kd6",
+          "note": ""
+        },
+        {
+          "move": "Kd4",
+          "note": ""
+        },
+        {
+          "move": "Kc6",
+          "note": ""
+        },
+        {
+          "move": "Kc4",
+          "note": ""
+        },
+        {
+          "move": "Kb6",
+          "note": ""
+        },
+        {
+          "move": "Kd5",
+          "note": "Black had to give way, and White gets through."
+        }
+      ]
+    },
+    {
+      "id": "outflanking",
+      "group": "pawn",
+      "name": "Outflanking",
+      "otherNames": [],
+      "idea": "Hold the king with the opposition, then slip past it on the other side.",
+      "paragraphs": [
+        "The opposition keeps the other king back, but on its own it wins nothing. Sooner or later you have to go round. When the defending king steps to one side, step forward on the other. That is outflanking: you stop facing the king and gain a rank.",
+        "It matters most when the pawns are locked and the defender has one weak pawn to guard. Do not walk straight at that pawn. Go to the far side first, and take the opposition as you arrive. Then slip past the king and come at the pawn from behind."
+      ],
+      "mistake": "The typical mistake is to take the shortest road to the pawn: the defender takes the opposition, and there is no way in.",
+      "positions": [
+        {
+          "fen": "3k4/8/2p5/2P5/4K3/8/8/8 w - - 0 1",
+          "goal": "win",
+          "mateIn": 19,
+          "title": "Go wide first",
+          "hint": "The weak pawn is on c6, but the way in is on the other side."
+        },
+        {
+          "fen": "8/1k6/2p5/2P5/3K4/8/8/8 w - - 0 1",
+          "goal": "win",
+          "mateIn": 16,
+          "title": "The king has strayed",
+          "hint": "Black's king stands on the far side of its pawn. Which way round is open?"
+        },
+        {
+          "fen": "8/5k2/5p2/5P2/8/4K3/8/8 w - - 0 1",
+          "goal": "win",
+          "mateIn": 20,
+          "title": "A longer walk",
+          "hint": "The target is f6, but the straight road leads nowhere. Go round."
+        },
+        {
+          "fen": "3k4/8/2p5/2P5/4K3/8/8/8 b - - 0 1",
+          "goal": "draw",
+          "title": "Same position, Black to move",
+          "hint": "White wants to go round you. Which square stops both routes?"
+        }
+      ],
+      "line": [
+        {
+          "move": "Kf5",
+          "note": "The only winning move, away from the target."
+        },
+        {
+          "move": "Ke7",
+          "note": ""
+        },
+        {
+          "move": "Ke5",
+          "note": "White has the opposition."
+        },
+        {
+          "move": "Kd7",
+          "note": "Black steps aside."
+        },
+        {
+          "move": "Kf6",
+          "note": "White goes past on the other side."
+        },
+        {
+          "move": "Kd8",
+          "note": ""
+        },
+        {
+          "move": "Ke6",
+          "note": ""
+        },
+        {
+          "move": "Kc7",
+          "note": ""
+        },
+        {
+          "move": "Ke7",
+          "note": ""
+        },
+        {
+          "move": "Kc8",
+          "note": ""
+        },
+        {
+          "move": "Kd6",
+          "note": "The c6 pawn is lost."
+        }
+      ]
+    },
+    {
+      "id": "breakthrough",
+      "group": "pawn",
+      "name": "The breakthrough",
+      "otherNames": [
+        "Pawn breakthrough"
+      ],
+      "idea": "Give up two pawns so that the third one runs through.",
+      "paragraphs": [
+        "If your three pawns are far advanced and the enemy king is far away, you can force a new queen against three pawns.",
+        "Push the middle pawn first. It attacks both neighbours, so one of them has to take it. Now push the pawn on the side that has not captured. If the c-pawn took, play a6. If the a-pawn took, play c6. Each push drags away a guard until one pawn has a clear road.",
+        "Count first: you must queen before the enemy king or the extra pawns become dangerous.",
+        "The defender's cure is to push the middle pawn first, while there is time."
+      ],
+      "mistake": "The typical mistake is to begin with an outside pawn, which the defender simply takes.",
+      "positions": [
+        {
+          "fen": "8/ppp5/8/PPP5/7k/8/8/7K w - - 0 1",
+          "goal": "win",
+          "title": "Three against three",
+          "hint": "One pawn attacks two others at once. Start there."
+        },
+        {
+          "fen": "8/5ppp/8/5PPP/1k6/8/8/K7 w - - 0 1",
+          "goal": "win",
+          "title": "On the other wing",
+          "hint": "Same idea. Look closely at which pawn Black takes with."
+        },
+        {
+          "fen": "4k3/1p6/8/P1P5/8/8/8/7K w - - 0 1",
+          "goal": "win",
+          "mateIn": 15,
+          "title": "Two against one",
+          "hint": "Black's king is close to one of your pawns. Give up that one."
+        },
+        {
+          "fen": "8/1p6/8/8/P1P5/8/8/4k2K b - - 0 1",
+          "goal": "draw",
+          "title": "Stop it in time",
+          "hint": "White wants to push past your pawn. Do something about it now."
+        }
+      ],
+      "line": [
+        {
+          "move": "b6",
+          "note": "The middle pawn goes first."
+        },
+        {
+          "move": "axb6",
+          "note": "If 1...cxb6, then 2.a6 works the same way."
+        },
+        {
+          "move": "c6",
+          "note": "Now the pawn on the other side."
+        },
+        {
+          "move": "bxc6",
+          "note": ""
+        },
+        {
+          "move": "a6",
+          "note": "The a-file is clear."
+        },
+        {
+          "move": "b5",
+          "note": ""
+        },
+        {
+          "move": "a7",
+          "note": ""
+        },
+        {
+          "move": "b4",
+          "note": ""
+        },
+        {
+          "move": "a8=Q",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "shouldering",
+      "group": "pawn",
+      "name": "Shouldering",
+      "otherNames": [
+        "Body check"
+      ],
+      "idea": "Use your king as a wall that the other king has to walk around.",
+      "paragraphs": [
+        "Kings may never stand next to each other, so a king can block the way simply by being there. That is shouldering.",
+        "A diagonal walk is as quick as a straight one, so you can often choose between several routes of the same length, and one of them gets in the other king's way for free.",
+        "Before you move, ask two questions. Where does the enemy king want to go? Which of my short routes runs between that king and its goal?",
+        "Defenders can do the same to keep the attacking king away from its pawn."
+      ],
+      "mistake": "The typical mistake is to take the straight road without looking, and to let the other king arrive in time.",
+      "positions": [
+        {
+          "fen": "8/8/5k2/8/4K3/P7/8/8 w - - 0 1",
+          "goal": "win",
+          "mateIn": 16,
+          "title": "Close the door",
+          "hint": "Black wants to reach the corner on a8. Stand in the way as you go."
+        },
+        {
+          "fen": "8/p4K2/P7/8/8/8/2k5/8 w - - 0 1",
+          "goal": "win",
+          "mateIn": 17,
+          "title": "A detour for free",
+          "hint": "You need the same number of moves by several routes. Pick the annoying one."
+        },
+        {
+          "fen": "8/8/8/4K3/8/P3k3/8/8 b - - 0 1",
+          "goal": "draw",
+          "title": "The defender's shoulder",
+          "hint": "White's king wants to help its pawn. Keep it on the wrong side."
+        }
+      ],
+      "line": [
+        {
+          "move": "Kd5",
+          "note": "The only winning move. The king goes forward and shuts Black out."
+        },
+        {
+          "move": "Ke7",
+          "note": ""
+        },
+        {
+          "move": "Kc6",
+          "note": "Still in the way."
+        },
+        {
+          "move": "Kd8",
+          "note": ""
+        },
+        {
+          "move": "Kb7",
+          "note": "The corner belongs to White."
+        },
+        {
+          "move": "Kd7",
+          "note": ""
+        },
+        {
+          "move": "a4",
+          "note": "Black can no longer stop the pawn."
+        }
+      ]
+    },
+    {
+      "id": "reti-manoeuvre",
+      "group": "pawn",
+      "name": "The Réti manoeuvre",
+      "otherNames": [
+        "Réti's idea"
+      ],
+      "idea": "Walk the diagonal and chase two goals with the same king moves.",
+      "paragraphs": [
+        "In 1921 Richard Réti published a position that looks hopeless: your king is too far from the enemy pawn and too far from its own. Still, White draws.",
+        "The secret is the diagonal: every step on it brings the king closer to both goals at once. If Black spends time on taking your pawn, you step into the square of the other pawn and catch it. If Black's pawn runs, you reach your own pawn and both sides queen.",
+        "So when one goal is out of reach, look for a second one, and for a path that serves both."
+      ],
+      "mistake": "The typical mistake is to pick one goal and run straight at it.",
+      "positions": [
+        {
+          "fen": "7K/8/k1P5/7p/8/8/8/8 w - - 0 1",
+          "goal": "draw",
+          "title": "Réti's position",
+          "hint": "Chasing the h-pawn alone fails. Which step also helps the c-pawn?"
+        },
+        {
+          "fen": "1k6/8/3P3p/8/8/8/K7/8 w - - 0 1",
+          "goal": "draw",
+          "title": "From the other end",
+          "hint": "Both pawns are far away. One diagonal leads towards both of them."
+        },
+        {
+          "fen": "8/8/4P1k1/7p/8/K7/8/8 w - - 0 1",
+          "goal": "draw",
+          "title": "Further still",
+          "hint": "Black's king is close to your pawn, but taking it costs time."
+        }
+      ],
+      "line": [
+        {
+          "move": "Kg7",
+          "note": "The only move that draws."
+        },
+        {
+          "move": "h4",
+          "note": ""
+        },
+        {
+          "move": "Kf6",
+          "note": "Again closer to both pawns."
+        },
+        {
+          "move": "Kb6",
+          "note": "If 2...h3, then 3.Ke7 reaches the c-pawn in time."
+        },
+        {
+          "move": "Ke5",
+          "note": ""
+        },
+        {
+          "move": "h3",
+          "note": "If 3...Kxc6, then 4.Kf4 catches the pawn."
+        },
+        {
+          "move": "Kd6",
+          "note": ""
+        },
+        {
+          "move": "h2",
+          "note": ""
+        },
+        {
+          "move": "c7",
+          "note": ""
+        },
+        {
+          "move": "Kb7",
+          "note": "After 6.Kd7 both sides queen, with a draw."
+        }
+      ]
+    },
+    {
+      "id": "trebuchet",
+      "group": "pawn",
+      "name": "The trébuchet",
+      "otherNames": [
+        "Full-point mutual zugzwang"
+      ],
+      "idea": "Reach the locked pawns so that your opponent has to move first.",
+      "paragraphs": [
+        "Two pawns block each other. Each king attacks the enemy pawn and guards its own. Now nobody wants to move, because the king that must step away loses the pawn and the game. This is the trébuchet.",
+        "It is decided a move earlier, by the way you arrive. If you step up to the pawns first, the other king steps up second and it is your turn: you lose. So stop where you can answer the other king's last step with your own.",
+        "If you would come first, do not go near your pawn. Wait at a distance, or give the pawn up and take the opposition."
+      ],
+      "mistake": "The typical mistake is to rush to protect the pawn by reflex.",
+      "positions": [
+        {
+          "fen": "8/8/8/4p1K1/4P3/2k5/8/8 w - - 0 1",
+          "goal": "win",
+          "mateIn": 17,
+          "title": "Arrive second",
+          "hint": "You want to stand on f5, but only after Black's king has come."
+        },
+        {
+          "fen": "8/8/2K5/8/1p6/1P6/3k4/8 w - - 0 1",
+          "goal": "win",
+          "mateIn": 20,
+          "title": "The right approach",
+          "hint": "Go near the pawns, but leave yourself a last step."
+        },
+        {
+          "fen": "8/8/8/8/2k1p3/4P1K1/8/8 w - - 0 1",
+          "goal": "draw",
+          "title": "Nobody goes first",
+          "hint": "Protecting the e-pawn at once loses. Stay close without touching it."
+        },
+        {
+          "fen": "8/8/8/4p3/4P3/3K1k2/8/8 w - - 0 1",
+          "goal": "draw",
+          "title": "Let it go",
+          "hint": "You must leave the pawn. Where will you stand when Black has taken it?"
+        }
+      ],
+      "line": [
+        {
+          "move": "Kf6",
+          "note": "The only winning move. 1.Kf5 Kd4 would even lose."
+        },
+        {
+          "move": "Kd4",
+          "note": ""
+        },
+        {
+          "move": "Kf5",
+          "note": "Now it is Black's turn, and every move loses the pawn."
+        },
+        {
+          "move": "Kc5",
+          "note": ""
+        },
+        {
+          "move": "Kxe5",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "triangulation",
+      "group": "pawn",
+      "name": "Triangulation",
+      "otherNames": [
+        "Losing a move"
+      ],
+      "idea": "Use three king moves to your opponent's two, and pass the turn.",
+      "paragraphs": [
+        "Sometimes you would win at once if only it were the other side's turn. A king cannot pass, but a king with more room can lose a move.",
+        "Walk round a small triangle, and come back to your square in three moves. The other king has fewer good squares, so it can only step away and come back, which takes two. Now the same position is there with the other side to move, and something has to give.",
+        "Look for two free squares that the defender cannot copy."
+      ],
+      "mistake": "The typical mistake is to attack at once, get pushed back, and repeat the same position for ever.",
+      "positions": [
+        {
+          "fen": "2k5/8/p1P5/P2K4/8/8/8/8 w - - 0 1",
+          "goal": "win",
+          "mateIn": 16,
+          "title": "The small triangle",
+          "hint": "If Black had to move here, you would get in. How can you pass?"
+        },
+        {
+          "fen": "8/1p1k4/1P6/2PK4/8/8/8/8 w - - 0 1",
+          "goal": "win",
+          "mateIn": 14,
+          "title": "Room behind the pawns",
+          "hint": "Black's king must watch two squares. Yours has space to turn round."
+        },
+        {
+          "fen": "8/8/k1p5/2P5/1PK5/8/8/8 w - - 0 1",
+          "goal": "win",
+          "mateIn": 22,
+          "title": "Win the opposition too",
+          "hint": "Lose a move first. Then remember how to go round a king."
+        }
+      ],
+      "line": [
+        {
+          "move": "Kc4",
+          "note": "The triangle starts. 1.Kc5 at once is met by 1...Kc7."
+        },
+        {
+          "move": "Kd8",
+          "note": ""
+        },
+        {
+          "move": "Kd4",
+          "note": "Second side."
+        },
+        {
+          "move": "Kc8",
+          "note": ""
+        },
+        {
+          "move": "Kd5",
+          "note": "The starting position again, but now Black is to move."
+        },
+        {
+          "move": "Kc7",
+          "note": ""
+        },
+        {
+          "move": "Kc5",
+          "note": ""
+        },
+        {
+          "move": "Kc8",
+          "note": ""
+        },
+        {
+          "move": "Kb6",
+          "note": "White gets in, and the a-pawn falls."
+        }
+      ]
+    },
+    {
+      "id": "lucena",
+      "group": "rook",
+      "name": "The Lucena position",
+      "otherNames": [
+        "Building a bridge"
+      ],
+      "idea": "Shelter your king from the checks by building a bridge with your rook.",
+      "paragraphs": [
+        "This is what you aim for when you are a pawn up. Your king stands in front of its pawn on the seventh rank, and your rook keeps the enemy king away. But when your king comes out, it is checked from behind.",
+        "The answer is to build a bridge. First put your rook on the fourth rank. Then bring the king out and walk towards the checking rook. On the fifth rank your rook can block the next check, and the pawn queens.",
+        "With a rook's pawn it is harder, and the enemy king must be cut off further away."
+      ],
+      "mistake": "The typical mistake is to bring the king out too soon and be checked back again.",
+      "positions": [
+        {
+          "fen": "1K6/1P2k3/8/8/8/8/r7/3R4 w - - 0 1",
+          "goal": "win",
+          "mateIn": 20,
+          "title": "Build the bridge",
+          "hint": "Your king will need shelter. Prepare it before you come out."
+        },
+        {
+          "fen": "2K5/2P2k2/8/8/8/8/1r6/4R3 w - - 0 1",
+          "goal": "win",
+          "mateIn": 19,
+          "title": "A bishop's pawn",
+          "hint": "The same plan works on another file."
+        },
+        {
+          "fen": "3k4/8/1PK5/8/8/8/2r5/5R2 w - - 0 1",
+          "goal": "win",
+          "mateIn": 24,
+          "title": "Reach Lucena yourself",
+          "hint": "You are in check. Where does the king belong in this ending?"
+        },
+        {
+          "fen": "K7/P3k3/8/8/8/8/1r6/2R5 w - - 0 1",
+          "goal": "win",
+          "mateIn": 27,
+          "title": "The rook's pawn",
+          "hint": "There is only one way out of the corner. Open it with your rook."
+        },
+        {
+          "fen": "K7/P7/8/3k4/7R/3r4/8/8 b - - 0 1",
+          "goal": "draw",
+          "title": "Close enough to hold",
+          "hint": "White's king is stuck in the corner. Bring yours to keep it there."
+        }
+      ],
+      "line": [
+        {
+          "move": "Rd4",
+          "note": "The bridge. The rook waits on the fourth rank."
+        },
+        {
+          "move": "Ra1",
+          "note": ""
+        },
+        {
+          "move": "Kc7",
+          "note": "Now the king can come out."
+        },
+        {
+          "move": "Rc1+",
+          "note": ""
+        },
+        {
+          "move": "Kb6",
+          "note": ""
+        },
+        {
+          "move": "Rb1+",
+          "note": ""
+        },
+        {
+          "move": "Kc6",
+          "note": "Still guarding the pawn."
+        },
+        {
+          "move": "Rc1+",
+          "note": ""
+        },
+        {
+          "move": "Kb5",
+          "note": "The king reaches the fifth rank."
+        },
+        {
+          "move": "Rb1+",
+          "note": ""
+        },
+        {
+          "move": "Rb4",
+          "note": "The rook blocks the check, and the pawn queens."
+        }
+      ]
+    },
+    {
+      "id": "philidor",
+      "group": "rook",
+      "name": "The Philidor position",
+      "otherNames": [
+        "Third-rank defence",
+        "Sixth-rank defence"
+      ],
+      "idea": "Hold the third rank, then check from behind when the pawn steps up.",
+      "paragraphs": [
+        "André Philidor showed this drawing method in the eighteenth century. Your king stands on the queening square or right next to it.",
+        "Put your rook on your third rank, counted from your own side of the board. Now the attacking king cannot come forward. Move the rook along that rank and wait.",
+        "The attacker can only make progress by pushing the pawn to that rank, and that is your signal. The king has lost its shelter, so take your rook to the far end of the board at once and check from behind."
+      ],
+      "mistake": "The typical mistake is to miss that moment: stay on the third rank after the push, and the king walks forward with a winning attack.",
+      "positions": [
+        {
+          "fen": "4k3/R7/8/4KP2/8/8/1r6/8 b - - 0 1",
+          "goal": "draw",
+          "title": "Set up the defence",
+          "hint": "White's king wants to reach the sixth rank. Put up a barrier."
+        },
+        {
+          "fen": "4k3/R7/1r2P3/4K3/8/8/8/8 b - - 0 1",
+          "goal": "draw",
+          "title": "The pawn has stepped up",
+          "hint": "The barrier has done its job. What does your rook do now?"
+        },
+        {
+          "fen": "8/7r/8/8/2pk4/8/R7/3K4 w - - 0 1",
+          "goal": "draw",
+          "title": "Now you are White",
+          "hint": "Count the third rank from your own side of the board."
+        },
+        {
+          "fen": "1r2k3/R7/8/5PK1/8/8/8/8 w - - 0 1",
+          "goal": "win",
+          "mateIn": 28,
+          "title": "Beat a late defender",
+          "hint": "Black's rook is one move away from the barrier. Do not allow it."
+        }
+      ],
+      "line": [
+        {
+          "move": "Rb6",
+          "note": "The barrier. White's king cannot use the sixth rank."
+        },
+        {
+          "move": "f6",
+          "note": "The pawn steps up and takes away the king's shelter."
+        },
+        {
+          "move": "Rb1",
+          "note": "At once to the far end."
+        },
+        {
+          "move": "Ke6",
+          "note": "Threatens 4.Ra8+ Rb8 5.Rxb8 mate."
+        },
+        {
+          "move": "Re1+",
+          "note": ""
+        },
+        {
+          "move": "Kf5",
+          "note": ""
+        },
+        {
+          "move": "Rf1+",
+          "note": ""
+        },
+        {
+          "move": "Kg6",
+          "note": ""
+        },
+        {
+          "move": "Rg1+",
+          "note": "White cannot escape the checks without giving up the pawn."
+        }
+      ]
+    },
+    {
+      "id": "back-rank-defence",
+      "group": "rook",
+      "name": "The back-rank defence",
+      "otherNames": [
+        "Passive defence"
+      ],
+      "idea": "Wait on your own back rank: it holds against rook's and knight's pawns only.",
+      "paragraphs": [
+        "Sometimes your rook has to stay at home next to the king. Whether this holds depends on the pawn.",
+        "Against a knight's or a rook's pawn it does, because so close to the edge the attacker has no room for a second threat. Keep the rook on the back rank, move it from square to square, and do nothing else.",
+        "Against the other four pawns the same defence loses. There the attacking king steps to one side, the rook swings over to the other, and the threats are too much. So look at the pawn before you decide to be passive."
+      ],
+      "mistake": "The typical mistake is to leave the back rank when mate is in the air.",
+      "positions": [
+        {
+          "fen": "6k1/1R6/6K1/6P1/8/5r2/8/8 b - - 0 1",
+          "goal": "draw",
+          "title": "Come home",
+          "hint": "White is about to check on the back rank. Where does your rook belong?"
+        },
+        {
+          "fen": "6k1/R7/6KP/5r2/8/8/8/8 b - - 0 1",
+          "goal": "draw",
+          "title": "A rook's pawn",
+          "hint": "The same defence, even closer to the edge."
+        },
+        {
+          "fen": "3r1k2/R7/8/5PK1/8/8/8/8 w - - 0 1",
+          "goal": "win",
+          "mateIn": 24,
+          "title": "Beat it with a bishop's pawn",
+          "hint": "Leave room for your rook on the other side of the pawn."
+        },
+        {
+          "fen": "1r3k2/R7/4K3/4P3/8/8/8/8 w - - 0 1",
+          "goal": "win",
+          "mateIn": 20,
+          "title": "Beat it with a centre pawn",
+          "hint": "Threaten mate from the side where your rook has most room."
+        }
+      ],
+      "line": [
+        {
+          "move": "Rf8",
+          "note": "The only move. White threatened 2.Rb8+."
+        },
+        {
+          "move": "Ra7",
+          "note": ""
+        },
+        {
+          "move": "Rb8",
+          "note": "Waiting along the back rank."
+        },
+        {
+          "move": "Kh6",
+          "note": ""
+        },
+        {
+          "move": "Rc8",
+          "note": ""
+        },
+        {
+          "move": "g6",
+          "note": ""
+        },
+        {
+          "move": "Rb8",
+          "note": "Still waiting."
+        },
+        {
+          "move": "Rg7+",
+          "note": ""
+        },
+        {
+          "move": "Kh8",
+          "note": "White has run out of ideas."
+        }
+      ]
+    },
+    {
+      "id": "rook-against-pawn",
+      "group": "rook",
+      "name": "Rook against pawn",
+      "otherNames": [],
+      "idea": "Cut the king off, win a move with a check, or shoulder the other king away.",
+      "paragraphs": [
+        "When a lone rook has to stop a pawn, every move counts. Three ideas decide most of these endings.",
+        "First, if the pawn has not gone far, put your rook on the rank in front of the enemy king. The pawn must walk on alone, and it falls. Second, look for a check that drives the king to the wrong side of its pawn, because that costs you no time. Third, bring your own king up on the side where the enemy king is not.",
+        "The defender's best weapon is the shoulder: keep the king between the pawn and the attacking king."
+      ],
+      "mistake": "The typical mistake is to give checks that only help the enemy king forward.",
+      "positions": [
+        {
+          "fen": "7K/8/3k4/3p4/7R/8/8/8 w - - 0 1",
+          "goal": "win",
+          "mateIn": 19,
+          "title": "Cut the king off",
+          "hint": "Your king is far away. Can the rook separate king and pawn?"
+        },
+        {
+          "fen": "8/8/5K2/8/4pk2/8/8/3R4 w - - 0 1",
+          "goal": "win",
+          "mateIn": 18,
+          "title": "Win a move",
+          "hint": "You are one move short. A forcing move can win it back."
+        },
+        {
+          "fen": "8/8/1K6/3k4/3p1R2/8/8/8 w - - 0 1",
+          "goal": "win",
+          "mateIn": 19,
+          "title": "Choose the right side",
+          "hint": "Bring your king closer, on the side Black's king is not guarding."
+        },
+        {
+          "fen": "4R3/8/8/1K6/4p3/4k3/8/8 b - - 0 1",
+          "goal": "draw",
+          "title": "Defend with the shoulder",
+          "hint": "Let your king make room for the pawn and stand in White's way."
+        },
+        {
+          "fen": "8/8/1KP5/3r4/8/8/8/k7 w - - 0 1",
+          "goal": "win",
+          "mateIn": 26,
+          "title": "The Saavedra position",
+          "hint": "Here the pawn wins. Dodge the checks, and beware of stalemate at the end."
+        }
+      ],
+      "line": [
+        {
+          "move": "Rh5",
+          "note": "The only winning move. Black's king cannot cross the fifth rank."
+        },
+        {
+          "move": "Kc6",
+          "note": ""
+        },
+        {
+          "move": "Kg7",
+          "note": "Now White's king has all the time it needs."
+        },
+        {
+          "move": "d4",
+          "note": ""
+        },
+        {
+          "move": "Kf6",
+          "note": ""
+        },
+        {
+          "move": "d3",
+          "note": "The pawn goes on alone."
+        },
+        {
+          "move": "Rh3",
+          "note": ""
+        },
+        {
+          "move": "d2",
+          "note": ""
+        },
+        {
+          "move": "Rd3",
+          "note": "The pawn is lost."
+        }
+      ]
+    },
+    {
+      "id": "short-side-defence",
+      "group": "rook",
+      "name": "The short-side defence",
+      "otherNames": [],
+      "idea": "King to the short side of the pawn, rook to the long side for the checks.",
+      "paragraphs": [
+        "A pawn divides the board into a short side and a long side. For an f-pawn, the g- and h-files are the short side.",
+        "When your king has to leave the queening square, step to the short side. That leaves the long side free for your rook, which needs distance. With at least three files between the rook and the pawn, the attacking king cannot run towards your rook and still keep the pawn.",
+        "Until the checks are needed, the rook is well placed behind the pawn."
+      ],
+      "mistake": "The typical mistake is to step to the long side. There your king is in the way of its own rook, and the attacker drives it away from the pawn.",
+      "positions": [
+        {
+          "fen": "5k2/R7/5K2/5P2/8/8/8/5r2 b - - 0 1",
+          "goal": "draw",
+          "title": "Choose the side",
+          "hint": "White threatens mate, so the king must move. Which side is short?"
+        },
+        {
+          "fen": "4k3/R7/3K4/4P3/8/8/8/2r5 b - - 0 1",
+          "goal": "draw",
+          "title": "Behind the pawn",
+          "hint": "Your king may stay for now. Where is your rook most useful against the pawn?"
+        },
+        {
+          "fen": "8/3RK1k1/4P3/8/8/8/4r3/8 b - - 0 1",
+          "goal": "draw",
+          "title": "Go the distance",
+          "hint": "The checks must come from the side. How far away should the rook be?"
+        },
+        {
+          "fen": "4k3/R7/5K2/5P2/8/8/8/5r2 w - - 0 1",
+          "goal": "win",
+          "mateIn": 30,
+          "title": "Punish the long side",
+          "hint": "Black's king went the wrong way. Drive it off, then shelter your king."
+        }
+      ],
+      "line": [
+        {
+          "move": "Kg8",
+          "note": "The only move: the short side."
+        },
+        {
+          "move": "Ra8+",
+          "note": ""
+        },
+        {
+          "move": "Kh7",
+          "note": ""
+        },
+        {
+          "move": "Rf8",
+          "note": "White protects the pawn and prepares to move the king."
+        },
+        {
+          "move": "Ra1",
+          "note": "The rook goes to the long side, ready to check."
+        },
+        {
+          "move": "Re8",
+          "note": ""
+        },
+        {
+          "move": "Rf1",
+          "note": "Back behind the pawn, and White makes no progress."
+        }
+      ]
+    },
+    {
+      "id": "cutting-off-the-king",
+      "group": "rook",
+      "name": "Cutting off the king",
+      "otherNames": [
+        "The cut-off"
+      ],
+      "idea": "Fence the enemy king off with your rook before you push the pawn.",
+      "paragraphs": [
+        "A defender wants the king in front of the pawn. Put your rook on a file between them, and the king runs into a fence. The further from the pawn the fence stands, the better.",
+        "Then bring king and pawn forward together. Do not wait, because a move later the king may be across.",
+        "If you are the one behind the fence, there is hope when the pawn has not passed the fourth rank and you are cut off by one file only. Place your rook on the back rank in front of the pawn and check the king from there."
+      ],
+      "mistake": "The typical mistake for the attacker is to push the pawn before the fence is up.",
+      "positions": [
+        {
+          "fen": "r7/8/3k4/1P6/1K6/8/8/7R w - - 0 1",
+          "goal": "win",
+          "mateIn": 31,
+          "title": "Put up the fence",
+          "hint": "Black's king is one step from getting in front of the pawn."
+        },
+        {
+          "fen": "3r4/8/8/k7/3P4/2K5/8/7R w - - 0 1",
+          "goal": "win",
+          "mateIn": 33,
+          "title": "A wider fence",
+          "hint": "The fence works from any distance. Use the file next to Black's king."
+        },
+        {
+          "fen": "r7/8/3k4/1P6/1K6/8/8/7R b - - 0 1",
+          "goal": "draw",
+          "title": "One move later",
+          "hint": "Now it is your turn. Get across before the fence goes up."
+        },
+        {
+          "fen": "2r5/8/4k3/8/1KP5/8/8/3R4 b - - 0 1",
+          "goal": "draw",
+          "title": "The frontal defence",
+          "hint": "Your king is cut off, but the pawn is not far advanced yet."
+        }
+      ],
+      "line": [
+        {
+          "move": "Rc1",
+          "note": "The only winning move. Black's king cannot cross the c-file."
+        },
+        {
+          "move": "Rb8",
+          "note": ""
+        },
+        {
+          "move": "Ka5",
+          "note": "The king walks in front of its pawn."
+        },
+        {
+          "move": "Ra8+",
+          "note": ""
+        },
+        {
+          "move": "Kb6",
+          "note": ""
+        },
+        {
+          "move": "Rb8+",
+          "note": ""
+        },
+        {
+          "move": "Ka6",
+          "note": ""
+        },
+        {
+          "move": "Ra8+",
+          "note": ""
+        },
+        {
+          "move": "Kb7",
+          "note": "The checks are over, and the pawn is ready to go."
+        }
+      ]
+    },
+    {
+      "id": "vancura",
+      "group": "rook",
+      "name": "The Vančura position",
+      "otherNames": [],
+      "idea": "Attack the rook's pawn from the side and keep your king by the far corner.",
+      "paragraphs": [
+        "Josef Vančura, a Czech endgame composer, found this defence against a rook's pawn. The attacking rook stands stuck in front of its own pawn. Put your rook on the sixth rank, where it attacks the pawn from the side, and keep your king on g7 or h7.",
+        "If the attacking king comes to protect the pawn, check it from the side and return to the pawn. If the pawn steps to a7, go behind it straight away. Do not leave with your king: on f7, say, White plays Rh8, and taking the pawn runs into a skewer on the seventh rank."
+      ],
+      "mistake": "The typical mistake is to bring the king over to help.",
+      "positions": [
+        {
+          "fen": "R7/6k1/P4r2/1K6/8/8/8/8 b - - 0 1",
+          "goal": "draw",
+          "title": "Check from the side",
+          "hint": "White's king protects the pawn and wants to free the rook."
+        },
+        {
+          "fen": "R7/7k/P7/8/5K2/8/8/r7 b - - 0 1",
+          "goal": "draw",
+          "title": "Turn to the side",
+          "hint": "Behind the pawn your rook is passive. Find a better line."
+        },
+        {
+          "fen": "R7/6k1/8/P2K4/8/8/8/r7 b - - 0 1",
+          "goal": "draw",
+          "title": "Ready in time",
+          "hint": "White's king is on its way. Where will your side checks come from?"
+        },
+        {
+          "fen": "R7/P5k1/5r2/8/8/8/1K6/8 b - - 0 1",
+          "goal": "draw",
+          "title": "The pawn goes to a7",
+          "hint": "A pawn on a7 is attacked from a different direction."
+        },
+        {
+          "fen": "R7/P4k2/8/8/8/8/r7/6K1 w - - 0 1",
+          "goal": "win",
+          "mateIn": 21,
+          "title": "The king has wandered",
+          "hint": "Black's king has left the safe corner. Use the seventh rank."
+        }
+      ],
+      "line": [
+        {
+          "move": "Rf5+",
+          "note": "The only move. The king is checked from the side."
+        },
+        {
+          "move": "Kc4",
+          "note": ""
+        },
+        {
+          "move": "Rf6",
+          "note": "Back to the attack on the a-pawn."
+        },
+        {
+          "move": "Kb5",
+          "note": ""
+        },
+        {
+          "move": "Rf5+",
+          "note": ""
+        },
+        {
+          "move": "Kb6",
+          "note": ""
+        },
+        {
+          "move": "Rf6+",
+          "note": ""
+        },
+        {
+          "move": "Kb7",
+          "note": ""
+        },
+        {
+          "move": "Rf7+",
+          "note": "The checks go on, and the white rook never gets free."
+        }
+      ]
+    },
+    {
+      "id": "queen-against-pawn",
+      "group": "queen",
+      "name": "Queen against pawn",
+      "otherNames": [],
+      "idea": "On the seventh, rook's and bishop's pawns often draw. Others lose.",
+      "paragraphs": [
+        "Your king is far away. Attack until the enemy king has to stand in front of its own pawn. Then the pawn cannot move, and you have time for one king move. Repeat this until your king arrives. Against a centre pawn or a knight's pawn it works.",
+        "A rook's pawn or a bishop's pawn is different. In front of a rook's pawn the king is easily stalemated when you stop checking. With a bishop's pawn it hides in the corner, because taking the pawn is stalemate too. Then you win only if your own king is already close enough to help with mate."
+      ],
+      "mistake": "The typical mistake is to check without gaining that free move.",
+      "positions": [
+        {
+          "fen": "8/8/K7/8/4Q3/8/3p1k2/8 w - - 0 1",
+          "goal": "win",
+          "mateIn": 15,
+          "title": "A centre pawn",
+          "hint": "Force Black's king to step in front of its pawn."
+        },
+        {
+          "fen": "8/8/8/5K2/8/1Q6/2p5/1k6 b - - 0 1",
+          "goal": "draw",
+          "title": "Hold with a bishop's pawn",
+          "hint": "You do not have to protect the pawn. Think of stalemate."
+        },
+        {
+          "fen": "8/8/7K/8/8/k7/p7/7Q b - - 0 1",
+          "goal": "draw",
+          "title": "Hold with a rook's pawn",
+          "hint": "White's king is far away. Get close to the queening corner."
+        },
+        {
+          "fen": "8/7Q/8/3K4/8/8/2p5/1k6 w - - 0 1",
+          "goal": "win",
+          "mateIn": 8,
+          "title": "The king is near",
+          "hint": "You may let the pawn queen, if your king is close enough to mate."
+        },
+        {
+          "fen": "Q7/8/4K3/8/8/8/p7/k7 w - - 0 1",
+          "goal": "win",
+          "mateIn": 11,
+          "title": "The rook's pawn, king near",
+          "hint": "Checks lead nowhere. Use the time while Black's king blocks the pawn."
+        }
+      ],
+      "line": [
+        {
+          "move": "Qd3",
+          "note": "Attacks the pawn, so Black's king must come closer."
+        },
+        {
+          "move": "Ke1",
+          "note": ""
+        },
+        {
+          "move": "Qe3+",
+          "note": ""
+        },
+        {
+          "move": "Kd1",
+          "note": "Black's king blocks its own pawn."
+        },
+        {
+          "move": "Kb5",
+          "note": "The free move. White's king comes one step nearer."
+        },
+        {
+          "move": "Kc2",
+          "note": ""
+        },
+        {
+          "move": "Qe2",
+          "note": ""
+        },
+        {
+          "move": "Kc1",
+          "note": ""
+        },
+        {
+          "move": "Qc4+",
+          "note": "Now drive the king in front of the pawn again."
+        },
+        {
+          "move": "Kb2",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "queen-against-rook",
+      "group": "queen",
+      "name": "Queen against rook",
+      "otherNames": [],
+      "idea": "Reach Philidor's position, pass the move, and win the rook with a fork.",
+      "paragraphs": [
+        "The queen beats a lone rook, but the defence is stubborn. Aim for the position analysed by Philidor: the enemy king on the edge, its rook beside it, your king and queen close by.",
+        "If it is the defender's turn, the rook must leave its king, and a few checks win it with a fork. If it is your turn, pass the move: go round with queen checks until the same position is there with the other side to move.",
+        "To get there, drive the king back step by step and use your own king."
+      ],
+      "mistake": "The typical mistakes are to check without a plan and to allow stalemate, which the defender often sets up by offering the rook.",
+      "positions": [
+        {
+          "fen": "1k6/1r6/2K5/Q7/8/8/8/8 w - - 0 1",
+          "goal": "win",
+          "mateIn": 10,
+          "title": "Philidor's position",
+          "hint": "With Black to move you would win the rook. How can you pass?"
+        },
+        {
+          "fen": "1k6/8/2K5/Q7/8/8/8/1r6 w - - 0 1",
+          "goal": "win",
+          "mateIn": 7,
+          "title": "Hunt the rook",
+          "hint": "The rook has left its king. Look for checks that end in a fork."
+        },
+        {
+          "fen": "8/2k5/1r6/3K4/Q7/8/8/8 w - - 0 1",
+          "goal": "win",
+          "mateIn": 17,
+          "title": "Break the barrier",
+          "hint": "The rook keeps your king away. Make it choose another square."
+        },
+        {
+          "fen": "8/8/3k4/3r4/8/4K3/8/Q7 w - - 0 1",
+          "goal": "win",
+          "mateIn": 25,
+          "title": "From the middle",
+          "hint": "Start with your king: it must join the attack."
+        }
+      ],
+      "line": [
+        {
+          "move": "Qe5+",
+          "note": "White goes round to pass the move."
+        },
+        {
+          "move": "Ka8",
+          "note": ""
+        },
+        {
+          "move": "Qa1+",
+          "note": ""
+        },
+        {
+          "move": "Kb8",
+          "note": "After 2...Ra7, 3.Qh8 is mate."
+        },
+        {
+          "move": "Qa5",
+          "note": "The same position, but now Black must move."
+        },
+        {
+          "move": "Rb1",
+          "note": "The rook has to leave its king."
+        },
+        {
+          "move": "Qe5+",
+          "note": ""
+        },
+        {
+          "move": "Ka8",
+          "note": ""
+        },
+        {
+          "move": "Qh8+",
+          "note": ""
+        },
+        {
+          "move": "Ka7",
+          "note": ""
+        },
+        {
+          "move": "Qh7+",
+          "note": "The fork wins the rook."
+        }
+      ]
+    },
+    {
+      "id": "wrong-bishop",
+      "group": "minor",
+      "name": "The wrong bishop",
+      "otherNames": [
+        "Wrong rook's pawn"
+      ],
+      "idea": "A bishop and a rook's pawn only draw if the bishop cannot control the corner.",
+      "paragraphs": [
+        "A bishop and a pawn should win easily, but there is one big exception. If the pawn is a rook's pawn and the bishop does not control the corner where it queens, the defender draws by getting the king to that corner. Nothing can drive it out, and the attacker can only choose between stalemate and giving up the pawn.",
+        "So check the colours: the a8 corner is light and the h8 corner is dark.",
+        "The attacker can still win if the defending king is far away. Then do not rush the pawn. Use king and bishop together to shut the other king out."
+      ],
+      "mistake": "The typical mistake for both sides is to look at the pawn instead of the corner.",
+      "positions": [
+        {
+          "fen": "8/8/3k4/PK6/8/2B5/8/8 b - - 0 1",
+          "goal": "draw",
+          "title": "Reach the corner",
+          "hint": "The bishop is dark-squared and a8 is light. Where is your king safe?"
+        },
+        {
+          "fen": "8/8/8/1B5P/4k3/8/4K3/8 b - - 0 1",
+          "goal": "draw",
+          "title": "The other corner",
+          "hint": "Now the pawn queens on h8. Check the colours, then hurry."
+        },
+        {
+          "fen": "3k4/8/8/P7/1K6/8/3B4/8 w - - 0 1",
+          "goal": "win",
+          "mateIn": 11,
+          "title": "Keep the king out",
+          "hint": "Even the wrong bishop can guard the way to the corner."
+        },
+        {
+          "fen": "8/3k4/8/P3K3/5B2/8/8/8 w - - 0 1",
+          "goal": "win",
+          "mateIn": 9,
+          "title": "King and bishop together",
+          "hint": "Your bishop blocks one road. Your king must block the other."
+        }
+      ],
+      "line": [
+        {
+          "move": "Kc7",
+          "note": "The only move, straight towards a8."
+        },
+        {
+          "move": "Ka6",
+          "note": ""
+        },
+        {
+          "move": "Kb8",
+          "note": ""
+        },
+        {
+          "move": "Kb6",
+          "note": ""
+        },
+        {
+          "move": "Ka8",
+          "note": "The king is home."
+        },
+        {
+          "move": "a6",
+          "note": ""
+        },
+        {
+          "move": "Kb8",
+          "note": ""
+        },
+        {
+          "move": "a7+",
+          "note": ""
+        },
+        {
+          "move": "Ka8",
+          "note": "White must give up the pawn or allow stalemate."
+        }
+      ]
+    },
+    {
+      "id": "knight-against-rook-pawn",
+      "group": "minor",
+      "name": "Knight against a rook's pawn",
+      "otherNames": [],
+      "idea": "Stop the pawn without stopping it: answer each step with a fork.",
+      "paragraphs": [
+        "A knight is clumsy on the edge. Even so, it can hold a rook's pawn alone if the pawn still has two steps to go.",
+        "You do not need to stand in front of it. You only need a square from which you can answer the next push with a fork, or take the pawn at once. Around a pawn on a3 the knight circles between squares such as d3, c1 and b4.",
+        "When the pawn has only one step to go, the knight alone is usually too late, unless the enemy king is stuck in the corner in front of its own pawn."
+      ],
+      "mistake": "The typical mistake is to put the knight in the corner itself, where it gets trapped.",
+      "positions": [
+        {
+          "fen": "6K1/8/8/4N3/8/pk6/8/8 w - - 0 1",
+          "goal": "draw",
+          "title": "The circle",
+          "hint": "If the pawn moves, you want a check that also hits it."
+        },
+        {
+          "fen": "7K/2N5/8/8/8/p7/k7/8 w - - 0 1",
+          "goal": "draw",
+          "title": "A quick rescue",
+          "hint": "Black's king blocks the pawn for a moment. Use that moment."
+        },
+        {
+          "fen": "8/5K2/8/8/4N3/8/p7/k7 w - - 0 1",
+          "goal": "draw",
+          "title": "The king in the corner",
+          "hint": "Black's king is in the way of its own pawn. Keep it uncomfortable."
+        },
+        {
+          "fen": "8/8/4K3/8/8/pk6/8/N7 b - - 0 1",
+          "goal": "win",
+          "mateIn": 13,
+          "title": "Trap the knight",
+          "hint": "Now you have the pawn. The knight in the corner has few squares."
+        }
+      ],
+      "line": [
+        {
+          "move": "Nd3",
+          "note": "The only move. If 1...a2, then 2.Nc1+ wins the pawn."
+        },
+        {
+          "move": "Kc3",
+          "note": ""
+        },
+        {
+          "move": "Nc1",
+          "note": ""
+        },
+        {
+          "move": "Kb2",
+          "note": ""
+        },
+        {
+          "move": "Nd3+",
+          "note": ""
+        },
+        {
+          "move": "Kc2",
+          "note": ""
+        },
+        {
+          "move": "Nb4+",
+          "note": "The circle is complete."
+        },
+        {
+          "move": "Kb3",
+          "note": ""
+        },
+        {
+          "move": "Nd3",
+          "note": "The knight holds alone, far from its king."
+        }
+      ]
+    },
+    {
+      "id": "two-bishops-mate",
+      "group": "minor",
+      "name": "Two bishops mate",
+      "otherNames": [],
+      "idea": "Build a wall with the bishops and drive the king into a corner.",
+      "paragraphs": [
+        "Two bishops side by side control two neighbouring diagonals, and the enemy king cannot cross them. That is your wall.",
+        "The bishops cannot do the job alone, so bring your king up early. Move the wall forward one step at a time, and make a quiet waiting move with a bishop when you need the other side to move.",
+        "First the king is driven to the edge, then along the edge into a corner. Any corner will do. With good play this never takes more than twenty moves."
+      ],
+      "mistake": "The typical mistakes are to give checks that let the king slip back to the middle, and to leave it no move at all near the corner, which is stalemate.",
+      "positions": [
+        {
+          "fen": "1k6/8/2K5/8/2B5/2B5/8/8 w - - 0 1",
+          "goal": "win",
+          "mateIn": 5,
+          "title": "The last net",
+          "hint": "Shut the king into the corner before you give a check."
+        },
+        {
+          "fen": "4k3/8/4K3/8/3BB3/8/8/8 w - - 0 1",
+          "goal": "win",
+          "mateIn": 8,
+          "title": "From the edge",
+          "hint": "Black's king is already on the edge. Drive it into a corner."
+        },
+        {
+          "fen": "8/8/8/3k4/8/8/8/2B1KB2 w - - 0 1",
+          "goal": "win",
+          "mateIn": 17,
+          "title": "From the starting squares",
+          "hint": "Put the bishops side by side, then bring up your king."
+        }
+      ],
+      "line": [
+        {
+          "move": "Bf6",
+          "note": "Takes away d8 and gets ready."
+        },
+        {
+          "move": "Ka7",
+          "note": ""
+        },
+        {
+          "move": "Be5",
+          "note": "Shuts b8. The king is locked in."
+        },
+        {
+          "move": "Ka8",
+          "note": ""
+        },
+        {
+          "move": "Kc7",
+          "note": ""
+        },
+        {
+          "move": "Ka7",
+          "note": ""
+        },
+        {
+          "move": "Bd4+",
+          "note": ""
+        },
+        {
+          "move": "Ka8",
+          "note": ""
+        },
+        {
+          "move": "Bd5#",
+          "note": "Mate in the corner."
+        }
+      ]
+    },
+    {
+      "id": "opposite-bishops-fortress",
+      "group": "minor",
+      "name": "Opposite-coloured bishops",
+      "otherNames": [],
+      "idea": "Two pawns down can be a draw: aim the bishop at the pawns from in front.",
+      "paragraphs": [
+        "With bishops of opposite colours, the attacker cannot fight for the squares your bishop controls. So you can often hold two pawns down.",
+        "Against two connected pawns on the fifth rank, put your bishop in front of them, on the diagonal where it attacks one pawn and also guards the square the other wants to reach. Move the bishop to and fro on that diagonal and keep your king close. If one pawn advances, you take it or block both for good.",
+        "The attacker should push before this set-up stands, or keep the pawns far apart: three or more files between them usually win."
+      ],
+      "mistake": "The typical mistake is to put the bishop behind the pawns, where it stops nothing.",
+      "positions": [
+        {
+          "fen": "8/4k3/8/bB1PP3/4K3/8/8/8 b - - 0 1",
+          "goal": "draw",
+          "title": "Build the fortress",
+          "hint": "Which diagonal hits the e-pawn and guards d6 at the same time?"
+        },
+        {
+          "fen": "8/2b1k3/8/1B1PP3/4K3/8/8/8 b - - 0 1",
+          "goal": "draw",
+          "title": "Wait correctly",
+          "hint": "The fortress stands. Pass the move without leaving the diagonal."
+        },
+        {
+          "fen": "8/4k3/8/bB1PP3/4K3/8/8/8 w - - 0 1",
+          "goal": "win",
+          "mateIn": 17,
+          "title": "Before the fortress stands",
+          "hint": "Black needs one move. Which pawn move spoils everything?"
+        },
+        {
+          "fen": "8/2k5/8/P3KP2/8/3B4/3b4/8 w - - 0 1",
+          "goal": "win",
+          "mateIn": 20,
+          "title": "Pawns far apart",
+          "hint": "One king cannot be in two places. Make Black choose."
+        }
+      ],
+      "line": [
+        {
+          "move": "Bc7",
+          "note": "The only move. The bishop attacks e5 and guards d6."
+        },
+        {
+          "move": "Kd4",
+          "note": ""
+        },
+        {
+          "move": "Bb8",
+          "note": "Waiting on the same diagonal."
+        },
+        {
+          "move": "Be2",
+          "note": ""
+        },
+        {
+          "move": "Bc7",
+          "note": ""
+        },
+        {
+          "move": "e6",
+          "note": "If 4.d6+, Black takes twice on d6."
+        },
+        {
+          "move": "Bd6",
+          "note": "The pawns are blocked for good."
+        }
+      ]
+    },
+    {
+      "id": "centurini",
+      "group": "minor",
+      "name": "Centurini's rule",
+      "otherNames": [
+        "Bishop and pawn against bishop"
+      ],
+      "idea": "Same-coloured bishops: count the diagonals in front of the pawn.",
+      "paragraphs": [
+        "Bishop and pawn meet a bishop of the same colour, and the defending king is not in front of the pawn. Luigi Centurini worked out when this is a draw.",
+        "Two diagonals cross on the square in front of the pawn, and the defending bishop must hold one of them. When it is chased off, it needs room to switch to the other.",
+        "If both have at least four squares and the defending king stands right behind the attacking king, it is a draw. If the shorter one has only two or three squares, the attacker usually wins by blocking it."
+      ],
+      "mistake": "The typical mistake as a defender is to watch only the bishop: your king must take squares away too.",
+      "positions": [
+        {
+          "fen": "2K5/1P6/2k5/8/7B/8/7b/8 w - - 0 1",
+          "goal": "win",
+          "mateIn": 21,
+          "title": "The short diagonal",
+          "hint": "The square is b8. One of its diagonals has only two squares."
+        },
+        {
+          "fen": "8/3K4/4P3/B2k4/8/8/8/b7 b - - 0 1",
+          "goal": "draw",
+          "title": "Hold with the bishop",
+          "hint": "The square is e7. Reach one of its diagonals while there is time."
+        },
+        {
+          "fen": "5b2/3K4/4P3/2k5/7B/8/8/8 b - - 0 1",
+          "goal": "draw",
+          "title": "Hold with the king",
+          "hint": "Your bishop stands well. Now your king has to find its post."
+        },
+        {
+          "fen": "2K5/1P6/k7/8/8/8/5B1b/8 w - - 0 1",
+          "goal": "win",
+          "mateIn": 25,
+          "title": "The full manoeuvre",
+          "hint": "Black guards a7 this time. Lose a move so that the king must go."
+        }
+      ],
+      "line": [
+        {
+          "move": "Bf2",
+          "note": "The bishop heads for a7, on the short diagonal."
+        },
+        {
+          "move": "Bf4",
+          "note": ""
+        },
+        {
+          "move": "Ba7",
+          "note": ""
+        },
+        {
+          "move": "Be5",
+          "note": ""
+        },
+        {
+          "move": "Bb8",
+          "note": "Next it drives Black's bishop off the long diagonal."
+        },
+        {
+          "move": "Bd4",
+          "note": ""
+        },
+        {
+          "move": "Bh2",
+          "note": ""
+        },
+        {
+          "move": "Ba7",
+          "note": "The short diagonal is Black's last hope."
+        },
+        {
+          "move": "Bg1",
+          "note": ""
+        },
+        {
+          "move": "Bxg1",
+          "note": ""
+        },
+        {
+          "move": "b8=Q",
+          "note": "The pawn queens, and White wins."
+        }
+      ]
+    },
+    {
+      "id": "bishop-and-knight-mate",
+      "group": "minor",
+      "name": "Bishop and knight mate",
+      "otherNames": [
+        "The W manoeuvre"
+      ],
+      "idea": "Drive the king along the edge to a corner of the bishop's colour.",
+      "paragraphs": [
+        "You can only force mate in a corner that your bishop controls. A good defender runs to the other corner, so you have to drive the king along the edge to the right one.",
+        "Your king and bishop take squares away, and the knight does the rest. Watch its path in the first position: f7, e5, d7, c5, b7. It draws the letter W.",
+        "At one moment the king seems to escape. Do not panic: a quiet move by the knight or the bishop closes the net again.",
+        "From any normal position the mate takes at most thirty-three moves, so there is time within the fifty-move rule."
+      ],
+      "mistake": "The typical mistake is to give checks instead of taking squares away.",
+      "positions": [
+        {
+          "fen": "5k2/5N2/5K2/8/4B3/8/8/8 w - - 0 1",
+          "goal": "win",
+          "mateIn": 18,
+          "title": "The W manoeuvre",
+          "hint": "The bishop is light-squared. Take away the square next to Black's king."
+        },
+        {
+          "fen": "8/5k2/2K5/3N4/3B4/8/8/8 w - - 0 1",
+          "goal": "win",
+          "mateIn": 15,
+          "title": "The king slips out",
+          "hint": "Now the bishop is dark-squared. Close the net without a check."
+        },
+        {
+          "fen": "8/8/8/4k3/8/8/8/1N2KB2 w - - 0 1",
+          "goal": "win",
+          "mateIn": 30,
+          "title": "From the middle",
+          "hint": "Bring all three pieces together first, then push the king to the edge."
+        }
+      ],
+      "line": [
+        {
+          "move": "Bh7",
+          "note": "Takes g8 away, so Black must leave the wrong corner."
+        },
+        {
+          "move": "Ke8",
+          "note": ""
+        },
+        {
+          "move": "Ne5",
+          "note": "The second point of the W."
+        },
+        {
+          "move": "Kd8",
+          "note": ""
+        },
+        {
+          "move": "Be4",
+          "note": ""
+        },
+        {
+          "move": "Kc7",
+          "note": "Black tries to break out."
+        },
+        {
+          "move": "Nc4",
+          "note": "The quiet move that closes the net."
+        },
+        {
+          "move": "Kd7",
+          "note": ""
+        },
+        {
+          "move": "Kf7",
+          "note": "Black's king is held on the edge and driven to a8."
+        }
+      ]
+    }
+  ]
+}
