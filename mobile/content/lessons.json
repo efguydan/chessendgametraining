@@ -72,7 +72,7 @@
         },
         {
           "move": "Kd4",
-          "note": "Down the diagonal, always inside the square."
+          "note": "Down the diagonal, back inside the square."
         },
         {
           "move": "a3",
@@ -90,6 +90,16 @@
           "move": "Kb2",
           "note": "Just in time. The pawn falls."
         }
+      ],
+      "marks": [
+        {"from": 0, "to": 0, "area": "a5 e1", "arrows": ["f6 e5"], "spoken": "The square of the pawn: a5 to e1. The king can step in, from f6 to e5."},
+        {"from": 1, "to": 1, "area": "a5 e1", "spoken": "The square of the pawn: a5 to e1."},
+        {"from": 2, "to": 2, "area": "a4 d1", "arrows": ["e5 d4"], "spoken": "The square of the pawn: a4 to d1. The king can step in, from e5 to d4."},
+        {"from": 3, "to": 3, "area": "a4 d1", "spoken": "The square of the pawn: a4 to d1."},
+        {"from": 4, "to": 4, "area": "a3 c1", "arrows": ["d4 c3"], "spoken": "The square of the pawn: a3 to c1. The king can step in, from d4 to c3."},
+        {"from": 5, "to": 5, "area": "a3 c1", "spoken": "The square of the pawn: a3 to c1."},
+        {"from": 6, "to": 6, "area": "a2 b1", "arrows": ["c3 b2"], "spoken": "The square of the pawn: a2 to b1. The king can step in, from c3 to b2."},
+        {"from": 7, "to": 7, "area": "a2 b1", "spoken": "The square of the pawn: a2 to b1."}
       ]
     },
     {
@@ -169,6 +179,10 @@
           "move": "Ke6",
           "note": "The king is far enough ahead. The pawn can walk in."
         }
+      ],
+      "marks": [
+        {"from": 1, "to": 1, "squares": "e5", "spoken": "The square between the kings: e5."},
+        {"from": 5, "to": 5, "squares": "e6", "spoken": "The square between the kings: e6."}
       ]
     },
     {
@@ -243,6 +257,9 @@
           "move": "Kd5",
           "note": "A key square. The pawn will queen."
         }
+      ],
+      "marks": [
+        {"from": 0, "to": 7, "squares": "b5 c5 d5", "spoken": "The key squares of the pawn: b5, c5, d5."}
       ]
     },
     {
@@ -309,6 +326,9 @@
           "move": "Ka6",
           "note": "Stalemate. Every other move gives up the pawn."
         }
+      ],
+      "marks": [
+        {"from": 0, "to": 6, "squares": "a8", "spoken": "The corner: a8."}
       ]
     },
     {
@@ -390,6 +410,12 @@
           "move": "Kd5",
           "note": "Black had to give way, and White gets through."
         }
+      ],
+      "marks": [
+        {"from": 1, "to": 1, "squares": "e4 e5 e6", "spoken": "The squares between the kings: e4, e5, e6."},
+        {"from": 3, "to": 3, "squares": "e5", "spoken": "The square between the kings: e5."},
+        {"from": 5, "to": 5, "squares": "d5", "spoken": "The square between the kings: d5."},
+        {"from": 7, "to": 7, "squares": "c5", "spoken": "The square between the kings: c5."}
       ]
     },
     {
@@ -477,6 +503,9 @@
           "move": "Kd6",
           "note": "The c6 pawn is lost."
         }
+      ],
+      "marks": [
+        {"from": 3, "to": 3, "squares": "e6", "spoken": "The square between the kings: e6."}
       ]
     },
     {
@@ -558,7 +587,8 @@
           "move": "a8=Q",
           "note": ""
         }
-      ]
+      ],
+      "marks": []
     },
     {
       "id": "shouldering",
@@ -626,6 +656,11 @@
           "move": "a4",
           "note": "Black can no longer stop the pawn."
         }
+      ],
+      "marks": [
+        {"from": 1, "to": 2, "area": "e4 e6", "spoken": "Black's king cannot step on e4, e5 or e6."},
+        {"from": 3, "to": 4, "area": "d5 d7", "spoken": "Black's king cannot step on d5, d6 or d7."},
+        {"from": 5, "to": 6, "area": "c6 c8", "spoken": "Black's king cannot step on c6, c7 or c8."}
       ]
     },
     {
@@ -703,6 +738,11 @@
           "move": "Kb7",
           "note": "After 6.Kd7 both sides queen, with a draw."
         }
+      ],
+      "marks": [
+        {"from": 0, "to": 1, "squares": "c6 h5", "arrows": ["h8 g7 f6 e5"], "spoken": "The two goals: the pawns on c6 and h5. The king's way: h8, g7, f6, e5."},
+        {"from": 2, "to": 4, "squares": "c6 h4", "arrows": ["h8 g7 f6 e5"], "spoken": "The two goals: the pawns on c6 and h4. The king's way: h8, g7, f6, e5."},
+        {"from": 5, "to": 5, "squares": "c6 h4", "spoken": "The two goals: the pawns on c6 and h4."}
       ]
     },
     {
@@ -768,6 +808,9 @@
           "move": "Kxe5",
           "note": ""
         }
+      ],
+      "marks": [
+        {"from": 0, "to": 3, "squares": "d4 f5", "spoken": "The squares beside both pawns: d4 for Black's king, f5 for White's."}
       ]
     },
     {
@@ -844,6 +887,9 @@
           "move": "Kb6",
           "note": "White gets in, and the a-pawn falls."
         }
+      ],
+      "marks": [
+        {"from": 0, "to": 4, "arrows": ["d5 c4 d4 d5"], "spoken": "The triangle: d5, c4, d4 and back to d5."}
       ]
     },
     {
@@ -941,6 +987,12 @@
           "move": "Rb4",
           "note": "The rook blocks the check, and the pawn queens."
         }
+      ],
+      "marks": [
+        {"from": 1, "to": 1, "area": "a4 h4"},
+        {"from": 2, "to": 2, "area": "a4 h4", "spoken": "The white rook holds the fourth rank."},
+        {"from": 3, "to": 8, "area": "a4 h4", "arrows": ["c7 b6 c6 b5"], "spoken": "The white rook holds the fourth rank. The king's way: c7, b6, c6, b5."},
+        {"from": 9, "to": 11, "area": "a4 h4", "spoken": "The white rook holds the fourth rank."}
       ]
     },
     {
@@ -1022,6 +1074,9 @@
           "move": "Rg1+",
           "note": "White cannot escape the checks without giving up the pawn."
         }
+      ],
+      "marks": [
+        {"from": 1, "to": 1, "area": "a6 h6"}
       ]
     },
     {
@@ -1103,7 +1158,8 @@
           "move": "Kh8",
           "note": "White has run out of ideas."
         }
-      ]
+      ],
+      "marks": []
     },
     {
       "id": "rook-against-pawn",
@@ -1190,6 +1246,10 @@
           "move": "Rd3",
           "note": "The pawn is lost."
         }
+      ],
+      "marks": [
+        {"from": 1, "to": 3, "area": "d5 h5", "spoken": "The white rook holds the fifth rank from d5 to h5."},
+        {"from": 4, "to": 6, "area": "a5 h5", "spoken": "The white rook holds the whole fifth rank."}
       ]
     },
     {
@@ -1260,6 +1320,9 @@
           "move": "Rf1",
           "note": "Back behind the pawn, and White makes no progress."
         }
+      ],
+      "marks": [
+        {"from": 0, "to": 3, "area": "g1 h8", "spoken": "The short side: the g-file and the h-file."}
       ]
     },
     {
@@ -1341,6 +1404,10 @@
           "move": "Kb7",
           "note": "The checks are over, and the pawn is ready to go."
         }
+      ],
+      "marks": [
+        {"from": 1, "to": 1, "area": "c1 c8"},
+        {"from": 2, "to": 9, "area": "c1 c8", "spoken": "The white rook holds the c-file."}
       ]
     },
     {
@@ -1424,6 +1491,11 @@
           "move": "Rf7+",
           "note": "The checks go on, and the white rook never gets free."
         }
+      ],
+      "marks": [
+        {"from": 0, "to": 0, "arrows": ["f6 a6"], "spoken": "The black rook attacks the pawn on a6."},
+        {"from": 3, "to": 3, "arrows": ["f6 a6"]},
+        {"from": 4, "to": 4, "arrows": ["f6 a6"], "spoken": "The black rook attacks the pawn on a6."}
       ]
     },
     {
@@ -1513,7 +1585,8 @@
           "move": "Kb2",
           "note": ""
         }
-      ]
+      ],
+      "marks": []
     },
     {
       "id": "queen-against-rook",
@@ -1602,6 +1675,10 @@
           "move": "Qh7+",
           "note": "The fork wins the rook."
         }
+      ],
+      "marks": [
+        {"from": 0, "to": 4, "arrows": ["a5 e5 a1 a5"], "spoken": "The queen's way round: a5, e5, a1 and back to a5."},
+        {"from": 11, "to": 11, "arrows": ["h7 a7", "h7 b1"], "spoken": "The queen attacks the king on a7 and the rook on b1."}
       ]
     },
     {
@@ -1683,6 +1760,9 @@
           "move": "Ka8",
           "note": "White must give up the pawn or allow stalemate."
         }
+      ],
+      "marks": [
+        {"from": 0, "to": 9, "squares": "a8", "spoken": "The corner: a8."}
       ]
     },
     {
@@ -1761,6 +1841,9 @@
           "move": "Nd3",
           "note": "The knight holds alone, far from its king."
         }
+      ],
+      "marks": [
+        {"from": 1, "to": 9, "squares": "b4 c1 d3", "spoken": "The knight's squares: b4, c1, d3."}
       ]
     },
     {
@@ -1835,6 +1918,11 @@
           "move": "Bd5#",
           "note": "Mate in the corner."
         }
+      ],
+      "marks": [
+        {"from": 1, "to": 1, "arrows": ["f6 d8"]},
+        {"from": 3, "to": 3, "area": "a7 a8", "arrows": ["e5 b8"], "spoken": "Black's king has only a7 and a8."},
+        {"from": 4, "to": 6, "area": "a7 a8", "spoken": "Black's king has only a7 and a8."}
       ]
     },
     {
@@ -1906,6 +1994,13 @@
           "move": "Bd6",
           "note": "The pawns are blocked for good."
         }
+      ],
+      "marks": [
+        {"from": 1, "to": 1, "squares": "d6", "arrows": ["c7 e5"]},
+        {"from": 2, "to": 2, "squares": "d6", "arrows": ["c7 e5"], "spoken": "The black bishop attacks e5 and guards d6."},
+        {"from": 3, "to": 4, "squares": "d6", "arrows": ["b8 e5"], "spoken": "The black bishop attacks e5 and guards d6."},
+        {"from": 5, "to": 5, "squares": "d6", "arrows": ["c7 e5"], "spoken": "The black bishop attacks e5 and guards d6."},
+        {"from": 6, "to": 6, "squares": "d6"}
       ]
     },
     {
@@ -1995,6 +2090,13 @@
           "move": "b8=Q",
           "note": "The pawn queens, and White wins."
         }
+      ],
+      "marks": [
+        {"from": 0, "to": 0, "arrows": ["h2 b8"], "spoken": "The black bishop guards b8 from h2."},
+        {"from": 1, "to": 1, "arrows": ["f2 a7"]},
+        {"from": 2, "to": 2, "arrows": ["f2 a7"], "spoken": "The white bishop heads for a7."},
+        {"from": 5, "to": 5, "arrows": ["b8 e5"], "spoken": "The white bishop attacks the bishop on e5."},
+        {"from": 8, "to": 8, "arrows": ["a7 b8"], "spoken": "The black bishop guards b8 from a7."}
       ]
     },
     {
@@ -2072,6 +2174,14 @@
           "move": "Kf7",
           "note": "Black's king is held near the edge and driven to a8."
         }
+      ],
+      "marks": [
+        {"from": 0, "to": 0, "squares": "a8", "spoken": "The corner to drive to: a8."},
+        {"from": 1, "to": 1, "squares": "a8", "arrows": ["h7 g8"], "spoken": "The corner to drive to: a8."},
+        {"from": 2, "to": 2, "squares": "a8", "spoken": "The corner to drive to: a8."},
+        {"from": 3, "to": 5, "squares": "a8", "arrows": ["f7 e5 d7 c5 b7"], "spoken": "The corner to drive to: a8. The letter W: f7, e5, d7, c5, b7."},
+        {"from": 6, "to": 8, "squares": "a8", "spoken": "The corner to drive to: a8."},
+        {"from": 9, "to": 9, "squares": "a8"}
       ]
     }
   ]
