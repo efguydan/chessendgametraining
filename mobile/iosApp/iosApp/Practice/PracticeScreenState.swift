@@ -6,8 +6,7 @@ struct PracticeScreenState: Equatable {
     var title: String
     var subtitle: String
     var goal: String
-    /// What a lesson calls the position, the moves to mate if the player wants to see them, and their result so far.
-    var progress: String
+    var progress: PracticeProgress
     var player: Side
 
     var board: BoardContent
@@ -76,6 +75,21 @@ struct PremoveItem: Identifiable, Equatable {
     let id: ID
     let san: String
     let spoken: String
+}
+
+/// The line under the goal.
+struct PracticeProgress: Equatable {
+    /// Who composed the position: the names with the year, and then shorter forms for where there is less room. Empty
+    /// when it does not say.
+    var composer: [String] = []
+    /// What a lesson calls the position, the moves to mate if the player wants to see them, and their result so far.
+    var result: String
+    /// What VoiceOver says, where it is not `text`.
+    var spoken: String?
+
+    var text: String { lines.first ?? result }
+    /// The whole line, and then shorter ones.
+    var lines: [String] { composer.isEmpty ? [result] : composer.map { "\($0). \(result)" } }
 }
 
 struct PracticeStatus: Equatable {

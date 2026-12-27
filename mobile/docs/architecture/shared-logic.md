@@ -6,7 +6,7 @@
 domain/model/         Board, Game, MoveTree, Premove, PositionCatalog, LessonCatalog, PlayerProgress, Challenge, settings
 domain/usecase/       MoveAdvisor, and the ChessEngine it asks
 data/repository/      progress, settings and tablebase
-data/local/           PlatformEngine, position and lesson file parsers, storage and cloud interfaces
+data/local/           PlatformEngine, parsers for the bundled files, storage and cloud interfaces
 persistence/          DataStore files; iCloud in iosMain
 presentation/state/   PracticeUiState, PracticeUiAction, PracticeUiEvent
 presentation/store/   PracticeStore and its factory
@@ -16,6 +16,10 @@ di/                   AppGraph, bindings, dispatchers; createIosAppGraph in iosM
 ## Rules
 
 `Board` is one position. It is immutable, checks every move for legality, and reads and writes FEN. `Game` adds the history, which repetition and PGN need. `MoveTree` holds every line the player has tried, with a cursor on the shown move. The move generator is checked against published move counts, and a test loads every bundled position.
+
+## The catalogue
+
+`PositionCatalog` holds upstream's categories with their positions, and the mate puzzles. `parsePositionCatalog` reads them from upstream's two files, and the composers from our own `composers.json`. An `EndgamePosition` has a `composer` where that file names one. Fields that upstream adds are ignored, but our file is refused when it has anything unexpected, or names the composer of a position that is not in the catalogue. The positions of lessons and the mate puzzles never have a composer.
 
 ## Choosing a move
 
@@ -89,6 +93,6 @@ Outside an attempt, `positionAfter` and `positionBefore` give the neighbours of 
 
 ## Tests
 
-Tests live in `commonTest` and run on the JVM and the iOS simulator. `iosTest` covers the graph and iCloud notifications. The build script tells the tests where upstream's position files and our lessons are. Time, pace, dispatchers and storage are injected, so no common test waits for a clock or uses the network.
+Tests live in `commonTest` and run on the JVM and the iOS simulator. `iosTest` covers the graph and iCloud notifications. The build script tells the tests where upstream's position files and our own content are. Time, pace, dispatchers and storage are injected, so no common test waits for a clock or uses the network.
 
 For Swift tests, `createIosAppGraph` has a version that takes a `storageDirectory`. It keeps everything in that folder and stays off iCloud. It still uses the real tablebase unless the settings turn that off.
