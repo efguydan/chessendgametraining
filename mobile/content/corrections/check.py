@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Checks ../corrections.json against the Lichess tablebase. The README in the folder above says how to run it."""
+"""Checks ../corrections.json: up to seven pieces against the Lichess tablebase, and larger positions against what
+Stockfish found. The README in the folder above says how to run it, and what that proves."""
+import collections
 import json
 import os
 import sys
@@ -8,12 +10,18 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+try:
+    import chess
+except ImportError:
+    chess = None
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 CATALOGUE = os.path.join(HERE, "..", "..", "..", "code", "src", "static", "endgamedatabase.json")
 CORRECTIONS = os.path.join(HERE, "..", "corrections.json")
-ANSWERS = os.path.join(HERE, "tablebase-answers.jsonl")
+TABLEBASE = os.path.join(HERE, "tablebase-answers.jsonl")
+ENGINE = os.path.join(HERE, "engine-answers.jsonl")
 
-# Why a goal is wrong, by the goal and the tablebase's result for the side to move, which is the player.
+# Why a goal is wrong, by the goal and the result for the side to move, which is the player.
 # A cursed win takes more than fifty moves without a capture or a pawn move, so it ends in a draw.
 WRONG = {
     ("win", "draw"): "The goal is a win, but best play is a draw.",
@@ -25,7 +33,19 @@ WRONG = {
 }
 RIGHT = {("win", "win"), ("draw", "draw"), ("draw", "cursed-win"), ("draw", "blessed-loss")}
 
+# The same result for the other side.
+FOR_THE_OTHER = {
+    "win": "loss", "loss": "win", "draw": "draw", "cursed-win": "blessed-loss", "blessed-loss": "cursed-win",
+}
+
+# How a result is known. Only the first is a proof.
+PROVEN, CERTAIN, LIKELY = "proven by the tablebase", "certain", "very likely"
+
 last_request = 0.0
+
+
+class Mistake(Exception):
+    """Something in one of the files that does not fit."""
 
 
 def ask(fen):
@@ -56,32 +76,90 @@ def upstream_goals():
     return {game["fen"]: {"checkmate": "win", "draw": "draw"}[game["target"]] for game in games}
 
 
-def problem(fen, goal, correction, answer):
-    """What is wrong with a correction, or None. `answer` gives what the tablebase says about a FEN."""
-    if set(correction) not in ({"hide", "reason"}, {"goal", "reason"}, {"goal", "mateIn", "reason"}):
-        return f"it has the fields {', '.join(correction)}"
-    found = answer(fen)
-    result = found["category"]
-    if (goal, result) not in WRONG:
-        return f"the goal is a {goal}, and the tablebase says {result}"
-    if correction["reason"] != WRONG[goal, result]:
-        return f"the reason should be: {WRONG[goal, result]}"
-    if "hide" in correction:
-        return None if correction["hide"] is True else "hide can only be true"
+def lines(path):
+    with open(path, encoding="utf-8") as file:
+        return {line["fen"]: line for line in map(json.loads, file)}
 
-    goal = correction["goal"]
-    if (goal, result) not in RIGHT:
-        return f"the corrected goal is a {goal}, and the tablebase says {result}"
-    # The tablebase counts half-moves, and only where it knows the distance.
-    mate_in = (found["dtm"] + 1) // 2 if goal == "win" and found["dtm"] else None
-    if correction.get("mateIn") != mate_in:
-        return f"mateIn should be {mate_in}"
-    return None
+
+def is_small(fen):
+    return sum(map(str.isalpha, fen.split()[0])) <= 7
+
+
+def expected(found, tablebase):
+    """What Stockfish expects, and how sure that is. Where its line ends with seven pieces or fewer, the tablebase has to
+    agree, and tells a win from one that takes too long."""
+    fen, mate, score = found["fen"], found.get("mate"), found.get("cp")
+    if (mate is None) == (score is None):
+        raise Mistake("the engine's answer needs either mate or cp")
+    if mate is not None:
+        result = "win" if mate > 0 else "loss"
+    elif abs(score) >= 500:
+        result = "win" if score > 0 else "loss"
+    elif abs(score) <= 100:
+        result = "draw"
+    else:
+        raise Mistake(f"the engine's score of {score} is not clear")
+    # From about 200 pawns on, the score stands for a position in the engine's own endgame tables.
+    sure = CERTAIN if mate is not None or abs(score) >= 19000 else LIKELY
+    if found["sure"] != sure:
+        raise Mistake(f"the engine's answer is {sure}")
+
+    if chess:
+        board = chess.Board(fen)
+        for move in found["line"].split():
+            board.push_san(move)
+        end = " ".join(board.fen().split()[:4]) + " 0 1"
+        if found.get("end", end) != end or "end" not in found and not board.is_checkmate():
+            raise Mistake(f"the engine's line ends in {end}")
+    if "end" not in found:
+        if mate is None:
+            raise Mistake("the engine's line does not come down to seven pieces")
+        return result, sure
+    category = tablebase(found["end"])["category"]
+    if found["end"].split()[1] != fen.split()[1]:
+        category = FOR_THE_OTHER.get(category, category)
+    if {"cursed-win": "draw", "blessed-loss": "draw"}.get(category, category) != result:
+        raise Mistake(f"the engine expects a {result}, and at the end of its line the tablebase says {category}")
+    return category, sure
+
+
+def check(fen, goal, correction, result):
+    """How the correction is known. `result` gives the result of a FEN, how that is known, and the moves to mate."""
+    if set(correction) - {"mateIn"} not in ({"hide", "reason"}, {"goal", "reason"}, {"fen", "reason"}) or (
+        "hide" in correction and "mateIn" in correction
+    ):
+        raise Mistake(f"it has the fields {', '.join(correction)}")
+    found, known, mate_in = result(fen)
+    if (goal, found) not in WRONG:
+        raise Mistake(f"the goal is a {goal}, and the result is {found}")
+    reason = WRONG[goal, found]
+    if "hide" in correction:
+        if correction["hide"] is not True:
+            raise Mistake("hide can only be true")
+    else:
+        if "fen" in correction:
+            # The app checks that only the square is new, and that a pawn can have come past it.
+            square, side = correction["fen"].split()[3], fen.split()[1]
+            player, step = ("White", "75") if side == "w" else ("Black", "24")
+            reason = (
+                f"{player} {goal}s only by taking en passant, right after "
+                f"{square[0]}{step[0]}-{square[0]}{step[1]}."
+            )
+            found, known_now, mate_in = result(correction["fen"])
+            known = max(known, known_now, key=[PROVEN, CERTAIN, LIKELY].index)
+        goal = correction.get("goal", goal)
+        if (goal, found) not in RIGHT:
+            raise Mistake(f"the corrected goal is a {goal}, and the result is {found}")
+        if correction.get("mateIn") != (mate_in if goal == "win" else None):
+            raise Mistake(f"mateIn should be {mate_in if goal == 'win' else None}")
+    if correction["reason"] != reason:
+        raise Mistake(f"the reason should be: {reason}")
+    return known
 
 
 def search(goals, corrections):
     """Asks about every other position that the tablebase covers."""
-    fens = [fen for fen in goals if fen not in corrections and sum(map(str.isalpha, fen.split()[0])) <= 7]
+    fens = [fen for fen in goals if fen not in corrections and is_small(fen)]
     print(f"Asking about {len(fens)} more positions, about one a second")
     missing = []
     for number, fen in enumerate(fens, 1):
@@ -96,34 +174,50 @@ def search(goals, corrections):
 
 def main():
     offline, everything = "--offline" in sys.argv, "--all" in sys.argv
-    goals = upstream_goals()
+    goals, engine, used = upstream_goals(), lines(ENGINE), {}
+    stored = lines(TABLEBASE) if offline else {}
     with open(CORRECTIONS, encoding="utf-8") as file:
         corrections = json.load(file)["corrections"]
-    stored, used = {}, {}
-    if offline:
-        with open(ANSWERS, encoding="utf-8") as file:
-            stored = {line["fen"]: line for line in map(json.loads, file)}
 
-    def answer(fen):
+    def tablebase(fen):
         if fen not in used:
             if offline and fen not in stored:
                 raise SystemExit(f"No stored answer for {fen}. Run it without --offline.")
             used[fen] = stored[fen] if offline else ask(fen)
         return used[fen]
 
-    problems = []
+    def result(fen):
+        if is_small(fen):
+            answer = tablebase(fen)
+            # The tablebase counts half-moves, and only where it knows the distance.
+            return answer["category"], PROVEN, (answer["dtm"] + 1) // 2 if answer["dtm"] else None
+        if fen not in engine:
+            raise Mistake("more than seven pieces, and no answer of the engine")
+        return *expected(engine[fen], tablebase), None
+
+    problems, known = [], collections.Counter()
     for fen, correction in corrections.items():
-        found = problem(fen, goals[fen], correction, answer) if fen in goals else "not in the catalogue"
-        if found:
-            problems.append(f"{fen}: {found}")
+        try:
+            if fen not in goals:
+                raise Mistake("not in the catalogue")
+            known[check(fen, goals[fen], correction, result)] += 1
+        except Mistake as mistake:
+            problems.append(f"{fen}: {mistake}")
+    needed = {fen for entry in corrections.items() for fen in (entry[0], entry[1].get("fen")) if fen}
+    problems += [f"{fen}: an answer of the engine that no correction needs" for fen in engine.keys() - needed]
     if problems:
         raise SystemExit("\n".join(problems))
     if not offline:
-        with open(ANSWERS, "w", encoding="utf-8") as file:
+        with open(TABLEBASE, "w", encoding="utf-8") as file:
             file.writelines(json.dumps(line) + "\n" for line in used.values())
 
-    hidden = sum("hide" in correction for correction in corrections.values())
-    print(f"All {len(corrections)} corrections are right: {hidden} hidden, {len(corrections) - hidden} changed")
+    kinds = collections.Counter(next(kind for kind in ("hide", "goal", "fen") if kind in c) for c in corrections.values())
+    print(f"{len(corrections)} corrections: {kinds['hide']} hidden, {kinds['goal']} with another goal, "
+          f"{kinds['fen']} with an en passant square")
+    print(f"{known[PROVEN]} are proven by the tablebase")
+    print(f"{known[CERTAIN] + known[LIKELY]} are Stockfish's judgement: {known[CERTAIN]} certain, {known[LIKELY]} very likely")
+    if not chess:
+        print("Stockfish's lines were not played through, because python-chess is missing")
     if everything and search(goals, corrections):
         sys.exit(1)
 
