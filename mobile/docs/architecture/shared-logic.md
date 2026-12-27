@@ -61,11 +61,20 @@ While the opponent is replying, `Premove` queues a move for the player. `premove
 - **Clearing.** Interrupting the opponent, restarting, moving both sides, a failed search, the end of the game and turning the setting off clear the queue.
 - **Easy wins.** The question comes at the same moment as without premoves, and they wait behind it. Playing on continues with them, and finishing the win clears them.
 
+### Draw offers
+
+Against the best play a draw can take 50 to 85 moves, long after the player has understood it. In lessons the opponent therefore offers a draw. `Challenge.offersDraw` says so, and only a `Challenge` made from a `LessonPosition` with a draw as its goal sets it.
+
+- **When.** Right after a reply, once the player has made 15 moves in the current line and the tablebase says that the position after the reply is a draw. The engine's opinion is not enough, so there is no offer offline or with the tablebase switched off. The game then goes on to its real end.
+- **The question.** `drawOffer` is set until the player answers. Until then nothing else can be done, and premoves wait, as with the question about an easy win. That question goes first if both are due. Moving both sides withdraws the offer.
+- **Accepting** ends the game with `GameEnd.AGREEMENT`, which is recorded like any other draw. The end belongs to that place in the move tree, so it is still there after stepping back and forward again, and the PGN ends with `1/2-1/2`. Coming to that place again by playing, and not by stepping, takes the end back, and the offer comes again.
+- **Declining.** The next offer comes after 15 more moves by the player, whatever line they are in. Moves by the solver do not count.
+
 ## Lessons
 
 `LessonCatalog` holds the groups, their lessons and the positions of each. Its parser refuses a file with anything unexpected, such as an unknown group, a repeated id, a FEN that cannot be played, or a move that is not legal or not written exactly as `Board.san` writes it. A lesson's main line is already played out: each step has the `PlayedMove`, with the board after it, and a note.
 
-A lesson's position is an `EndgamePosition` with a title and a hint. It is played like one from the catalogue, with the same `Challenge` and `PracticeStore`. The hint is only text for the app to show.
+A lesson's position is an `EndgamePosition` with a title and a hint. It is played like one from the catalogue, with the same `PracticeStore`, except that [a draw can be agreed](#draw-offers). The hint is only text for the app to show.
 
 `PlayerProgress` counts solved positions and finished lessons, and knows where to carry on. `LessonCatalog.next` decides what to offer after the player has reached the goal:
 
