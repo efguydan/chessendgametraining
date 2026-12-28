@@ -86,6 +86,7 @@
     "1K6/4p3/4P3/2B5/8/1k1B4/8/4r3 w - - 0 1": {"hide": true, "reason": "The goal is a win, but best play is a draw."},
     "K2B4/8/4rpP1/8/8/8/3k2B1/8 w - - 0 1": {"hide": true, "reason": "The goal is a win, but best play is a draw."},
     "k7/8/5PbP/3pRp2/7b/8/8/2K5 w - - 0 1": {"hide": true, "reason": "The goal is a win, but best play is a draw."},
+    "8/6K1/8/4B2B/8/p4P2/rp6/k7 w - - 0 1": {"firstMove": "Bf7", "reason": "The app's engine does not find the first move."},
     "8/4k2K/8/6P1/4p2P/8/5bR1/1b6 w - - 0 1": {"hide": true, "reason": "The goal is a draw, but the opponent wins."},
     "K7/8/1k2P3/3p1r1N/5N2/8/8/8 w - - 0 1": {"hide": true, "reason": "The goal is a win, but best play is a draw."},
     "8/2K5/3P1rN1/8/7p/8/7N/1k6 w - - 0 1": {"hide": true, "reason": "The goal is a win, but best play is a draw."},

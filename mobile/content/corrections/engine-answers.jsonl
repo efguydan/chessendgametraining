@@ -63,6 +63,7 @@
 {"fen": "8/3K4/p7/7b/2Pkp3/8/1nP1R3/8 w - - 0 1", "cp": -837, "depth": 51, "sure": "very likely", "line": "c3+ Kxc3 Rxe4", "end": "8/3K4/p7/7b/2P1R3/2k5/1n6/8 b - - 0 1"}
 {"fen": "8/3P4/7b/1R2n1P1/2k5/4K3/2p5/8 w - - 0 1", "cp": -19964, "depth": 32, "sure": "certain", "line": "Rc5+ Kxc5", "end": "8/3P4/7b/2k1n1P1/8/4K3/2p5/8 w - - 0 1"}
 {"fen": "k7/8/5PbP/3pRp2/7b/8/8/2K5 w - - 0 1", "cp": 0, "depth": 105, "sure": "very likely", "line": "Kc2 Bg5 Rxd5 Bxh6", "end": "k7/8/5Pbb/3R1p2/8/8/2K5/8 w - - 0 1"}
+{"fen": "8/6K1/8/4B2B/8/p4P2/rp6/k7 w - - 0 1", "mate": 22, "depth": 69, "sure": "certain", "line": "Bf7 Kb1 Bb3 Ra1 Kg6 Kc1 Bf4+ Kb1 Bh6 Ra2 Kf5 Ka1 Bg7 Kb1 Bf6 Kc1 Bg5+ Kb1 Ke4 Ka1 Bf6 Kb1 Kd3 Kc1 Bg5+ Kb1 Kd2 Ka1 Bf6 Kb1 f4 Ra1 Bd4 Ra2 f5 Ra1 f6 Ra2 f7 Ra1 f8=Q a2 Qf1#"}
 {"fen": "8/4k2K/8/6P1/4p2P/8/5bR1/1b6 w - - 0 1", "cp": -19964, "depth": 37, "sure": "certain", "line": "g6 e3 Rg5 Kf6 Rg2 Be4 Rg4 Bd3 Rf4+ Ke5 Rf3 e2 Rxd3", "end": "8/7K/6P1/4k3/7P/3R4/4pb2/8 b - - 0 1"}
 {"fen": "8/3K4/2p2p2/2kP4/7r/5P2/1N6/6N1 w - - 0 1", "cp": 0, "depth": 102, "sure": "very likely", "line": "d6 Kd5 Kc7 Rh7+ d7 Ke6 Kxc6 Rxd7", "end": "8/3r4/2K1kp2/8/8/5P2/1N6/6N1 w - - 0 1"}
 {"fen": "1r6/5N2/1p5p/8/PPk5/5N2/1K6/8 w - - 0 1", "cp": 1, "depth": 99, "sure": "very likely", "line": "N3e5+ Kd5 Nd7 Rb7 Nf6+ Kc4 Nd6+ Kxb4 Nxb7", "end": "8/1N6/1p3N1p/8/Pk6/8/1K6/8 b - - 0 1"}
