@@ -19,7 +19,7 @@ di/                   AppGraph, bindings, dispatchers; createIosAppGraph in iosM
 
 ## The catalogue
 
-`PositionCatalog` holds upstream's categories with their positions, and the mate puzzles. `parsePositionCatalog` reads them from upstream's two files, and adds what our own files say about them. An `EndgamePosition` has a `composer` where `composers.json` names one. `corrections.json` hides positions, changes the goal of some, and adds an en passant square to two. The square is refused when no pawn can have come past it. That happens before the catalogue exists, so nothing else in the app knows the wrong positions, and a subcategory with none left is not there. Both files name a position by the FEN it has upstream, so one with a new FEN keeps its composer. Fields that upstream adds are ignored, but our files are refused when they have anything unexpected, name a position that upstream does not have, or correct nothing. The positions of lessons and the mate puzzles never have a composer.
+`PositionCatalog` holds upstream's categories with their positions, and the mate puzzles. `parsePositionCatalog` reads them from upstream's two files, and adds what our own files say about them. An `EndgamePosition` has a `composer` where `composers.json` names one. `corrections.json` hides positions, changes the goal of some, and adds an en passant square to two. The square is refused when no pawn can have come past it. That happens before the catalogue exists, so nothing else in the app knows the wrong positions, and a subcategory with none left is not there. The file also has a `firstMove` for a few positions where the engine would not find it, and the move has to be legal. Both files name a position by the FEN it has upstream, so one with a new FEN keeps its composer. Fields that upstream adds are ignored, but our files are refused when they have anything unexpected, name a position that upstream does not have, or correct nothing. The positions of lessons and the mate puzzles never have a composer.
 
 ## Choosing a move
 
@@ -29,7 +29,27 @@ di/                   AppGraph, bindings, dispatchers; createIosAppGraph in iosM
 - If one move keeps the result, that is the move.
 - If several do, the engine picks among them. Should it pick a move that spoils the result, the shortest known win is played instead, or the tablebase's first draw.
 - A win that the fifty-move rule prevents counts as a draw, for the position and for every move.
+- If the tablebase does not know the result, the engine answers as if it had not been asked.
 - If the tablebase cannot be reached, the engine answers and the advice says so.
+
+### How long the engine searches
+
+`SearchLimit` says when a search ends. There are two kinds, besides a short one for easy wins that the app finishes by itself:
+
+- **The opponent's reply** ends at the depth or the time of the strength in Settings, whichever comes first.
+- **Help for the player**, which is a hint or the player's moves when solving, does not depend on that strength. It ends at a depth of 20, but only once the score is `enough` for the goal: 2 pawns ahead for a win, and no more than 1 behind for a draw. Until then it goes on, for at most 8 seconds. A win with a level score is the usual sign that the engine has missed something, and a little more time mostly finds it. A mate puzzle asks for a mate within the moves that are left.
+
+If the time is up before the score fits, `Advice` is `isDoubtful`, and the goal is probably out of reach. `PracticeStore` then allows only 2 seconds for each further search, until a score fits again, or the player goes somewhere else in the line or restarts. Otherwise solving a lost position would keep the phone busy for minutes.
+
+When the tablebase knows the result, the engine only chooses among moves that keep it, so the search ends at the depth whatever the score. A mate puzzle is the exception. With six or seven pieces the tablebase often does not say how far the mate is, so the engine still goes on until it sees one in time.
+
+At the start of a position with a `firstMove`, a hint and solving use that move and ask nobody. It is the only move that is stored.
+
+The engine remembers what it has searched. That helps within a game, and it means that a hint can change what the opponent finds next, although the opponent's limits stay the same. After other positions it could suggest a worse move, so it forgets everything when a search begins from another starting position.
+
+[How good the hints are](../../content/README.md#how-good-the-hints-are) has the measurements behind these numbers.
+
+### The tablebase and the engine
 
 `LichessTablebase` sends one request at a time for the whole app, and nothing in it describes the player. After a "too many requests" answer it stays silent for a minute, during which the engine answers and nothing counts as a failure.
 
@@ -45,8 +65,9 @@ di/                   AppGraph, bindings, dispatchers; createIosAppGraph in iosM
 - **Activity.** The store is idle, replying, finding a hint or solving. Moving needs it to be idle.
 - **Before the start.** Some positions begin right after a pawn's double step, which the player can answer by taking en passant. The pieces alone do not show that, so `stepBeforeStart` has the step at the start of the line, and `lastMove` marks it on the board. It comes from the FEN, for every kind of challenge, and only when the capture is legal and a pawn can have made the step. It is no move of the game: `line` and the PGN do not have it, and nothing steps back before the start.
 - **Interrupting.** Going to another move and solving also work while the opponent thinks. Both stop the search. After going to another move, the opponent waits to be asked, except at the start of the game. After a solve that was stopped, the opponent replies without being asked.
-- **Pace.** A reply takes at least 450 ms to appear, so it can be followed by eye. Hints appear at once.
+- **Pace.** A reply takes at least 450 ms to appear, so it can be followed by eye. A hint appears as soon as it is found.
 - **Waiting for a reply.** After stepping back or a failed search it can be the opponent's turn with nothing coming. `canRequestReply` says so. The player can ask with `RequestReply`, or move for the opponent.
+- **A hint takes its time.** Most take well under a second, and a few up to 8. The activity shows that it is searching, and `Stop` ends it at once.
 - **Assisted.** A hint, solving, or moving for the opponent marks the attempt, and its result is not recorded. Help counts when it arrives, so stopping in time leaves the attempt clean, also when the solver has only made the opponent's reply. Finishing a trivially won position automatically does not count as help.
 - **Stop.** Stopping an automatic finish holds until the position is restarted. Stopping a hint changes nothing else.
 - **Tablebase failures.** The first one switches the tablebase off until the position is restarted, so an offline player does not wait for it at every move.

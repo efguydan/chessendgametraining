@@ -37,9 +37,13 @@ internal const val ALMOST_TRIVIAL = "7k/8/5K2/8/8/8/6p1/6Q1 w - - 0 1"
 /** Answers with a prepared move for each number of half-moves already played. */
 internal class ScriptedEngine(
     val replies: MutableMap<Int, String>,
-    private val score: EngineScore = EngineScore.Mate(-1),
+    var score: EngineScore = EngineScore.Mate(-1),
 ) : ChessEngine {
+    /** What the searches so far were given. */
+    val limits = mutableListOf<SearchLimit>()
+
     override suspend fun bestMove(fen: String, moves: List<Move>, limit: SearchLimit): EngineReply {
+        limits += limit
         val reply = replies[moves.size]?.let(Move::of) ?: throw EngineException("not in the script")
         return EngineReply(reply, score)
     }
@@ -55,6 +59,7 @@ internal class PracticeHarness(
     pace: Duration = Duration.ZERO,
     tablebase: FakeTablebase = FakeTablebase(),
     settings: PracticeSettings = PracticeSettings(useTablebase = false),
+    firstMove: String? = null,
 ) {
     val settings = FakeSettingsRepository(settings)
     val results = mutableListOf<Attempt>()
@@ -62,7 +67,7 @@ internal class PracticeHarness(
     val notices get() = events.filterIsInstance<PracticeUiEvent.Noticed>().map { it.notice }
 
     val store = PracticeStore(
-        challenge = Challenge(fen, goal, mateIn = null, moveLimit = moveLimit),
+        challenge = Challenge(fen, goal, mateIn = null, moveLimit = moveLimit, firstMove = firstMove?.let(Move::of)),
         player = player,
         settings = this.settings,
         advisor = MoveAdvisor(engine, tablebase),

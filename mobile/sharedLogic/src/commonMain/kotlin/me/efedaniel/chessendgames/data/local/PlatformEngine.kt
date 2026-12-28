@@ -23,14 +23,18 @@ public interface PlatformEngine {
      *
      * @param fen The starting position.
      * @param moves The moves played from [fen], in engine notation such as `e7e8q`.
-     * @param depth Stop after searching this many half-moves deep.
-     * @param milliseconds Stop after this long.
+     * @param depth Stop after searching this many half-moves deep, if the score is at least [enough] by then.
+     * Otherwise stop as soon as it is.
+     * @param enough In hundredths of a pawn, from the side to move's point of view. A mate in 3 moves is 100,000 - 3.
+     * `Int.MIN_VALUE` when every score will do.
+     * @param milliseconds Stop after this long, whatever the score.
      * @param completion Takes the result, from any thread. Ignored once the search is cancelled.
      */
     public fun search(
         fen: String,
         moves: List<String>,
         depth: Int,
+        enough: Int,
         milliseconds: Int,
         completion: SearchCompletion,
     ): SearchHandle
@@ -72,7 +76,8 @@ internal class PlatformChessEngine(private val engine: PlatformEngine) : ChessEn
     override suspend fun bestMove(fen: String, moves: List<Move>, limit: SearchLimit): EngineReply =
         suspendCancellableCoroutine { continuation ->
             val handle = engine.search(
-                fen, moves.map { it.uci }, limit.depth, limit.milliseconds, SearchCompletion(continuation),
+                fen, moves.map { it.uci }, limit.depth, limit.enough?.onOneScale ?: Int.MIN_VALUE, limit.milliseconds,
+                SearchCompletion(continuation),
             )
             continuation.invokeOnCancellation { handle.cancel() }
         }

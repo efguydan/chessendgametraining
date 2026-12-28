@@ -19,13 +19,18 @@ class MoveAdvisorTest {
         private val move: String,
         private val score: EngineScore = EngineScore.Centipawns(0),
     ) : ChessEngine {
-        override suspend fun bestMove(fen: String, moves: List<Move>, limit: SearchLimit) =
-            EngineReply(Move.of(move)!!, score)
+        var limit: SearchLimit? = null
+
+        override suspend fun bestMove(fen: String, moves: List<Move>, limit: SearchLimit): EngineReply {
+            this.limit = limit
+            return EngineReply(Move.of(move)!!, score)
+        }
     }
 
-    private suspend fun advise(fen: String, engine: ChessEngine, tablebase: TablebaseResult?): Advice =
-        MoveAdvisor(engine, FakeTablebase(tablebase))
-            .advise(Game(fen), useTablebase = true, SearchLimit(depth = 1, milliseconds = 1))
+    private suspend fun advise(
+        fen: String, engine: ChessEngine, tablebase: TablebaseResult?, enough: EngineScore? = null,
+    ): Advice = MoveAdvisor(engine, FakeTablebase(tablebase))
+        .advise(Game(fen), useTablebase = true, SearchLimit(depth = 1, milliseconds = 1, enough))
 
     @Test
     fun takesTheTablebaseMoveWhenEveryWinIsMeasured() = runTest {
@@ -102,6 +107,68 @@ class MoveAdvisorTest {
         // The move is mate itself.
         assertNull(fromTablebase(dtm = 0).mateIn)
         assertNull(fromEngine(1).mateIn)
+    }
+
+    @Test
+    fun aScoreThatIsNotEnoughMakesTheMoveDoubtful() = runTest {
+        suspend fun isDoubtful(score: EngineScore, enough: EngineScore?): Boolean =
+            advise(queenEnding, FakeEngine("c1e3", score), tablebase = null, enough).isDoubtful
+
+        val enough = EngineScore.Centipawns(200)
+        assertTrue(isDoubtful(EngineScore.Centipawns(199), enough))
+        assertFalse(isDoubtful(EngineScore.Centipawns(200), enough))
+        assertFalse(isDoubtful(EngineScore.Mate(9), enough))
+        assertTrue(isDoubtful(EngineScore.Mate(-9), enough))
+        // Too late for a puzzle.
+        assertTrue(isDoubtful(EngineScore.Mate(4), EngineScore.Mate(3)))
+        assertFalse(isDoubtful(EngineScore.Centipawns(-900), enough = null))
+    }
+
+    /** Two moves win, and the tablebase does not know how long either takes. */
+    private val twoWins = TablebaseResult("win", moves = listOf(Candidate("c1e3", "loss"), Candidate("c1d1", "loss")))
+
+    @Test
+    fun doesNotSearchLongerForAResultThatIsKnown() = runTest {
+        val engine = FakeEngine("c1e3", EngineScore.Centipawns(0))
+        val advice = advise(queenEnding, engine, twoWins, enough = EngineScore.Centipawns(200))
+        assertEquals(SearchLimit(depth = 1, milliseconds = 1), engine.limit)
+        assertFalse(advice.isDoubtful)
+    }
+
+    @Test
+    fun searchesForAMateInTimeWhenTheTablebaseKnowsNoDistance() = runTest {
+        val enough = EngineScore.Mate(4)
+        for ((move, isWin) in listOf("c1e3" to true, "c1c8" to false)) {
+            for ((score, isInTime) in listOf(EngineScore.Mate(4) to true, EngineScore.Mate(5) to false)) {
+                val engine = FakeEngine(move, score)
+                val advice = advise(queenEnding, engine, twoWins, enough)
+                assertEquals(enough, engine.limit?.enough)
+                assertEquals(!isInTime, advice.isDoubtful, "$move with $score")
+                assertEquals(Advice.Outlook.WINNING, advice.outlook)
+                // The tablebase still has the last word on what wins.
+                assertEquals("c1e3", advice.move.uci, "$move wins: $isWin")
+            }
+        }
+        // Nothing to look for in a draw.
+        val engine = FakeEngine("d5e5")
+        val draw = TablebaseResult("draw", moves = listOf(Candidate("d5e5", "draw"), Candidate("d5c5", "draw")))
+        assertFalse(advise(drawnEnding, engine, draw, enough).isDoubtful)
+        assertNull(engine.limit?.enough)
+    }
+
+    @Test
+    fun anAnswerThatSaysNothingLeavesItToTheEngine() = runTest {
+        val enough = EngineScore.Centipawns(200)
+        for (category in listOf("unknown", "maybe-win", "syzygy-win", "maybe-loss", "something new")) {
+            val result = TablebaseResult(category, moves = listOf(Candidate("c1c8", "unknown")))
+            val engine = FakeEngine("c1e3", EngineScore.Centipawns(150))
+            val advice = advise(queenEnding, engine, result, enough)
+            assertEquals(enough, engine.limit?.enough, category)
+            assertEquals("c1e3", advice.move.uci)
+            assertEquals(Advice.Outlook.WINNING, advice.outlook)
+            assertTrue(advice.isDoubtful)
+            assertFalse(advice.tablebaseFailed)
+        }
     }
 
     @Test

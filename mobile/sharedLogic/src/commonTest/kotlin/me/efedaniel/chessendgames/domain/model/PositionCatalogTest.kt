@@ -18,7 +18,7 @@ import kotlin.test.assertTrue
 class PositionCatalogTest {
     @Test
     fun everyBundledPositionIsPlayable() {
-        assertEquals(3456, bundledCatalog.count)
+        assertEquals(3458, bundledCatalog.count)
         assertEquals(List(10) { 1000 }, bundledCatalog.matePuzzles.map { it.size })
 
         val endgames = bundledCatalog.categories.flatMap { it.subcategories }.flatMap { it.games }.map { it.fen }
@@ -74,9 +74,9 @@ class PositionCatalogTest {
         assertEquals(3571, upstreamCatalog.count)
         assertEquals(upstreamCatalog.count, upstream.size)
         assertEquals(bundledCatalog.count, bundled.size)
-        assertEquals(126, lines.size)
-        assertEquals(115, lines.count { "\"hide\"" in it })
-        assertEquals(115 + 2, (upstream.keys - bundled.keys).size)
+        assertEquals(137, lines.size)
+        assertEquals(113, lines.count { "\"hide\"" in it })
+        assertEquals(113 + 2, (upstream.keys - bundled.keys).size)
 
         // Two that White can win only by taking en passant.
         assertEquals(
@@ -92,14 +92,25 @@ class PositionCatalogTest {
             assertEquals(Goal.CHECKMATE, bundled[fen]?.goal)
         }
 
-        val changed = bundledPositions.filter { it.fen in upstream && it != upstream[it.fen] }
-        assertEquals(9, changed.size)
-        for (position in changed) {
-            assertEquals(Goal.DRAW, upstream[position.fen]?.goal)
-            assertEquals(upstream[position.fen]?.copy(goal = Goal.CHECKMATE), position)
+        val changed = bundledPositions.filter { it.fen in upstream && it.goal != upstream[it.fen]?.goal }
+        assertEquals(11, changed.size)
+        assertEquals(setOf(Goal.CHECKMATE), changed.map { it.goal }.toSet())
+        // Nothing else is different, but for the first moves.
+        val expected = upstream + changed.associate { it.fen to upstream.getValue(it.fen).copy(goal = Goal.CHECKMATE) }
+        for (position in bundledPositions.filter { it.fen in upstream }) {
+            assertEquals(expected[position.fen], position.copy(firstMove = null))
         }
         // The other studies ended in a draw, so they are not these positions.
-        assertEquals(listOf("H. Rinck"), changed.mapNotNull { it.composer?.name })
+        assertEquals(listOf("V. Evreinov", "H. Rinck", "A. Wotawa"), changed.mapNotNull { it.composer?.name })
+    }
+
+    @Test
+    fun someBundledPositionsHaveAFirstMove() {
+        val moves = bundledPositions.mapNotNull { position -> position.firstMove?.let { position.fen to it.uci } }.toMap()
+        assertEquals(12, moves.size)
+        assertEquals("h5h6", moves["8/2p3p1/5pp1/P1kP3P/8/5K2/P7/8 w - - 0 1"])
+        // The tablebase knows the moves of smaller positions.
+        assertTrue(moves.keys.all { Board(it).pieceCount > 7 })
     }
 
     /** Three positions, two of them alone in their subcategory. */
@@ -150,6 +161,38 @@ class PositionCatalogTest {
             ),
             catalog.positions,
         )
+    }
+
+    /** One position, which is to be won in nine moves. */
+    private fun withFirstMove(correction: String): EndgamePosition = parsePositionCatalog(
+        """{"categories": [{"name": "Basic", "subcategories": [
+            {"name": "Queen", "games": [{"fen": "$fen", "target": "checkmate", "mateIn": 9}]}
+        ]}]}""",
+        "[]", NOBODY, """{"version": 1, "corrections": {"$fen": {$correction, "reason": "too hard"}}}""",
+    )[PositionId(0, 0, 0)]
+
+    @Test
+    fun aFirstMoveChangesNothingElse() {
+        val move = Move.of("c1d1")
+        val position = withFirstMove(""""firstMove": "Qd1"""")
+        assertEquals(EndgamePosition(fen, Goal.CHECKMATE, mateIn = 9, firstMove = move), position)
+        assertEquals(Challenge(fen, Goal.CHECKMATE, mateIn = 9, moveLimit = null, firstMove = move), Challenge(position))
+        assertEquals(
+            EndgamePosition(fen, Goal.DRAW, mateIn = null, firstMove = move),
+            withFirstMove(""""goal": "draw", "firstMove": "Qd1""""),
+        )
+    }
+
+    @Test
+    fun refusesAFirstMoveWithMistakes() {
+        fun refuses(correction: String, reason: String) {
+            val error = assertFailsWith<PositionCatalogException>(correction) { withFirstMove(correction) }
+            assertContains(error.message.orEmpty(), reason)
+        }
+        // Not possible, and not written as the app writes it.
+        for (move in listOf("Qa8", "Qd1+", "c1d1", "")) refuses(""""firstMove": "$move"""", reason = "no move $move in")
+        refuses(""""hide": true, "firstMove": "Qd1"""", reason = "a first move for")
+        refuses(""""firstMove": "Qd1", "mateIn": 8""", reason = "moves to mate for")
     }
 
     /** A black pawn has just gone past a white one, from c7 to c5. */
@@ -230,10 +273,10 @@ class PositionCatalogTest {
         val lines = composersFile().lines().count { "\"name\"" in it }
         val upstream = upstreamCatalog.positions.mapNotNull { it.composer }
         assertEquals(lines, upstream.size)
-        assertEquals(2077, upstream.size)
-        assertEquals(2007, upstream.count { it.year != null })
+        assertEquals(2079, upstream.size)
+        assertEquals(2009, upstream.count { it.year != null })
         // The others are hidden.
-        assertEquals(1978, bundledPositions.count { it.composer != null })
+        assertEquals(1980, bundledPositions.count { it.composer != null })
 
         fun composer(fen: String) = bundledPositions.single { it.fen == fen }.composer
         assertEquals(Composer("F. Saavedra and G. Barbier", 1895), composer("8/8/1KP5/3r4/8/8/8/k7 w - - 0 1"))
