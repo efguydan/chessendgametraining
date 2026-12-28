@@ -530,8 +530,8 @@ class StorePageTest < Minitest::Test
   end
 
   def test_versions_for_testflight_are_refused
-    assert_problem(/0\.0\.2, and below 1\.0\.0 a version is for TestFlight only/, version: { number: "0.0.2" }, ours: "0.0.2")
-    assert_empty page(version: { number: "1.0.1" }, ours: "1.0.1").problems
+    assert_problem(/0\.0\.2, and below 0\.1\.0 a version is for TestFlight only/, version: { number: "0.0.2" }, ours: "0.0.2")
+    %w[0.1.0 0.1.1 1.0.1].each { |number| assert_empty page(version: { number: number }, ours: number).problems }
   end
 
   def test_another_version_at_apple_is_refused
