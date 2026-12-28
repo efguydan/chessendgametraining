@@ -42,6 +42,19 @@ struct BundledTextTests {
         ])
     }
 
+    @Test func filesFromWindowsHaveTheirLinesToo() throws {
+        let text = BundledText("# Founders\r\nAda\r\nGrace\r\n\r\n\t-----\r\nEnd\r\n")
+        #expect(text.paragraphs == [
+            .init(text: "Founders", isHeading: true), .init(text: "Ada\nGrace"), .init(text: "End")
+        ])
+        let kenney = BundledText(file: "Kenney-License.txt", in: bundle).paragraphs.map(\.text)
+        #expect(kenney.first == "Interface Sounds (1.0)")
+        #expect(kenney.contains(
+            "License: (Creative Commons Zero, CC0)\nhttp://creativecommons.org/publicdomain/zero/1.0/"
+        ))
+        #expect(!kenney.contains { $0.contains("---") })
+    }
+
     @Test func everyLicensedCreditHasItsText() {
         for credit in Credit.all where credit.licence != nil { #expect(credit.text != nil) }
     }

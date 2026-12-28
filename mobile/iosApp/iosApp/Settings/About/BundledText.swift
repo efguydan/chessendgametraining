@@ -34,7 +34,8 @@ struct BundledText {
             runsOn = false
         }
 
-        for line in text.split(separator: "\n", omittingEmptySubsequences: false) {
+        // The end of a line in a file from Windows is a single character, but not "\n".
+        for line in text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline) {
             let words = line.trimmingCharacters(in: .whitespacesAndNewlines)
             let isRuler = words.count > 3 && words.allSatisfy { "-=*".contains($0) }
             if words.isEmpty || isRuler {
