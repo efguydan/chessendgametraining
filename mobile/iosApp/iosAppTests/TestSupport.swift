@@ -1,7 +1,8 @@
 @testable import Endgames
 @preconcurrency import EndgameCore
-import Foundation
+import CoreText
 import Testing
+import UIKit
 
 /// Answers with the moves a test has lined up, and otherwise lets the shared code wait.
 nonisolated final class ScriptedEngine: PlatformEngine, @unchecked Sendable {
@@ -124,6 +125,15 @@ func eventually(
         }
         try await Task.sleep(for: .milliseconds(10))
     }
+}
+
+/// Tests that run outside the app do not have its fonts yet.
+func appFont(_ weight: FigtreeWeight, size: CGFloat) throws -> UIFont {
+    let bundle = Bundle(for: AppServices.self)
+    for file in try #require(bundle.urls(forResourcesWithExtension: "ttf", subdirectory: nil)) {
+        CTFontManagerRegisterFontsForURL(file as CFURL, .process, nil)
+    }
+    return try #require(UIFont(name: weight.fontName, size: size))
 }
 
 extension Square {

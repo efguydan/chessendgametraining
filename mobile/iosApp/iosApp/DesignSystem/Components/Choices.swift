@@ -20,10 +20,7 @@ struct SegmentedChoice<Value: Hashable>: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        // Very large text needs the width.
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(spacing: Spacing.tight)) : AnyLayout(HStackLayout(spacing: Spacing.tight))
-        layout {
+        SegmentLayout(isAlwaysColumn: dynamicTypeSize.isAccessibilitySize) {
             ForEach(options, id: \.value) { option in
                 segment(option.title, isChosen: option.value == selection) { onSelect(option.value) }
             }
@@ -44,8 +41,8 @@ struct SegmentedChoice<Value: Hashable>: View {
                 .textStyle(.action)
                 .foregroundStyle(isChosen ? palette.ink : palette.inkSecondary)
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .padding(.horizontal, Spacing.tight)
+                .minimumScaleFactor(SegmentLayout.smallestScale)
+                .padding(.horizontal, SegmentLayout.margin)
                 .frame(maxWidth: .infinity, minHeight: ControlSize.touch)
                 .background {
                     if isChosen {
@@ -58,6 +55,44 @@ struct SegmentedChoice<Value: Hashable>: View {
         }
         .buttonStyle(PressStyle())
         .accessibilityAddTraits(isChosen ? .isSelected : [])
+    }
+}
+
+/// Choices side by side, or below each other where a name would be cut off.
+nonisolated struct SegmentLayout: Layout {
+    /// Very large text needs the width.
+    let isAlwaysColumn: Bool
+
+    /// Of a name, before it is cut off.
+    static let smallestScale: CGFloat = 0.7
+    /// On both sides of a name.
+    static let margin = Spacing.tight
+    private static let spacing = Spacing.tight
+
+    /// - Parameter names: How wide each name is at its full size.
+    static func fitsInRow(_ names: [CGFloat], width: CGFloat) -> Bool {
+        let count = CGFloat(names.count)
+        let segment = (width - (count - 1) * spacing) / count
+        return names.allSatisfy { $0 * smallestScale + 2 * margin <= segment }
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let stack = stack(for: subviews, width: proposal.width)
+        var cache = stack.makeCache(subviews: subviews)
+        return stack.sizeThatFits(proposal: proposal, subviews: subviews, cache: &cache)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let stack = stack(for: subviews, width: bounds.width)
+        var cache = stack.makeCache(subviews: subviews)
+        stack.placeSubviews(in: bounds, proposal: proposal, subviews: subviews, cache: &cache)
+    }
+
+    private func stack(for subviews: Subviews, width: CGFloat?) -> AnyLayout {
+        let names = subviews.map { $0.sizeThatFits(.unspecified).width - 2 * Self.margin }
+        let isRow = !isAlwaysColumn && Self.fitsInRow(names, width: width ?? .infinity)
+        return isRow
+            ? AnyLayout(HStackLayout(spacing: Self.spacing)) : AnyLayout(VStackLayout(spacing: Self.spacing))
     }
 }
 
