@@ -174,9 +174,10 @@ nonisolated struct PracticeLayout: Layout {
         /// The space below the column.
         var bottom: CGFloat { isRoomy ? margin : 0 }
 
-        /// What the controls get at least, as long as the board keeps half the width. On an open iPhone Duo on its side
-        /// they would otherwise get less, and with this width the fold is between two files.
+        /// What the controls get at least, as long as the board keeps `leastShare` of the width. On an open iPhone Duo
+        /// on its side they would otherwise get less, and with this width the fold is close to an edge between files.
         private static let leastColumn: CGFloat = 280
+        private static let leastShare: CGFloat = 0.55
 
         init(viewport: CGSize, safeArea: EdgeInsets = EdgeInsets()) {
             isRoomy = viewport.height >= 500
@@ -189,7 +190,7 @@ nonisolated struct PracticeLayout: Layout {
             let height = viewport.height - top - (isRoomy ? margin : 0)
             var side = min(height, viewport.width * 0.62) - left - right
             if isRoomy {
-                side = min(side, max(viewport.width / 2, viewport.width - 3 * margin - Self.leastColumn))
+                side = min(side, max(viewport.width * Self.leastShare, viewport.width - 3 * margin - Self.leastColumn))
             }
             board = side
             boardTop = top + (height - side) / 2

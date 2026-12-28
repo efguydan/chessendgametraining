@@ -33,9 +33,13 @@ struct PracticeArrangementTests {
         (CGSize(width: 1080, height: 736), 669.6, 338.4),
         (CGSize(width: 1210, height: 748), 712.0, 420.0),
         (CGSize(width: 1376, height: 946), 853.1, 420.0),
-        // Small windows on an iPad. The board keeps half the width.
+        // Windows on an iPad. The board keeps at least 0.55 of the width.
+        (CGSize(width: 925, height: 700), 573.0, 280.0),
         (CGSize(width: 900, height: 640), 548.0, 280.0),
-        (CGSize(width: 640, height: 560), 320.0, 248.0)
+        (CGSize(width: 704, height: 596), 387.2, 244.8),
+        (CGSize(width: 640, height: 560), 352.0, 216.0),
+        // As wide as an open iPhone Duo, but lower. There is still room around everything.
+        (CGSize(width: 867, height: 520), 484.0, 311.0)
     ])
     func controlsOnlyTakeWhatTheyNeed(viewport: CGSize, board: CGFloat, column: CGFloat) {
         let sides = PracticeLayout.Sides(viewport: viewport)
