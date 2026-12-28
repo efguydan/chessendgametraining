@@ -63,7 +63,7 @@ platform :ios do
 
   desc "Makes the screenshots for the App Store, in simulators. Does not talk to Apple"
   lane :make_pictures do
-    stop_for(xcode_problems)
+    stop_for(variable_problems + xcode_problems)
     begin
       PictureMaker.new(app_folder: APP_FOLDER, bundle_id: BUNDLE_ID, output: File.join(PICTURES, StoreTexts::LANGUAGE)).run { |step| UI.message(step) }
     rescue PictureMaker::Problem => e

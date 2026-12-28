@@ -5,7 +5,7 @@
 | Job | Runner | Checks |
 | --- | --- | --- |
 | Website | Linux | [The website's test](website.md#test), which also compares its privacy page with the app's policy |
-| Release tools | Linux | The checks before a release, and the texts for the App Store. See [Release](release.md#tests) |
+| Release tools | Linux | The checks before a release, the texts for the App Store, and the list of its screenshots. See [Release](release.md#tests) |
 | Shared core (JVM) | Linux | Shared tests on the JVM, and [the corrections of the positions](../../content/README.md#corrections) against the stored answers of the tablebase and of Stockfish |
 | macOS checks | macOS | See below |
 | All checks | Linux | Passes only if the others did |

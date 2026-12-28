@@ -88,7 +88,7 @@ They come in three sets of six, as PNG or JPEG without an alpha channel, upright
 - **From April 2027 a fourth set is required,** for the iPhone Duo. [Apple asks for it](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications) from every app built with the iOS 27.1 SDK or later, and ours is. The outer display has 1398 x 2034 pixels upright, and the inner one 2007 x 2853. fastlane takes these sizes, but `StorePictures` and `make_pictures` do not know them yet. The comment at `DEVICES` in `picture_list.rb` says what is missing.
 - [Apple's page](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications) names the medium iPhone as the required one, but its table lets the large one stand in. With both we are right either way, and one layout fits both. Smaller devices get a scaled copy.
 
-`bundle exec fastlane make_pictures` makes all of them, in 6 to 8 minutes, or longer when the app is built for the first time, and replaces the old ones once it has every new one. Everything on the way is in `build/pictures`, where git does not see it. Its parts are in `fastlane/pictures`:
+`bundle exec fastlane make_pictures` makes all of them, in 6 to 8 minutes, and replaces the old ones once it has every new one. Every run builds the app from nothing, so only the first one on a Mac takes longer, for the downloads. Everything on the way is in `build/pictures`, where git does not see it. Its parts are in `fastlane/pictures`:
 
 | File | What it does |
 | --- | --- |
@@ -98,7 +98,7 @@ They come in three sets of six, as PNG or JPEG without an alpha channel, upright
 
 - **Nothing is left to chance.** The app gets its position and every move of both sides as launch arguments, and starts with no progress. It writes a file when the screen is ready, and the script then waits until nothing has moved on it for five seconds. A second run shows the same, unless the app, Xcode or the simulator's system has changed. Not always to the last bit: the system's glass can come out a few shades lighter or darker, which nobody sees. So commit only pictures that have really changed.
 - **The status bar** shows 9:41 and a full battery, whatever the Mac is set to. The iPad also shows a date, Tuesday 9 January.
-- **The simulators** have the newest iOS 27 on the Mac. They are called "Endgames pictures" and are deleted afterwards. A run that was stopped leaves one behind, and the next run deletes it.
+- **The simulators** have the newest iOS 27 on the Mac. They are called "Endgames pictures" and are deleted afterwards. A run that was killed can leave one behind, and the next run deletes it. For the same reason, never start two runs at once: they delete each other's simulators and write into the same folder.
 - **The pictures are in git,** so that a pull request shows them. Look at every one before committing. They are public.
 
 ## Tests

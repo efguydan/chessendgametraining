@@ -62,6 +62,14 @@ class PictureMaker
     pairs.max_by(&:first)&.drop(1)
   end
 
+  # Apps in a simulator are processes of the Mac.
+  def self.running?(process)
+    Process.kill(0, process)
+    true
+  rescue Errno::ESRCH, Errno::EPERM
+    false
+  end
+
   private
 
   def screens = File.join(@work, "screens")
@@ -85,8 +93,10 @@ class PictureMaker
     with_simulator(device) do |id|
       PictureList::SCREENS.each do |screen|
         @say.call("#{device.simulator}: #{screen.name}")
-        show(id, device, screen)
+        app = show(id, device, screen)
         photograph(id, screen_file(device, screen))
+        # Whatever ran after the picture was there for it too. Otherwise the Home Screen may be on it.
+        check_running(app, device, screen)
       end
     end
   end
@@ -144,13 +154,26 @@ class PictureMaker
   end
 
   # Starts the app and waits until it says that everything the arguments ask for has happened.
+  # @return [Integer] the app's process
   def show(id, device, screen)
     report = File.join(@work, "report")
     FileUtils.rm_f(report)
-    simctl("launch", "--terminate-running-process", id, @bundle_id, *self.class.launch_arguments(device, screen, report: report))
-    wait_until("#{screen.name} on #{device.simulator} did not finish") { File.exist?(report) }
+    answer = simctl("launch", "--terminate-running-process", id, @bundle_id, *self.class.launch_arguments(device, screen, report: report))
+    app = answer[/^#{Regexp.escape(@bundle_id)}: (\d+)$/, 1]&.to_i or raise Problem, "The app did not start: #{answer}"
+    wait_until("#{screen.name} on #{device.simulator} did not finish") do
+      File.exist?(report) || check_running(app, device, screen)
+    end
     answer = File.read(report)
     raise Problem, "#{screen.name} on #{device.simulator}: #{answer}" unless answer == "done"
+
+    app
+  end
+
+  def check_running(app, device, screen)
+    return if self.class.running?(app)
+
+    raise Problem, "The app stopped by itself while it showed #{screen.name} on #{device.simulator}. " \
+                   "Look for a crash report of Endgames in ~/Library/Logs/DiagnosticReports."
   end
 
   # Takes the screen again and again until it has been the same for a while.
@@ -200,6 +223,8 @@ class PictureMaker
 
   def run_command(*command, may_fail: false)
     output, status = Open3.capture2e(*command)
+    # A tool can print bytes that are no text, and no pattern works on those.
+    output = output.scrub
     return output if status.success? || may_fail
 
     # A build says a lot, and the reason is somewhere in it.

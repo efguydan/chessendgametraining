@@ -94,6 +94,13 @@ class OwnerSettingsTest < Minitest::Test
 end
 
 class ForeignVariablesTest < Minitest::Test
+  # owner_settings has the check in it.
+  def test_every_lane_looks_for_them
+    lanes = File.read(File.expand_path("../Fastfile", __dir__), encoding: "UTF-8").scan(/^  lane :(\w+) do$(.*?)^  end$/m)
+    assert_operator lanes.size, :>=, 8
+    lanes.each { |name, body| assert_match(/variable_problems|owner_settings/, body, name) }
+  end
+
   def test_a_usual_shell_is_fine
     assert_empty problems("PATH", "HOME", "DEVELOPER_DIR", "FASTLANE_SKIP_UPDATE_CHECK", "XCODE_VERSION")
   end
@@ -509,6 +516,13 @@ class PictureMakerTest < Minitest::Test
 
   def test_a_system_that_is_not_there_or_not_ios_is_passed_over
     assert_nil ids([runtime("27.2", "iPad").merge("isAvailable" => false), runtime("27.2", "iPad").merge("name" => "tvOS 27.2")], "iPad")
+  end
+
+  def test_an_app_that_has_stopped_is_noticed
+    process = Process.spawn("true")
+    Process.wait(process)
+    refute PictureMaker.running?(process)
+    assert PictureMaker.running?(Process.pid)
   end
 
   def test_the_app_starts_with_no_progress_and_no_sound
