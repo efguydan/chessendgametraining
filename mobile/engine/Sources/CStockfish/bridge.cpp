@@ -137,7 +137,7 @@ sf_status sf_search(sf_engine*         handle,
         else
             result->score = info.score.get<Score::InternalUnits>().value;
         // Not when any score will do: `limits.depth` ends that search. Stopping it here would count as breaking it off,
-        // and then Stockfish distrusts a mated score and goes back to the move before.
+        // and then Stockfish distrusts a mated score and goes back to the move before. No mated score is ever `enough`.
         if (enough != SF_ANY_SCORE && info.depth >= depth && comparable(*result) >= enough)
             engine.stop();
     });
