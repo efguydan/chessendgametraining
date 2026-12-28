@@ -19,9 +19,9 @@ Get the [iOS app](ios-app.md) to TestFlight, and later to the App Store, with on
 1. **Prototype.** Done.
 2. **Owner's setup,** the first part of the list below. Done. The groups for testers inside and outside have builds since 28 December 2026.
 3. **Internal TestFlight,** from version 0.0.1 on, one version for each upload: `beta`, then the app on a real iPhone. No review by Apple. Look at iCloud between two devices, and at a crash report with readable names.
-4. **Store page:** website online, the screenshots, and the second part of the list.
+4. **Store page:** website online, the screenshots, and the second part of the list. Set the price, the countries, the licence, the contact and the content rights now, and run `store_status`. When one of its checks is wrong, it has to show before the next stage: from the tag of 1.0.0 on, the lanes cannot be corrected for that version.
 5. **App Store candidate:** when the app has everything version 1 should have, a pull request raises `MARKETING_VERSION` to 1.0.0. Set `AppInfo.appStoreID` before that, or the first version has no row in About to rate it: the app has its Apple ID since its record exists, under App Information. `beta` uploads it, and it is tested on TestFlight like any other build. Then `store_texts` and `store_pictures` give the page its version.
-6. **App Store:** `store_status` until nothing is missing, then `develop` into `master`, then [`submit`](../architecture/release.md#submitting) sends that same build. If something has to be fixed first, the next one is 1.0.1. The owner releases it by hand once Apple approves.
+6. **App Store:** `store_status` until nothing is missing, then `develop` into `master`, then [`submit`](../architecture/release.md#submitting) sends that same build. If a check is wrong, never move the tag, but [submit by hand](../architecture/release.md#submitting). If something has to be fixed first, the next one is 1.0.1. The owner releases it by hand once Apple approves.
 
 ### Testers from outside
 

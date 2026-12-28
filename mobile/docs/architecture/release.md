@@ -80,27 +80,33 @@ Both store lanes first give the page the version from `Config.xcconfig`, which m
 
 `store_status` shows what App Store Connect has for the version, and what is still missing. It changes nothing, and its output has nothing private in it: of the contact for App Review it only says whether it is set.
 
-- **Missing** is what stops `submit`: a text, a screenshot, the category, an answer about the content, the copyright, content rights, the price, the countries, our licence with a contact in it, the contact for App Review, a release by hand, or a build that testers have.
+- **Missing** is what stops `submit`: a text, a screenshot, the category, an answer about the content, the copyright, content rights, the price, the countries, our licence with a contact in it, the contact for App Review, a release by hand, or a build that testers have. It has to be the newest upload of the version, because the tag is that one's.
 - **"It stops nothing"** is what is there but not as in the repository. So a text can be corrected after the tag, for example when Apple objects to it.
 - **What Apple's API does not tell,** the lane lists each time with a link: [App Privacy](https://developer.apple.com/help/app-store-connect/manage-app-information/manage-app-privacy), [trader or not](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements), and the [questions about digital goods](https://developer.apple.com/help/app-store-connect/manage-app-information/complete-the-digital-goods-and-services-questionnaire). Once the countries are chosen, Apple reports a missing trader status for each of them, and the lane shows that.
+
+**Run it before the version is raised to 1.0.0,** once the price, the countries, the licence, the contact and the content rights are set. Those rows are the same for every version. After the tag, the lanes are what they were at its commit, so a check that is wrong cannot be corrected for that version any more.
 
 `submit` sends the version from `Config.xcconfig` to Apple's review, with the build that is on TestFlight. It uploads nothing and leaves the page as it is.
 
 1. Merge `develop` into `master` with a merge commit. After a squash, `master` would not have the tag.
-2. `git fetch --tags && git checkout 1.0.0`
-3. `bundle exec fastlane submit`. It names everything that is in the way at once: a version below 1.0.0, a commit other than the tag's, changes that are not committed, a tag that is not in `master` on GitHub, or something that `store_status` misses. fastlane then checks that the page's addresses answer, and looks for words that Apple refuses. After that comes the question.
+2. `git fetch --tags --force && git checkout 1.0.0`
+3. `bundle exec fastlane submit`. It names everything that is in the way at once: a version below 1.0.0, a commit other than the tag's, changes that are not committed, a tag that is not in `master` on GitHub, or something that `store_status` lists as missing. fastlane then checks that the page's addresses answer, and looks for words that Apple refuses. After that comes the question. After a yes, the lane looks at everything once more, and stops when something is not as it was shown.
 4. When Apple approves, release the version by hand: its page in App Store Connect > [Release This Version](https://developer.apple.com/help/app-store-connect/manage-your-apps-availability/select-an-app-store-version-release-option).
 
-If Apple has the version already, or has approved it, the lane says so and does nothing. If Apple refuses the submission itself, the lane shows the reason. A draft can then be left over, and it has to be deleted before the next try: App Review > Draft Submissions. If Apple rejects the app, answer or cancel that submission under App Review first.
+**If a check is wrong and stops you, never move the tag. Submit by hand instead,** on the version's page in App Store Connect: choose the newest build of the version, see that it is released manually, then Add for Review, and [Submit for Review](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-app). A tag that was moved no longer says what is in the build.
+
+If Apple has the version already, or has approved it, the lane says so and does nothing. If Apple refuses the submission itself, the lane shows the reason. A draft can then be left over, and it has to be deleted before the next try: App Review > Draft Submissions. When Apple does not show the version in its review within a minute, the lane says so, and that it may have been sent all the same: look under App Review first. If Apple rejects the app, answer or cancel that submission under App Review first.
 
 How it is made, in `fastlane/checks`:
 
 - `store_reader.rb` asks Apple, and `store_page.rb` compares the answers with our files and says what they mean.
 - Before anybody has set a price, Apple answers with a [price schedule](https://developer.apple.com/documentation/appstoreconnectapi/get-v1-apps-_id_-apppriceschedule) for the USA all the same. Only its [prices](https://developer.apple.com/documentation/appstoreconnectapi/get-v1-apppriceschedules-_id_-manualprices) tell, and they are then a resource that does not exist.
 - Before anybody has chosen countries, Apple says that the [availability](https://developer.apple.com/documentation/appstoreconnectapi/get-v1-apps-_id_-appavailabilityv2) does not exist. This is no mistake in the request.
+- A country that Apple keeps closed, with a reason such as `CANNOT_SELL_CASINO`, is only a remark. `CANNOT_SELL` alone is no reason: every country [says it](https://developer.apple.com/forums/thread/840074) until the first release.
+- An upload that Apple refuses early never becomes a build. So the lane reads the [uploads](https://developer.apple.com/documentation/appstoreconnectapi/get-v1-apps-_id_-builduploads) too.
 - A new version is set to be released by itself after the review. `store_texts` sets it to by hand, and `submit` refuses it otherwise.
 - `submit` runs fastlane's check of the page, `precheck`, by itself. Inside `upload_to_app_store`, fastlane 2.243.0 submits whatever the check finds.
-- fastlane's word is not enough: the lane asks Apple again whether the version is in the review.
+- fastlane's word is not enough: the lane asks Apple again whether the version is in the review, also after an error.
 
 ## The screenshots
 
@@ -133,4 +139,4 @@ They come in three sets of six, as PNG or JPEG without an alpha channel, upright
 
 `ruby fastlane/tests/checks_test.rb`, from `mobile/iosApp`, covers the settings, the variables, the search for Xcode, the tag, the signature, the store texts, the screenshots and what the lanes say about the store page, and that nothing private is in git. It also compares the list of the screenshots with the lessons, the mate puzzles and the app's launch arguments. Ids and pictures are made up, and a folder stands in for GitHub. It needs no gems and no Mac, and [CI](ci.md) runs it on Linux. Nothing checks whether the texts are true, so read them again when the app changes.
 
-`ruby fastlane/tests/submit_test.rb` runs `store_status` and `submit` as they are, with fastlane's own code, in a small repository that it makes. `apple_stand_in.rb` answers in the place of Apple, and nothing goes over the network. It takes about half a minute and needs the gems, so CI does not run it. Run it after a change of fastlane or of these lanes. It proves what we send, and not that Apple accepts it.
+`ruby fastlane/tests/submit_test.rb` runs `store_status` and `submit` as they are, with fastlane's own code, in a small repository that it makes. `apple_stand_in.rb` answers in the place of Apple, and nothing goes over the network. It takes about 40 seconds and needs the gems, but no Mac, so CI runs it too. It proves what we send, and not that Apple accepts it.
