@@ -88,7 +88,7 @@ Screens use tokens and components from `DesignSystem`, never raw colours, fonts 
 
 - **Tokens:** `Palette`, `TextStyle` (Figtree, growing with the player's text size), `Spacing`, `Radius`, `ControlSize` and `Motion`. [Animations](animations.md) explains the last one. Anything to tap is at least 44 points high.
 - **Themes:** Slate, Green, Plum and Terracotta, each with a dark and a light palette in `ThemePalettes.swift`. A theme colours the app and the board together. `RootView` puts the palette and the piece style in the environment. Tests check that text is readable in every theme, and that the marks of a lesson show on every square.
-- **Layouts** follow the space there is, not the device: `PracticeArrangement`, `HomeArrangement` and `LessonArrangement` choose one from the size. A lesson uses the sides of practice where its board is then no smaller. Elsewhere the board is above the text, and leaves room for the move strip and the note. The list of lessons has as many columns as fit.
+- **Layouts** follow the space there is, not the device: `PracticeArrangement`, `HomeArrangement` and `LessonArrangement` choose one from the size. A lesson uses the sides of practice where its board is then no smaller. Elsewhere the board is above the text, and leaves room for the move strip and the note. The list of lessons has as many columns as fit. The names of a `SegmentedChoice` stand side by side in equal widths. Where one would get much smaller than the others, the long ones get more of the width. Very large text puts them in a column.
 
 ### iPhone Duo
 
@@ -108,6 +108,26 @@ The last two are measured in a window of that size, with the bar where Apple say
 - **The row of tools** gives its main button at least 124 points where it can. Restart and Solve get narrower for that, down to 64. Many iPhones are 320 points wide with Display Zoom, and have such a row too: upright, Restart and Solve have 74 points there instead of the usual 92, and the main button has 124. In a very small window all three are the same.
 - **The words of the main button** shrink to 0.7 of their size to stay on one line. Where that would still cut them off, they take two lines, without the icon. The row does not get higher for it, so the board stays where it is.
 - **Seeing it:** `simctl` shows the closed display. For the open one, `xcrun devicectl device appResize start --device <id> --preferred-size 951x669` puts the running app into a window of that size, on an iPhone simulator with iOS 27.2, and `simctl io <id> screenshot --display=Resizable` takes the picture. Its bar stays at the top. Only Device Hub, which comes with Xcode 27, opens and folds the phone itself.
+
+### Sounds
+
+Felt, Wood, Marimba and Plain are the four sets in `SoundSet`. The player chooses one in Settings, under "Sounds". `FeedbackSettings` keeps the choice on the device, next to the switches for sounds and haptics. It keeps nothing until the player chooses, so a new default would reach everybody who never did.
+
+- **Files:** `DesignSystem/Feedback/Sounds` has one for each set and `FeedbackCue`, such as `felt-capture.caf`. A cue without a file is silent. The folder stays flat, because Xcode copies all its files into one place. They are uncompressed, mono, 44.1 kHz and 16 bit, so they start at once.
+- **`SoundPlayer`** holds one set. It gets it ready when the app starts and when the choice changes, away from the main thread. What it is asked goes through one stream, so it happens in that order and does not wait for the screen. After a change, the new set sounds first, and the rest of it is made ready then.
+- **The sample** after a choice is a move, a capture and a solved position, which begin within a second. It stops at the next choice, when a sound comes from the board, when sounds are switched off, and when the player starts to leave Settings or the app. `PresenceWatcher` tells when they start, because `onDisappear` only comes at the end of the transition.
+- **The audio session** is `.ambient`: silent when the device is, and mixed with the player's music.
+
+**Where they come from.** Everything is CC0 1.0, and the app's credits name it. We read the licences on 28 December 2026.
+
+| Set | Move, capture, check | Solved, missed |
+| --- | --- | --- |
+| Felt | [chess pieces.wav](https://freesound.org/people/simone_ds/sounds/366065/) by simone_ds, softened | Vibraphone |
+| Wood | The same recording | Wood block |
+| Marimba | Marimba | Marimba |
+| Plain | Interface Sounds by [Kenney](https://www.kenney.nl) | The same |
+
+The instruments are from the [Versilian Community Sample Library](https://github.com/sgossner/VCSL) by Versilian Studios. `mobile/iosApp/Artwork/Sounds/make.py` makes the first three sets from the recordings, and has every source, cut and level. It gives each sound the loudness of the one in Plain.
 
 ### Liquid Glass
 
@@ -134,4 +154,4 @@ Glass that comes and goes inside a `FloatingGroup` grows out of its neighbour, u
 
 ## Tests
 
-`iosAppTests` covers view models, wording, layouts, palettes, the engine adapter and the bundled licences. It uses the real shared code, with storage of its own and a scripted engine. [CI](ci.md) shows how to run it.
+`iosAppTests` covers view models, wording, layouts, palettes, sounds, the engine adapter and the bundled licences. It uses the real shared code, with storage of its own and a scripted engine. The tests of `SoundPlayer` have a silent stand-in for the files and the clock. [CI](ci.md) shows how to run it.

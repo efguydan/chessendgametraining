@@ -20,7 +20,7 @@
 				<string>C617.1</string>
 			</array>
 		</dict>
-		<!-- Whether sounds and haptics are on. -->
+		<!-- Whether sounds and haptics are on, and which sounds. -->
 		<dict>
 			<key>NSPrivacyAccessedAPIType</key>
 			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>

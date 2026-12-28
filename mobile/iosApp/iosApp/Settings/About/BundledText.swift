@@ -34,7 +34,8 @@ struct BundledText {
             runsOn = false
         }
 
-        for line in text.split(separator: "\n", omittingEmptySubsequences: false) {
+        // The end of a line in a file from Windows is a single character, but not "\n".
+        for line in text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline) {
             let words = line.trimmingCharacters(in: .whitespacesAndNewlines)
             let isRuler = words.count > 3 && words.allSatisfy { "-=*".contains($0) }
             if words.isEmpty || isRuler {
@@ -66,6 +67,7 @@ extension BundledText {
     static let unicode = BundledText(file: "Unicode.txt")
     static let queueBSD = BundledText(file: "MPMC-queue-BSD.txt")
     static let figtreeOFL = BundledText(file: "Figtree-OFL.txt")
+    static let cc0 = BundledText(file: "CC0-1.0.txt")
     static let kenneyCC0 = BundledText(file: "Kenney-License.txt")
     static let stockfishAuthors = BundledText(file: "AUTHORS")
 }

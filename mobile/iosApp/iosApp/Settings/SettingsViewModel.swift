@@ -62,7 +62,10 @@ final class SettingsViewModel {
         case .sounds(let isOn):
             services.feedbackSettings.playsSounds = isOn
             // Lets the player hear what they turned on.
-            if isOn { services.feedback.play(.move) }
+            if isOn { services.feedback.play(.move) } else { stopSample() }
+        case .soundSet(let set):
+            services.feedbackSettings.soundSet = set
+            services.feedback.playSample(of: set)
         case .haptics(let isOn):
             services.feedbackSettings.playsHaptics = isOn
             if isOn { services.feedback.play(.pickUp) }
@@ -74,6 +77,9 @@ final class SettingsViewModel {
         }
         refresh()
     }
+
+    /// The player leaves, and the sounds they were listening to stay behind.
+    func stopSample() { services.feedback.stopSample() }
 
     private func refresh() {
         let next = Self.state(services, isCloudAvailable: isCloudAvailable())
@@ -88,6 +94,7 @@ final class SettingsViewModel {
             appearance: settings.appearance,
             practice: settings.practice,
             playsSounds: services.feedbackSettings.playsSounds,
+            soundSet: services.feedbackSettings.soundSet,
             playsHaptics: services.feedbackSettings.playsHaptics,
             syncsProgress: settings.syncsProgress,
             isCloudAvailable: isCloudAvailable,

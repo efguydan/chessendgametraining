@@ -1,6 +1,5 @@
 @testable import Endgames
 @preconcurrency import EndgameCore
-import CoreText
 import SwiftUI
 import Testing
 
@@ -147,15 +146,6 @@ struct PracticeControlsTests {
                 }
             }
         }
-    }
-
-    /// Tests that run outside the app do not have its fonts yet.
-    private func appFont(_ weight: FigtreeWeight, size: CGFloat) throws -> UIFont {
-        let bundle = Bundle(for: AppServices.self)
-        for file in try #require(bundle.urls(forResourcesWithExtension: "ttf", subdirectory: nil)) {
-            CTFontManagerRegisterFontsForURL(file as CFURL, .process, nil)
-        }
-        return try #require(UIFont(name: weight.fontName, size: size))
     }
 
     /// The strip has to follow its own growth, for moves and for premoves.

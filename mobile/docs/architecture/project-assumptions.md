@@ -17,6 +17,8 @@ What the code takes for granted today. Update this list in the same change that 
 - Every answer that is legal after some reply could have been queued before it. *Checked by `PremoveTest`.*
 - Moves to mate are hidden unless the player turns them on. The shared code always reports them, and the app hides them.
 - The theme sets the board colours too. There is no separate board setting.
+- Every set of sounds has one for each moment that changes the board. Picking up a piece and a premove are silent in all of them. *Checked by `SoundSetTests`.*
+- Whoever never chose a set of sounds hears Felt, and nothing is saved for them. *Checked by `FeedbackSettingsTests`.*
 - The iOS app has one window. *Checked by `AppInfoTests`.*
 - The website's privacy page has the same words as the policy in the app. *Checked by `mobile/website/test_site.py`.*
 - The website describes what the app does: the lessons, the help that does not count, the devices, and that it is free. Nothing checks this.
