@@ -29,6 +29,9 @@ struct ToolButton: View {
                 Text(title)
                     .textStyle(.toolLabel)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    // Only shrinks for the width.
+                    .fixedSize(horizontal: false, vertical: true)
                     .contentTransition(.opacity)
             }
             .foregroundStyle(palette.ink)
@@ -44,6 +47,9 @@ struct ToolButton: View {
     }
 }
 
+/// Below this width a floating button has no room for an icon beside its words, which then take two lines.
+private let widthForIcon: CGFloat = 110
+
 /// The main action, floating above the content.
 struct MainActionButton: View {
     let title: String
@@ -56,14 +62,16 @@ struct MainActionButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: Spacing.small) {
-                if let systemImage {
-                    ZStack {
-                        Image(systemName: systemImage).fontWeight(.semibold).opacity(isBusy ? 0 : 1)
-                        if isBusy { ProgressView().tint(palette.onAccent).transition(.opacity) }
-                    }
+            ViewThatFits(in: .horizontal) {
+                // Several words shrink a little to stay beside the icon. A single one gives up the icon first.
+                OneLine(
+                    smallestScale: hasSeveralWords ? Self.smallestScale : 1,
+                    minimum: hasSeveralWords ? widthForIcon - 2 * Spacing.small : 0
+                ) {
+                    iconAndTitle
+                    Text(title).lineLimit(1).hidden()
                 }
-                Text(title).lineLimit(1).minimumScaleFactor(0.7).contentTransition(.opacity)
+                titleAlone
             }
             .textStyle(.mainAction)
             .foregroundStyle(palette.onAccent)
@@ -78,6 +86,63 @@ struct MainActionButton: View {
         .accessibilityShowsLargeContentViewer {
             if let systemImage { Label(title, systemImage: systemImage) } else { Text(title) }
         }
+    }
+
+    /// Of the title, on one line.
+    private static let smallestScale: CGFloat = 0.7
+
+    private var hasSeveralWords: Bool { title.contains(" ") }
+
+    private var iconAndTitle: some View {
+        HStack(spacing: Spacing.small) {
+            if let systemImage {
+                ZStack {
+                    Image(systemName: systemImage).fontWeight(.semibold).opacity(isBusy ? 0 : 1)
+                    if isBusy { ProgressView().tint(palette.onAccent).transition(.opacity) }
+                }
+            }
+            Text(title).lineLimit(1).minimumScaleFactor(Self.smallestScale).contentTransition(.opacity)
+        }
+    }
+
+    /// Without the icon, and with the space for a second line if there are several words.
+    private var titleAlone: some View {
+        ZStack {
+            Text(title)
+                .lineLimit(hasSeveralWords ? 2 : 1)
+                .minimumScaleFactor(HoldButton.smallestScale)
+                .multilineTextAlignment(.center)
+                .contentTransition(.opacity)
+                .opacity(isBusy ? 0 : 1)
+            if isBusy { ProgressView().tint(palette.onAccent).transition(.opacity) }
+        }
+        .padding(.vertical, Spacing.tight)
+    }
+}
+
+/// A title on one line, with whatever is beside it, and then the title once more to measure it. The ideal width is the
+/// least that shows the whole title. `ViewThatFits` therefore takes the next view where it would be cut off.
+nonisolated struct OneLine: Layout {
+    /// Of the title.
+    let smallestScale: CGFloat
+    /// The next view also comes where there is less room than this.
+    let minimum: CGFloat
+
+    static func leastWidth(line: CGFloat, title: CGFloat, smallestScale: CGFloat) -> CGFloat {
+        line - title * (1 - smallestScale)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        var size = subviews[0].sizeThatFits(proposal)
+        if proposal.width == nil {
+            let title = subviews[1].sizeThatFits(.unspecified).width
+            size.width = max(minimum, Self.leastWidth(line: size.width, title: title, smallestScale: smallestScale))
+        }
+        return size
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews[0].place(at: bounds.origin, proposal: proposal)
     }
 }
 
@@ -100,10 +165,11 @@ struct HoldButton: View {
 
     var body: some View {
         HStack(spacing: 7) {
-            Image(systemName: systemImage).imageScale(.small)
+            if Self.showsIcon(width: size.width) { Image(systemName: systemImage).imageScale(.small) }
             Text(title)
                 .lineLimit(Self.lines(width: size.width, dynamicTypeSize))
                 .minimumScaleFactor(Self.smallestScale)
+                .multilineTextAlignment(Self.showsIcon(width: size.width) ? .leading : .center)
                 .contentTransition(.opacity)
         }
         .textStyle(.action)
@@ -150,7 +216,11 @@ struct HoldButton: View {
         onHold(false)
     }
 
-    static let smallestScale: CGFloat = 0.7
+    /// Of the words, before they are cut off. The main action goes as far where it has given up its icon.
+    static let smallestScale: CGFloat = 0.6
+
+    /// Not known yet when the button first appears.
+    static func showsIcon(width: CGFloat) -> Bool { width == 0 || width >= widthForIcon }
 
     /// Two lines where one would have to be too small. Elsewhere one, even if it has to shrink a little.
     static func lines(width: CGFloat, _ dynamicTypeSize: DynamicTypeSize) -> Int {
@@ -201,7 +271,8 @@ struct SecondaryButton: View {
                 .textStyle(.action)
                 .foregroundStyle(palette.ink)
                 .multilineTextAlignment(.center)
-                .padding(Spacing.small)
+                .padding(.horizontal, Spacing.tight)
+                .padding(.vertical, Spacing.small)
                 .frame(maxWidth: .infinity, minHeight: ControlSize.secondaryAction)
                 .background(palette.inset, in: .rect(cornerRadius: Radius.button))
                 .contentShape(.rect)

@@ -23,6 +23,7 @@ struct PracticeContentView: View {
             let sides = arrangement == .wide ? PracticeLayout.Sides(viewport: size, safeArea: safeArea) : nil
             // A phone has no place of its own for the result, which comes up in a sheet.
             let usesSheet = arrangement == .phone
+            let reachesEdges = arrangement.boardReachesEdges(safeArea: safeArea)
             // The controls would stick out behind the panel.
             let givesWay = state.result != nil && !usesSheet
             ScrollView {
@@ -34,7 +35,7 @@ struct PracticeContentView: View {
                     )
                         .modifier(HiddenByResult(isHidden: givesWay && sides?.isRoomy != true))
                     BoardView(content: state.board, onTouch: { isTouchingBoard = $0 }) { onAction(.board($0)) }
-                        .clipShape(.rect(cornerRadius: arrangement == .phone ? 0 : Radius.board))
+                        .clipShape(.rect(cornerRadius: reachesEdges ? 0 : Radius.board))
                         .pieceDragsWinOverSwipingBack { point, size in
                             let geometry = BoardGeometry(side: size.width, isFlipped: state.board.isFlipped)
                             return geometry.square(at: point).map(state.board.canPickUp) ?? false
