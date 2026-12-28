@@ -4,7 +4,7 @@ require "fileutils"
 require "minitest/autorun"
 require "tmpdir"
 require "zlib"
-%w[owner_settings foreign_variables release_xcode checkout built_app store_texts store_pictures].each { |file| require_relative "../checks/#{file}" }
+%w[owner_settings foreign_variables release_xcode checkout built_app store_texts store_pictures store_page].each { |file| require_relative "../checks/#{file}" }
 require_relative "../pictures/picture_maker"
 
 module Folders
@@ -262,7 +262,54 @@ class CheckoutTest < Minitest::Test
     assert_equal @checkout.commit, run_git("rev-parse", "refs/tags/#{TAG}", at: @github)
   end
 
+  def test_a_tag_in_master_can_go_to_the_app_store
+    publish(TAG, "develop:master")
+    assert_empty @checkout.submission_problems(TAG)
+    run_git("checkout", "--quiet", "--detach")
+    assert_empty @checkout.submission_problems(TAG)
+    write("repository/new.txt", "")
+    assert_match(/\AThere are changes that are not committed[^\n]*\z/, @checkout.submission_problems(TAG).join("\n"))
+  end
+
+  def test_a_tag_with_a_message_counts_as_its_commit
+    run_git("tag", "--no-sign", "--annotate", "--message", "The first", TAG)
+    publish(TAG, "develop:master")
+    assert_empty @checkout.submission_problems(TAG)
+  end
+
+  def test_a_version_without_a_public_tag_is_not_submitted
+    run_git("push", "--quiet", "origin", "develop:master")
+    run_git("tag", "--no-sign", TAG)
+    assert_match(/GitHub has no tag 0\.0\.1/, @checkout.submission_problems(TAG).join)
+  end
+
+  def test_a_tag_that_is_not_in_master_is_not_submitted
+    run_git("push", "--quiet", "origin", "develop:master")
+    commit
+    publish("develop:refs/tags/#{TAG}")
+    assert_match(/\A0\.0\.1 is not in master on GitHub[^\n]*\z/, @checkout.submission_problems(TAG).join("\n"))
+    # The merge is only on this Mac.
+    run_git("branch", "master", "develop")
+    assert_equal 1, @checkout.submission_problems(TAG).size
+  end
+
+  def test_another_commit_than_that_of_the_tag_is_not_submitted
+    publish("develop:refs/tags/#{TAG}", "develop:master")
+    commit
+    assert_match(/\AThis is not the commit of 0\.0\.1.*git checkout 0\.0\.1\z/, @checkout.submission_problems(TAG).join("\n"))
+  end
+
+  def test_nothing_is_submitted_without_github
+    FileUtils.rm_rf(@github)
+    assert_match(/could not ask GitHub/, @checkout.submission_problems(TAG).join)
+  end
+
   private
+
+  def publish(*what)
+    run_git("tag", "--no-sign", TAG) if what.include?(TAG) && run_git("tag", "--list", TAG).empty?
+    run_git("push", "--quiet", "origin", *what)
+  end
 
   def checkout = Checkout.new(@repository, app: File.join(@repository, "app"))
 
@@ -452,6 +499,210 @@ class StorePicturesTest < Minitest::Test
   def jpeg(width, height)
     "\xFF\xD8".b + "\xFF\xE0".b + [16].pack("n") + "JFIF".b.ljust(14, "\0") + "\xFF\xC0".b + [17, 8, height, width, 3].pack("nCnnC") + "\0".b * 9
   end
+end
+
+# What the lanes say about App Store Connect. submit_test.rb covers how it is read.
+class StorePageTest < Minitest::Test
+  FOLDER = File.expand_path("..", __dir__)
+  TEXTS = StoreTexts.new(File.join(FOLDER, "metadata"))
+  CONTACT = "Some Body, 1 Made-up Street"
+  COUNTRIES = %w[CHN DEU GBR USA VNM].freeze
+
+  def test_a_page_that_is_ready_has_no_problems
+    assert_empty page.problems + page.remarks
+    assert_nil page.settled
+    assert_equal "3", page.build
+  end
+
+  def test_every_set_of_our_screenshots_has_a_place_at_apple
+    assert_equal StorePictures::SETS.keys, StorePage::PICTURE_SETS.keys
+  end
+
+  def test_an_app_that_nobody_has_filled_in_misses_everything
+    nothing = { version: { number: "1.0", state: "PREPARE_FOR_SUBMISSION", release: "AFTER_APPROVAL" }, update: false, builds: [], submissions: [],
+                texts: { "name" => "Chess Endgames Training" }, pictures: {}, categories: { "primary_category" => nil }, age: { answers: {}, rating: nil },
+                rights: nil, prices: [], countries: nil, licence: nil, contact: nil }
+    empty = StorePage.new(nothing, version: "1.0.0", folder: FOLDER)
+    names = ["Version", "Build", "Texts", "Screenshots", "Category", "Age rating", "Content rights", "Copyright", "Price", "Countries", "Licence",
+             "Contact for App Review", "Release"]
+    assert_equal names, empty.problems.map { |problem| problem[/\A[^:]+/] }
+    assert_empty empty.ready + empty.remarks
+  end
+
+  def test_versions_for_testflight_are_refused
+    assert_problem(/0\.0\.2, and below 1\.0\.0 a version is for TestFlight only/, version: { number: "0.0.2" }, ours: "0.0.2")
+    assert_empty page(version: { number: "1.0.1" }, ours: "1.0.1").problems
+  end
+
+  def test_another_version_at_apple_is_refused
+    assert_problem(/has 1\.0, being prepared, and not 1\.0\.0\. Run store_texts/, version: { number: "1.0" })
+    assert_problem(/has 1\.0\.0, in Apple's review, and not 1\.0\.1\. Only one/, version: { state: "IN_REVIEW" }, ours: "1.0.1")
+    assert_match(/has none, and not 1\.0\.0\. Run store_texts/, page(version: nil).problems.first)
+  end
+
+  def test_a_version_that_apple_has_is_settled
+    assert_equal "1.0.0 is waiting for Apple's review.", page(version: { state: "WAITING_FOR_REVIEW" }).settled
+    assert_match(/approved\. Release it by hand/, page(version: { state: "PENDING_DEVELOPER_RELEASE" }).settled)
+    assert_match(/in the App Store/, page(version: { state: "READY_FOR_DISTRIBUTION" }).settled)
+    assert_nil page(version: { state: "IN_REVIEW" }, ours: "1.0.1").settled
+  end
+
+  def test_a_rejected_version_can_be_sent_again_but_not_a_refused_build
+    assert_empty page(version: { state: "REJECTED" }).problems
+    assert_problem(/refused by Apple because of its build/, version: { state: "INVALID_BINARY" })
+    assert_problem(/does not know \(SOMETHING_NEW\)/, version: { state: "SOMETHING_NEW" })
+  end
+
+  def test_an_open_submission_is_in_the_way
+    assert_problem(/objections/, submissions: [{ state: "UNRESOLVED_ISSUES", items: 1 }])
+    assert_problem(/draft/, submissions: [{ state: "READY_FOR_REVIEW", items: 1 }])
+    assert_problem(/in a draft that was not sent/, version: { state: "READY_FOR_REVIEW" }, submissions: [{ state: "READY_FOR_REVIEW", items: 1 }])
+    assert_empty page(submissions: [{ state: "READY_FOR_REVIEW", items: 0 }]).problems
+  end
+
+  def test_only_one_build_that_was_tested_will_do
+    build = { number: "3", state: "VALID", expired: false, testers: ["inside"] }
+    assert_problem(/TestFlight has none of 1\.0\.0/, builds: [])
+    assert_problem(/still processing/, builds: [build.merge(state: "PROCESSING")])
+    assert_problem(/expired/, builds: [build.merge(expired: true)])
+    assert_problem(/no tester/, builds: [build.merge(testers: [])])
+    assert_problem(/has 2 of 1\.0\.0: 10, 9\. The tag is that of the newest, \(10\)/, builds: [build.merge(number: "10"), build.merge(number: "9")])
+    assert_equal "4", page(builds: [build.merge(number: "4"), build.merge(expired: true)]).build
+  end
+
+  # Such as after an upload that was reported as failed, and so has no tag.
+  def test_an_older_build_will_not_do_for_the_newest
+    build = { number: "3", state: "VALID", expired: false, testers: ["inside"] }
+    { { state: "PROCESSING" } => /still processing/, { state: "INVALID" } => /refused/, { state: "FAILED" } => /refused/,
+      { expired: true } => /expired/ }.each do |change, words|
+      builds = [build, build.merge(number: "4", **change)]
+      assert_problem(words, builds: builds)
+      assert_problem(/\(4\) cannot be sent.*The tag is that of \(4\), so \(3\) will not do/, builds: builds)
+      assert_nil page(builds: builds).build
+    end
+  end
+
+  def test_missing_texts_stop_and_other_texts_do_not
+    assert_problem(/keywords not there/, texts: { "keywords" => " " })
+    assert_remark(/description not as in the repository/, texts: { "description" => "Something else" })
+    assert_empty page(texts: { "description" => TEXTS["description"].gsub("\n", "\r\n") }).remarks
+    assert_problem(/release_notes not there/, update: true)
+  end
+
+  def test_screenshots_are_counted_and_compared
+    ready = facts[:pictures]["APP_IPAD_PRO_3GEN_129"]
+    assert_problem(/ipad has 5 of 6/, pictures: { "APP_IPAD_PRO_3GEN_129" => ready.drop(1) })
+    assert_problem(/ipad has 5 of 6/, pictures: { "APP_IPAD_PRO_3GEN_129" => ready.drop(1) + [{ ready: false, checksum: nil }] })
+    assert_remark(/ipad not as in the repository/, pictures: { "APP_IPAD_PRO_3GEN_129" => ready.reverse })
+  end
+
+  def test_the_answers_about_the_content_are_compared
+    assert_problem(/1 of 25 questions have no answer/, age: { answers: { "gambling" => nil } })
+    assert_remark(/gambling not as in age_rating\.json/, age: { answers: { "gambling" => true } })
+    assert_remark(/nine plus, and we expect 4\+/, age: { rating: "NINE_PLUS" })
+    assert_problem(/nothing in the app is from others/, rights: "DOES_NOT_USE_THIRD_PARTY_CONTENT")
+    assert_remark(/Games \(Board\), then Education, which is not/, categories: { "primary_second_sub_category" => nil })
+  end
+
+  def test_only_free_and_without_china_and_vietnam_will_do
+    assert_problem(/not free/, prices: [0.0, 0.99])
+    assert_problem(/offered in Vietnam, where a game needs a licence/, countries: offer("DEU", "GBR", "USA", "VNM"))
+    assert_problem(/not offered in DEU/, countries: offer("GBR", "USA"))
+    # What every country says until the first release.
+    assert_empty page(countries: offer("DEU", "GBR", "USA", statuses: %w[CANNOT_SELL AVAILABLE_FOR_SALE_UNRELEASED_APP])).remarks
+    statuses = %w[CANNOT_SELL TRADER_STATUS_NOT_PROVIDED AVAILABLE_FOR_SALE_UNRELEASED_APP]
+    assert_remark(/Apple reports "trader status not provided" for 3\./, countries: offer("DEU", "GBR", "USA", statuses: statuses))
+  end
+
+  def test_a_list_of_countries_that_is_not_whole_is_refused
+    assert_match(/not complete: China mainland and Vietnam not in it/, page(countries: { new: false, list: [] }).problems.first)
+    assert_problem(/not complete: Vietnam not in it/, countries: { new: false, list: offer("DEU", "GBR", "USA")[:list].reject { |country| country[:id] == "VNM" } })
+    nowhere = page(countries: offer).problems
+    assert_match(/not offered in DEU, GBR, USA/, nowhere.first)
+    assert_match(/Licence: .*only when those for the app are chosen/, nowhere.last)
+    assert_match(/not offered anywhere/, page(countries: { new: false, list: offer[:list].select { |country| %w[CHN VNM].include?(country[:id]) } }).problems.first)
+  end
+
+  # Otherwise nothing could ever be sent.
+  def test_a_country_that_apple_keeps_closed_stops_nothing
+    closed = lambda do |status|
+      { new: false, list: offer("GBR", "USA")[:list].map { |country| country[:id] == "DEU" ? country.merge(statuses: ["CANNOT_SELL", status]) : country } }
+    end
+    assert_remark(/"cannot sell casino" for 1/, countries: closed.call("CANNOT_SELL_CASINO"))
+    assert_match(/2 of 5, all but China mainland and Vietnam and DEU/, page(countries: closed.call("CANNOT_SELL_CASINO")).ready.join)
+    # Says nothing by itself, or is for the owner to solve.
+    %w[AVAILABLE_FOR_SALE_UNRELEASED_APP TRADER_STATUS_NOT_PROVIDED MISSING_RATING].each { |status| assert_problem(/not offered in DEU/, countries: closed.call(status)) }
+  end
+
+  def test_the_licence_needs_the_contact_and_every_country
+    assert_problem(/without your contact/, licence: { text: TEXTS_OF_LICENCE })
+    assert_problem(/without your contact/, licence: { text: "Some other text" })
+    assert_problem(/not for 1 of the countries/, licence: { countries: %w[GBR USA] })
+    assert_remark(/above the contact not as/, licence: { text: "Another\n7. Contact\n#{CONTACT}" })
+  end
+
+  def test_the_contact_is_only_set_or_missing
+    assert_problem(/telephone number missing/, contact: { set: { "telephone number" => false } })
+    assert_problem(/sign-in/, contact: { sign_in: true })
+    assert_remark(/Note for App Review: not as/, contact: { note: "" })
+    refute_match(/Some Body|Made-up/, (page.ready + page.problems + page.remarks).join)
+  end
+
+  def test_it_is_released_by_hand_and_at_once
+    assert_problem(/by itself/, version: { release: "AFTER_APPROVAL" })
+    assert_problem(/by itself/, version: { release: "SCHEDULED" })
+    assert_problem(/in phases/, version: { phased: true })
+    assert page.by_hand?
+    refute page(version: { release: "AFTER_APPROVAL" }).by_hand?
+    refute page(version: { phased: true }).by_hand?
+  end
+
+  private
+
+  TEXTS_OF_LICENCE = File.read(File.join(FOLDER, "licence_agreement.txt"), encoding: "UTF-8").freeze
+
+  def assert_problem(pattern, **changes)
+    found = page(**changes).problems
+    assert_equal 1, found.size, found.join("\n")
+    assert_match pattern, found.first
+  end
+
+  def assert_remark(pattern, **changes)
+    changed = page(**changes)
+    assert_empty changed.problems
+    assert_equal 1, changed.remarks.size, changed.remarks.join("\n")
+    assert_match pattern, changed.remarks.first
+  end
+
+  # The changes go into the facts of a page that is ready.
+  def page(ours: "1.0.0", **changes) = StorePage.new(change(facts, changes), version: ours, folder: FOLDER)
+
+  def change(old, new) = old.merge(new) { |_, one, other| one.is_a?(Hash) && other.is_a?(Hash) ? change(one, other) : other }
+
+  def facts
+    {
+      version: { number: "1.0.0", state: "PREPARE_FOR_SUBMISSION", copyright: file("metadata/copyright.txt"), release: "MANUAL", phased: false, build: nil },
+      update: false,
+      builds: [{ number: "3", state: "VALID", expired: false, testers: %w[inside outside] }],
+      submissions: [],
+      texts: (StoreTexts::LIMITS.keys + StoreTexts::ADDRESSES).to_h { |name| [name, TEXTS[name]] },
+      pictures: StorePage::PICTURE_SETS.to_h { |set, type| [type, pictures(set)] },
+      categories: { "primary_category" => "GAMES", "primary_first_sub_category" => "GAMES_BOARD", "primary_second_sub_category" => "GAMES_STRATEGY",
+                    "secondary_category" => "EDUCATION" },
+      age: { answers: JSON.parse(file("age_rating.json")), rating: "FOUR_PLUS" },
+      rights: "USES_THIRD_PARTY_CONTENT",
+      prices: [0.0],
+      countries: offer("DEU", "GBR", "USA"),
+      licence: { text: TEXTS_OF_LICENCE.sub(/^\[The developer.*\z/m, CONTACT), countries: COUNTRIES },
+      contact: { set: { "first name" => true, "telephone number" => true }, sign_in: false, note: file("metadata/review_information/notes.txt") }
+    }
+  end
+
+  def pictures(set) = Dir.glob("#{FOLDER}/screenshots/en-GB/#{set}-*").sort.map { |path| { ready: true, checksum: Digest::MD5.file(path).hexdigest } }
+
+  def offer(*on, statuses: []) = { new: false, list: COUNTRIES.map { |id| { id: id, on: on.include?(id), statuses: statuses } } }
+
+  def file(name) = File.read(File.join(FOLDER, name), encoding: "UTF-8").strip
 end
 
 # What the pictures show, against the files that the app itself is made from.

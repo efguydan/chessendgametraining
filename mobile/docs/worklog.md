@@ -2,6 +2,14 @@
 
 One short entry per merged pull request, newest first.
 
+## The way into the App Store (December 2026)
+
+- **Landed:** `store_status` shows what App Store Connect has for the App Store and what is still missing, and only reads. `submit` sends the build that was tested on TestFlight to Apple's review. It refuses while anything is missing, below version 1.0.0, or away from a tag in `master`. It asks first, and looks again after the answer.
+- **Decisions:** `submit` uploads nothing and leaves the page alone. The owner releases by hand. If a check turns out to be wrong after the tag is made, the tag is never moved: the version is submitted by hand.
+- **Follow-ups:** the owner's steps in App Store Connect, in [the plan](plans/release.md#what-only-the-owner-can-do). The app's number for the row that rates it.
+- **Review:** nothing goes out without the question. Fixed: after a failed upload an older build than the tagged one could have gone out, the page could change while the question was open, and an error on the way hid that the version may have been sent.
+- **Verified:** the lanes with a stand-in for Apple, which CI now runs too, and each safeguard taken out once. `store_status` against the real App Store Connect, and `submit` as far as its refusal. Not verified: a real submission, and what Apple answers once the page is filled in.
+
 ## Layouts for the iPhone Duo, closed and open (December 2026)
 
 - **Landed:** on an iPhone Duo on its side, a lesson has its text beside a board that is twice as large as before when closed. Home shows everything at once when the phone is open, and the controls beside the board have enough room. Closed and upright, everything is as wide as the board. The main button takes two lines before its words are cut off.
