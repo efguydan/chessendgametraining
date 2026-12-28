@@ -109,7 +109,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.release == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -117,12 +117,18 @@ jobs:
       - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
           # The newest 3.4, and not .ruby-version: GitHub's Linux image does not have every patch
-          # release. The test needs no gems.
+          # release. The gems are the same for all of them.
           ruby-version: "3.4"
-          bundler: none
+          # Installs the gems of the lock file, and keeps them for the next run.
+          bundler-cache: true
+          working-directory: mobile/iosApp
       - name: Test the checks before a release, and check the store texts
         working-directory: mobile/iosApp
         run: ruby fastlane/tests/checks_test.rb
+      # The real lanes, with a stand-in for Apple. No key is needed, and none is here.
+      - name: Test the submission to the App Store
+        working-directory: mobile/iosApp
+        run: ruby fastlane/tests/submit_test.rb
 
   core-jvm:
     name: Shared core (JVM)
