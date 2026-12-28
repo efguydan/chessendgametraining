@@ -101,7 +101,9 @@ nonisolated struct ToolRow: Layout {
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = proposal.replacingUnspecifiedDimensions(by: CGSize(width: 350, height: 0)).width
-        let heights = zip(subviews, widths(in: width)).map {
+        // The main button does not count. Two lines in it shrink instead, or else the board would have to, whenever the
+        // button changes its words.
+        let heights = zip(subviews, widths(in: width)).dropLast().map {
             $0.sizeThatFits(ProposedViewSize(width: $1, height: proposal.height)).height
         }
         return CGSize(width: width, height: heights.max() ?? 0)

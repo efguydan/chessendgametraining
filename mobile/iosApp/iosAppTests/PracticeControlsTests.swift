@@ -15,14 +15,74 @@ struct PracticeControlsTests {
         for title in ["Restart", "Solve", "Stop"] {
             #expect((title as NSString).size(withAttributes: [.font: small]).width <= tool - 2 * Spacing.small)
         }
-        // On two lines without an icon, every word fits at its full size or nearly.
+    }
+
+    /// Windows on an iPad can be narrower than any phone.
+    @Test func theMainButtonIsNeverTheSmallest() {
+        for row in stride(from: 100.0, through: 420, by: 1) {
+            let tool = ToolRow.toolWidth(in: row)
+            #expect(row - 2 * (tool + Spacing.small) >= tool - 0.01, "\(row) points")
+        }
+        #expect(abs(ToolRow.toolWidth(in: 159) - 143 / 3) < 0.01)
+    }
+
+    /// In the rows above, at every size of text that the button takes. Where a title does not fit on one line, each
+    /// word has to fit on one of two.
+    @Test(arguments: [88, 124, 130, 143] as [CGFloat])
+    func everyWordOfTheMainButtonFits(width: CGFloat) throws {
         let font = try appFont(.extraBold, size: 19)
         let ways: [WayOn] = [.nextPosition, .randomPosition, .tryAgain, .nextLesson(""), .allLessons]
-        let titles = [PracticePresentation.moveHintTitle] + ways.map(PracticePresentation.title)
-        for word in titles.flatMap({ $0.split(separator: " ") }) {
-            let needed = (String(word) as NSString).size(withAttributes: [.font: font]).width
-            #expect(needed * 0.9 <= main - 2 * Spacing.small, "\(word) in \(main) points")
+        let titles = [PracticePresentation.hintTitle, PracticePresentation.moveHintTitle, "Finish it"]
+            + ways.map(PracticePresentation.title)
+        for size in DynamicTypeSize.allCases where size <= .accessibility1 {
+            let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(size))
+            let grown = UIFontMetrics(forTextStyle: .title3).scaledFont(for: font, compatibleWith: traits)
+            for word in titles.flatMap({ $0.split(separator: " ") }) {
+                let needed = (String(word) as NSString).size(withAttributes: [.font: grown]).width
+                let smallest = needed * HoldButton.smallestScale
+                #expect(smallest <= width - 2 * Spacing.small, "\(word) in \(width) points at \(size)")
+            }
         }
+    }
+
+    /// Two lines are higher than the button itself at these sizes of text.
+    @Test(arguments: [
+        // A closed iPhone Duo on its side. There is so little room that several words always take two.
+        ("Hint", 88, .accessibility1, false), ("Try again", 88, .xxLarge, true),
+        // An open one, and a closed one that is upright.
+        ("Try again", 124, .accessibility1, false), ("Next position", 124, .accessibility1, true),
+        ("Next position", 130, .accessibility1, true),
+        // An iPhone 18 Pro.
+        ("Next position", 170, .accessibility1, false), ("Random position", 170, .accessibility1, true)
+    ] as [(String, CGFloat, DynamicTypeSize, Bool)])
+    func aTitleTakesTwoLinesBeforeItIsCutOff(
+        title: String, width: CGFloat, textSize: DynamicTypeSize, takesTwo: Bool
+    ) throws {
+        _ = try appFont(.extraBold, size: 19)
+        let button = MainActionButton(title: title) {}.dynamicTypeSize(textSize)
+        let size = UIHostingController(rootView: button).sizeThatFits(in: CGSize(width: width, height: 1000))
+        #expect((size.height > ControlSize.tool) == takesTwo)
+    }
+
+    /// The icon takes its own width, and only the title shrinks.
+    @Test func theLeastWidthOfALineShrinksOnlyTheTitle() {
+        #expect(abs(OneLine.leastWidth(line: 123, title: 100, smallestScale: 0.7) - 93) < 0.01)
+        #expect(OneLine.leastWidth(line: 123, title: 100, smallestScale: 1) == 123)
+    }
+
+    /// The board on a phone takes what the tools leave, so it would jump if two lines made them higher.
+    @Test(arguments: [232, 330, 343] as [CGFloat]) func theRowKeepsItsHeight(width: CGFloat) throws {
+        _ = try appFont(.extraBold, size: 19)
+        func height(_ title: String) -> CGFloat {
+            let row = ToolRow {
+                ToolButton(title: "Restart", systemImage: "arrow.counterclockwise") {}
+                ToolButton(title: "Solve", systemImage: "play") {}
+                MainActionButton(title: title) {}
+            }
+            return UIHostingController(rootView: row.dynamicTypeSize(.accessibility1))
+                .sizeThatFits(in: CGSize(width: width, height: 1000)).height
+        }
+        #expect(height("Hint") == height("Random position"))
     }
 
     /// From half an iPad's narrowest window to a phone on its side.

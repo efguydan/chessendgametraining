@@ -63,9 +63,15 @@ struct MainActionButton: View {
     var body: some View {
         Button(action: action) {
             ViewThatFits(in: .horizontal) {
-                // Several words shrink a little to stay beside the icon. A single one is short enough without that.
-                iconAndTitle.frame(idealWidth: title.contains(" ") ? widthForIcon - 2 * Spacing.small : nil)
-                titleOnTwoLines
+                // Several words shrink a little to stay beside the icon. A single one gives up the icon first.
+                OneLine(
+                    smallestScale: hasSeveralWords ? Self.smallestScale : 1,
+                    minimum: hasSeveralWords ? widthForIcon - 2 * Spacing.small : 0
+                ) {
+                    iconAndTitle
+                    Text(title).lineLimit(1).hidden()
+                }
+                titleAlone
             }
             .textStyle(.mainAction)
             .foregroundStyle(palette.onAccent)
@@ -82,6 +88,11 @@ struct MainActionButton: View {
         }
     }
 
+    /// Of the title, on one line.
+    private static let smallestScale: CGFloat = 0.7
+
+    private var hasSeveralWords: Bool { title.contains(" ") }
+
     private var iconAndTitle: some View {
         HStack(spacing: Spacing.small) {
             if let systemImage {
@@ -90,21 +101,48 @@ struct MainActionButton: View {
                     if isBusy { ProgressView().tint(palette.onAccent).transition(.opacity) }
                 }
             }
-            Text(title).lineLimit(1).minimumScaleFactor(0.7).contentTransition(.opacity)
+            Text(title).lineLimit(1).minimumScaleFactor(Self.smallestScale).contentTransition(.opacity)
         }
     }
 
-    /// Without the icon, and with the space for a second line.
-    private var titleOnTwoLines: some View {
+    /// Without the icon, and with the space for a second line if there are several words.
+    private var titleAlone: some View {
         ZStack {
             Text(title)
-                .lineLimit(2)
-                .minimumScaleFactor(0.7)
+                .lineLimit(hasSeveralWords ? 2 : 1)
+                .minimumScaleFactor(HoldButton.smallestScale)
                 .multilineTextAlignment(.center)
                 .contentTransition(.opacity)
                 .opacity(isBusy ? 0 : 1)
             if isBusy { ProgressView().tint(palette.onAccent).transition(.opacity) }
         }
+        .padding(.vertical, Spacing.tight)
+    }
+}
+
+/// A title on one line, with whatever is beside it, and then the title once more to measure it. The ideal width is the
+/// least that shows the whole title. `ViewThatFits` therefore takes the next view where it would be cut off.
+nonisolated struct OneLine: Layout {
+    /// Of the title.
+    let smallestScale: CGFloat
+    /// The next view also comes where there is less room than this.
+    let minimum: CGFloat
+
+    static func leastWidth(line: CGFloat, title: CGFloat, smallestScale: CGFloat) -> CGFloat {
+        line - title * (1 - smallestScale)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        var size = subviews[0].sizeThatFits(proposal)
+        if proposal.width == nil {
+            let title = subviews[1].sizeThatFits(.unspecified).width
+            size.width = max(minimum, Self.leastWidth(line: size.width, title: title, smallestScale: smallestScale))
+        }
+        return size
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews[0].place(at: bounds.origin, proposal: proposal)
     }
 }
 
@@ -178,7 +216,8 @@ struct HoldButton: View {
         onHold(false)
     }
 
-    static let smallestScale: CGFloat = 0.7
+    /// Of the words, before they are cut off. The main action goes as far where it has given up its icon.
+    static let smallestScale: CGFloat = 0.6
 
     /// Not known yet when the button first appears.
     static func showsIcon(width: CGFloat) -> Bool { width == 0 || width >= widthForIcon }
