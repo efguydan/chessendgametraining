@@ -106,6 +106,16 @@ struct SettingsViewModelTests {
     }
 }
 
+struct SoundSetTests {
+    @Test(arguments: SoundSet.allCases) func everyMomentThatChangesTheBoardHasASound(set: SoundSet) {
+        let bundle = Bundle(for: AppServices.self)
+        let silent = FeedbackCue.allCases.filter { cue in
+            bundle.url(forResource: "\(set.rawValue)-\(cue.rawValue)", withExtension: "caf") == nil
+        }
+        #expect(silent == [.pickUp, .premove])
+    }
+}
+
 struct OpponentStrengthTests {
     @Test func theDefaultIsStrong() throws {
         // Straight from the shared code, because services for testing change the settings.
@@ -158,11 +168,43 @@ struct FeedbackSettingsTests {
         #expect(FeedbackSettings(defaults: defaults).playsHaptics)
     }
 
+    /// Also for people who had the app before there were sets.
+    @Test func everybodyWhoNeverChoseHearsFelt() throws {
+        let name = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+
+        #expect(FeedbackSettings(defaults: defaults).soundSet == .felt)
+        defaults.set(false, forKey: "playsSounds")
+        defaults.set(true, forKey: "playsHaptics")
+        let settings = FeedbackSettings(defaults: defaults)
+        #expect(settings.soundSet == .felt)
+        settings.playsSounds = true
+        // So that a later version can still change the default.
+        #expect(defaults.object(forKey: "soundSet") == nil)
+
+        settings.soundSet = .plain
+        #expect(FeedbackSettings(defaults: defaults).soundSet == .plain)
+        settings.soundSet = .felt
+        #expect(defaults.string(forKey: "soundSet") == "felt")
+        defaults.set("harpsichord", forKey: "soundSet")
+        #expect(FeedbackSettings(defaults: defaults).soundSet == .felt)
+        #expect(defaults.string(forKey: "soundSet") == "harpsichord")
+    }
+
     @Test func trialRunsCanBeSilent() throws {
         let services = try AppServices.forTesting(engine: ScriptedEngine())
         LaunchOptions(arguments: ["Endgames", "-sound", "off"]).apply(to: services)
         #expect(!services.feedbackSettings.playsSounds)
         #expect(services.feedbackSettings.playsHaptics)
+    }
+
+    @Test func trialRunsCanHaveOtherSounds() throws {
+        let services = try AppServices.forTesting(engine: ScriptedEngine())
+        LaunchOptions(arguments: ["Endgames", "-soundSet", "harpsichord"]).apply(to: services)
+        #expect(services.feedbackSettings.soundSet == .felt)
+        LaunchOptions(arguments: ["Endgames", "-soundSet", "wood"]).apply(to: services)
+        #expect(services.feedbackSettings.soundSet == .wood)
     }
 
     @Test func trialRunsCanChangeOneSetting() throws {
@@ -172,11 +214,5 @@ struct FeedbackSettingsTests {
         #expect(before.allowsPremoves)
         LaunchOptions(arguments: ["Endgames", "-premoves", "off"]).apply(to: services)
         #expect(repository.settings.value.practice == before.with(allowsPremoves: false))
-    }
-
-    @Test func everyMomentThatChangesTheBoardHasASound() {
-        let bundle = Bundle(for: AppServices.self)
-        let silent = FeedbackCue.allCases.filter { bundle.url(forResource: $0.rawValue, withExtension: "caf") == nil }
-        #expect(silent == [.pickUp, .premove])
     }
 }

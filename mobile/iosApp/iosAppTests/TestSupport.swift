@@ -44,9 +44,13 @@ nonisolated final class ScriptedEngine: PlatformEngine, @unchecked Sendable {
 
 final class RecordingFeedback: FeedbackPlaying {
     private(set) var cues: [FeedbackCue] = []
+    /// The sets of the samples, and `nil` where one was stopped.
+    private(set) var samples: [SoundSet?] = []
     private(set) var announcements: [String] = []
 
     func play(_ cue: FeedbackCue) { cues.append(cue) }
+    func playSample(of set: SoundSet) { samples.append(set) }
+    func stopSample() { samples.append(nil) }
     func announce(_ text: String) { announcements.append(text) }
 }
 

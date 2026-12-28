@@ -20,6 +20,7 @@ import Foundation
 /// - `-theme`, `-mode`, `-pieces`: change the look, such as `-theme green -mode light -pieces classic`.
 /// - `-movesToMate on|off`, `-tablebase on|off`, `-premoves on|off`, `-easyWins ask|solve|playOn`: change settings.
 /// - `-sound on|off`: plays sounds or not. Turn them off for trial runs, which play through the Mac's speakers.
+/// - `-soundSet felt|wood|marimba|plain`: chooses the sounds.
 /// - `-storage temporary`: starts with no progress and the default settings, and keeps nothing.
 /// - `-storage <folder>`: keeps progress and settings in that folder, apart from the player's own.
 struct LaunchOptions {
@@ -86,6 +87,7 @@ struct LaunchOptions {
 
     func apply(to services: AppServices) {
         if let playsSounds = isOn("sound") { services.feedbackSettings.playsSounds = playsSounds }
+        if let soundSet = values["soundSet"].flatMap(SoundSet.init) { services.feedbackSettings.soundSet = soundSet }
 
         let repository = services.graph.settingsRepository
         let settings = repository.settings.value
