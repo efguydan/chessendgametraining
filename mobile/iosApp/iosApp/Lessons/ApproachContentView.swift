@@ -18,7 +18,8 @@ struct ApproachContentView: View {
                     ApproachSteps(steps: text.steps, onAction: onAction)
                     MistakeCard(mistake: text.mistake)
                     AINote(words: text.aiNote)
-                    classicLessons
+                    // Apart from the text, like the positions of a lesson.
+                    classicLessons.padding(.top, Spacing.medium)
                 }
             } else {
                 GeometryReader { proxy in
