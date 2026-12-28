@@ -56,7 +56,7 @@ python3 -m venv .venv && .venv/bin/pip install -r ../requirements.txt
 
 It ends with "ALL CHECKS PASSED", or with a list of problems. With `--offline` it stops at the first position that is not in the cache yet, and prints only that one. After adding positions, run it once without `--offline` and commit the cache.
 
-CI runs it on every pull request that changes something it reads. A note in each lesson tells the player that the text was written with AI, that the moves are checked by computer, and that the explanations may be wrong. This check is what makes the second part true.
+CI runs it on every pull request that changes something it reads. A note in each lesson, classic or short, tells the player that the moves are checked by the engine, and that the explanations are written with AI and may be wrong. This check keeps the first part true.
 
 ### What it proves
 
@@ -76,6 +76,22 @@ Without the tablebase:
 
 `MARKED` in `check.py` says for each lesson what its area or squares must be. A lesson whose marks show something new needs a new rule there.
 
+### What the engine says
+
+Players know Stockfish as the engine of the app, so the note needs its judgement too, and not only the tablebase's. The script wants one for every good move: the player's moves in the main lines and the examples, the moves behind the hints, and the moves in the claims that keep a win or a draw. Moves that end the game need none.
+
+**The rule:** after the move, a win is still a mate or a score of at least five pawns, and a draw is a level score, less than one pawn. A move without an answer fails the check, and so do an answer that does not fit and one that no lesson needs.
+
+**The answers** are in `engine-answers.jsonl`, with the score for the side that plays the move, as `cp` in hundredths of a pawn or as moves to `mate`, and the depth. In December 2026 Stockfish 19 judged 379 moves, with its standard network and without endgame tables. It searched 20 million positions for each, ten times as many for five wins that were not clear yet, and a hundred times as many for one of these.
+
+**The wrong bishop** is the exception. Stockfish does not see that this bishop cannot win, and gives the attacker 1.2 to 1.5 pawns in five of these draws, also after 2 billion positions. There a draw may have a score of up to two pawns. The tablebase proves all five.
+
+**To ask again** after adding or changing a move, give the script a Stockfish. It asks only about moves without an answer, and adds the answers to the file. Delete the lines that no lesson needs any more.
+
+```bash
+.venv/bin/python check.py --offline --stockfish /path/to/stockfish
+```
+
 ### What it does not prove
 
 Most sentences explain, advise or tell history, and no check covers them. They were read by hand, and so were the titles, the wording of the hints and the rest of `spoken`. That an arrow is the one worth showing was decided by hand too. Claims of the kind `fact` or `advice` belong here: a `fact` names where a statement comes from, and an `advice` only says that somebody read it. `--manual` lists all of it but `spoken`. After changing a text, read what the list says about it.
@@ -93,6 +109,7 @@ For the short lessons that is most of the plans: whether they are good advice, a
 | File | What it holds |
 | --- | --- |
 | `claims.json` | Quotes from the text, each with its check, and the moves each hint points to. A changed sentence needs a changed quote. It also has a line for each position where many moves keep the result, to show that careless play fails. |
+| `engine-answers.jsonl` | What Stockfish says about each good move, one on each line |
 | `longest.json` | The longest wins of three endings, from [syzygy-tables.info](https://syzygy-tables.info) |
 | `tablebase-cache.jsonl` | The answers of the tablebase, one position on each line |
 
