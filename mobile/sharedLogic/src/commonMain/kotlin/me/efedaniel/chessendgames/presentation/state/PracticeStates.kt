@@ -147,7 +147,8 @@ public sealed class PracticeUiAction {
 
     /**
      * Another screen of the app covers the board. It keeps premoves back in the same way as [SetAway], and apart from
-     * it: a player who comes back to the app still does not see the board while it is covered.
+     * it: a player who comes back to the app still does not see the board while it is covered. Finishing an easy win
+     * waits as well.
      */
     public data class SetCovered(val isCovered: Boolean) : PracticeUiAction()
 }

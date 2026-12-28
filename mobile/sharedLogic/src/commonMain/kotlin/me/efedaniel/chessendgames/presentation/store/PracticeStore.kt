@@ -165,6 +165,7 @@ public class PracticeStore internal constructor(
             is PracticeUiAction.SetCovered -> {
                 isCovered = action.isCovered
                 showReplyAgain()
+                if (isSolvingTrivialPosition) solveTrivialPosition()
             }
         }
         publish()
@@ -328,6 +329,7 @@ public class PracticeStore internal constructor(
         if (canRequestReply) think(PracticeActivity.REPLYING)
     }
 
+    /** Waits while the board is covered, and then begins with the next move. The player should see how it ends. */
     private fun solveTrivialPosition() {
         isSolvingTrivialPosition = true
         think(PracticeActivity.SOLVING)
@@ -347,6 +349,7 @@ public class PracticeStore internal constructor(
         outcome = null
         this.activity = activity
         if (activity != PracticeActivity.REPLYING) keepPremoves(0)
+        if (isSolvingTrivialPosition && isCovered) return
         thinking = scope.launch {
             do {
                 val advice = try {

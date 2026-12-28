@@ -84,7 +84,7 @@ While the opponent is replying, `Premove` queues a move for the player. `premove
 - **Not possible.** If the first premove is not legal, the whole queue goes, and the notice `PremoveNotPossible` says which move it was.
 - **Holding.** `HoldPremoves` keeps the next premove back while the player decides whether to clear the queue. The hold ends with the queue.
 - **Being away.** After `SetAway`, for example because another app is in front, no premove is played. When the player is back, the reply shows for its whole time again.
-- **Being covered.** `SetCovered` does the same while another screen of the app is on top of the game. The two are apart, because the player can leave the app and come back while the board is still covered. A premove waits until both are over. Nothing else changes: the opponent replies, and the attempt stays clean.
+- **Being covered.** `SetCovered` does the same while another screen of the app is on top of the game. The two are apart, because the player can leave the app and come back while the board is still covered. A premove waits until both are over. The automatic finish of an easy win waits only for the board, and makes no move while it is covered. Nothing else changes: the opponent replies, and the attempt stays clean.
 - **Resting hint.** For 600 ms after the queue has emptied, `canRequestHint` is false, because Hint takes the place of the button that clears.
 - **Clearing.** Interrupting the opponent, restarting, moving both sides, a failed search, the end of the game and turning the setting off clear the queue.
 - **Easy wins.** The question comes at the same moment as without premoves, and they wait behind it. Playing on continues with them, and finishing the win clears them.
