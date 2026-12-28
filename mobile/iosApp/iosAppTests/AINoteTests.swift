@@ -39,13 +39,18 @@ struct AINoteTests {
         #expect(try height(longer) > height(state))
     }
 
-    @Test func itsLinkIsHighEnoughToTouch() throws {
+    /// Touches count on the whole label and nowhere else. No test can touch it, so try that by hand after a change.
+    @Test func theLabelOfItsLinkIsHighEnoughToTouch() throws {
         _ = try appFont(.semiBold, size: 15)
+        let link = AINote(words: "").link
         for textSize in DynamicTypeSize.allCases {
-            let link = TextLink(LessonPresentation.reportMistake, destination: AppInfo.issues)
-            let words = UIHostingController(rootView: link.dynamicTypeSize(textSize))
-                .sizeThatFits(in: CGSize(width: 300, height: 1000))
-            #expect(words.height > 0 && words.height + 2 * AINote.reachOfLink >= ControlSize.touch, "\(textSize)")
+            let label = height(link.label.dynamicTypeSize(textSize))
+            #expect(label >= ControlSize.touch, "\(textSize)")
+            #expect(height(link.dynamicTypeSize(textSize)) < label, "The page leaves room for the words only")
         }
+    }
+
+    private func height(_ view: some View) -> CGFloat {
+        UIHostingController(rootView: view).sizeThatFits(in: CGSize(width: 300, height: 1000)).height
     }
 }
