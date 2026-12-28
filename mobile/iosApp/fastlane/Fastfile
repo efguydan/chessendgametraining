@@ -8,12 +8,15 @@
 #   bundle exec fastlane testers         sends our version to Apple's review, and then to testers from outside
 #   bundle exec fastlane store_texts     sends the texts for the App Store. Submits nothing
 #   bundle exec fastlane store_pictures  sends the screenshots. Submits nothing
+#   bundle exec fastlane store_status    shows what the App Store has, and what is still missing. Only reads
 
 require "open3"
 require "shellwords"
 
 FOLDER = File.expand_path(__dir__)
-%w[owner_settings foreign_variables release_xcode checkout built_app store_texts store_pictures].each { |file| require File.join(FOLDER, "checks", file) }
+%w[owner_settings foreign_variables release_xcode checkout built_app store_texts store_pictures store_page store_reader].each do |file|
+  require File.join(FOLDER, "checks", file)
+end
 require File.join(FOLDER, "pictures", "picture_maker")
 
 APP_FOLDER = File.dirname(FOLDER)
@@ -163,6 +166,19 @@ platform :ios do
     stop_for(pictures.problems)
     fill_store_page(settings, screenshots_path: PICTURES, overwrite_screenshots: true, skip_metadata: true, run_precheck_before_submit: false)
   end
+
+  desc "Shows what App Store Connect has for the App Store, and what is still missing before a version can be submitted. Only reads"
+  lane :store_status do
+    page = store_page(sign_in(owner_settings))
+    show(page)
+    if page.settled
+      UI.success(page.settled)
+    elsif page.problems.any?
+      UI.important("Missing before #{VERSION} can be submitted:\n#{list(page.problems)}")
+    else
+      UI.success("Nothing is missing that Apple tells us about. Next, from the commit of the tag #{VERSION}: bundle exec fastlane submit")
+    end
+  end
 end
 
 # deliver makes or renames the version first, and asks after that.
@@ -210,7 +226,7 @@ def xcode_problems
 end
 
 # Signs in with the key, and stops unless the key, the team and the app belong together.
-def connect(settings)
+def sign_in(settings)
   begin
     key = app_store_connect_api_key(key_id: settings.api_key_id, issuer_id: settings.api_issuer_id, key_filepath: settings.api_key_file, duration: 1200)
     app_id = Spaceship::ConnectAPI::BundleId.find(BUNDLE_ID)
@@ -222,13 +238,31 @@ def connect(settings)
   stop_for(["#{BUNDLE_ID} is not in the account of this key. It is probably the key of another team."]) unless app_id
   stop_for(["#{BUNDLE_ID} belongs to another team than team_id says."]) unless app_id.seed_id == settings.team_id
   stop_for(["App Store Connect has no app for #{BUNDLE_ID} yet. Make it first: Apps, the plus sign, New App."]) unless app
-  if released && Gem::Version.new(VERSION) <= Gem::Version.new(released)
-    stop_for(["#{released} is already in the App Store. Raise MARKETING_VERSION in Config.xcconfig, now #{VERSION}."])
+  { key: key, app: app, released: released }
+end
+
+# For the lanes that send something for a version. It has to be newer than the one in the App Store.
+def connect(settings)
+  account = sign_in(settings)
+  if account[:released] && Gem::Version.new(VERSION) <= Gem::Version.new(account[:released])
+    stop_for(["#{account[:released]} is already in the App Store. Raise MARKETING_VERSION in Config.xcconfig, now #{VERSION}."])
   end
 
   # Also counts uploads that failed, so a number is never used twice.
-  newest = latest_testflight_build_number(api_key: key, app_identifier: BUNDLE_ID, initial_build_number: 0)
-  { key: key, next_build: newest.to_i + 1 }
+  newest = latest_testflight_build_number(api_key: account[:key], app_identifier: BUNDLE_ID, initial_build_number: 0)
+  { key: account[:key], next_build: newest.to_i + 1 }
+end
+
+def store_page(account)
+  StorePage.new(StoreReader.new(account[:app], version: VERSION).facts, version: VERSION, folder: FOLDER)
+rescue StoreReader::Problem => e
+  UI.user_error!("App Store Connect did not answer as expected about #{e.message}. Look again in some minutes: bundle exec fastlane store_status")
+end
+
+def show(page)
+  UI.message("App Store Connect has:\n#{list(page.ready)}") if page.ready.any?
+  UI.important("Look at this. It stops nothing:\n#{list(page.remarks)}") if page.remarks.any?
+  UI.important("Apple does not tell us these, so look yourself in App Store Connect:\n#{list(StorePage::BY_HAND)}")
 end
 
 def archive_app(build:, team_id: nil, **options)
