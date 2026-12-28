@@ -156,3 +156,13 @@ struct RowNumber: View {
         .accessibilityHidden(true)
     }
 }
+
+extension AnyTransition {
+    /// For what a row shows when it opens. The rows below move past where it is, so it is gone before that, and comes
+    /// after.
+    static var opening: AnyTransition {
+        .asymmetric(
+            insertion: .opacity.animation(Motion.change.delay(0.12)), removal: .opacity.animation(Motion.press)
+        )
+    }
+}

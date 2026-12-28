@@ -7,6 +7,8 @@ import Foundation
 /// - `-position <category>.<subcategory>.<index>`: opens a position from the catalogue, counting from 0.
 /// - `-category <category>`, `-screen lessons` and `-screen settings`: open another screen.
 /// - `-lesson <id>`: opens a lesson, such as `-lesson lucena`. With `-lesson lucena.1`, its second position.
+/// - `-approach <category>.<subcategory>`: opens how to approach a subcategory, counting from 0. With a position, as in
+///   `-approach 6.0.5`, it opens on top of a game there.
 /// - `-puzzle <moves>`: opens a random mate puzzle, or the one with `-fen <fen>`.
 /// - `-fen <fen>` and `-goal win|draw`: opens any position.
 /// - `-moves "e2e4 e7e5"`: plays these moves of both sides on the practice screen. Then the opponent plays as usual, but
@@ -63,6 +65,7 @@ struct LaunchOptions {
         default: break
         }
         if let path = values["lesson"].flatMap({ lessonPath($0, in: graph.lessonCatalog) }) { return path }
+        if let path = values["approach"].flatMap({ approachPath($0, in: graph.approachCatalog) }) { return path }
         let category = values["category"].flatMap(Int.init).map(Route.category)
         return [category, start(in: graph.positionCatalog).map(Route.practice)].compactMap(\.self)
     }
@@ -72,6 +75,16 @@ struct LaunchOptions {
         guard let id = parts.first, catalog.lesson(id: id) != nil else { return nil }
         let position = parts.dropFirst().first.flatMap(Int32.init).map { LessonPositionId(lesson: id, index: $0) }
         return [.lessons, .lesson(id)] + (position.map { [.practice(.lesson($0))] } ?? [])
+    }
+
+    private func approachPath(_ value: String, in catalog: ApproachCatalog) -> [Route]? {
+        let place = value.split(separator: ".").compactMap { Int32($0) }
+        guard (2...3).contains(place.count) else { return nil }
+        let game = place.count == 3
+            ? PositionId(category: place[0], subcategory: place[1], index: place[2]) : nil
+        let subcategory = SubcategoryId(category: place[0], subcategory: place[1])
+        guard let page = ApproachPresentation.route(to: subcategory, from: game, in: catalog) else { return nil }
+        return [.category(Int(place[0]))] + (game.map { [.practice(.position($0))] } ?? []) + [page]
     }
 
     private func start(in catalog: PositionCatalog) -> PracticeStart? {

@@ -33,6 +33,10 @@ struct RootView: View {
                         }
                         .animation(Motion.change, value: id)
                         .onChange(of: id) { AccessibilityNotification.ScreenChanged().post() }
+                    case .approach(let subcategory, let game):
+                        ApproachScreen(services: services, subcategory: subcategory, game: game) {
+                            open($0, from: route)
+                        }
                     case .practice(let start):
                         PracticeScreen(services: services, start: start) { open($0, from: route) }
                     case .settings:
