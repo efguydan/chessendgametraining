@@ -29,6 +29,7 @@ struct ToolButton: View {
                 Text(title)
                     .textStyle(.toolLabel)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.6)
                     .contentTransition(.opacity)
             }
             .foregroundStyle(palette.ink)
@@ -44,6 +45,9 @@ struct ToolButton: View {
     }
 }
 
+/// Below this width a floating button has no room for an icon beside its words, which then take two lines.
+private let widthForIcon: CGFloat = 110
+
 /// The main action, floating above the content.
 struct MainActionButton: View {
     let title: String
@@ -56,14 +60,10 @@ struct MainActionButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: Spacing.small) {
-                if let systemImage {
-                    ZStack {
-                        Image(systemName: systemImage).fontWeight(.semibold).opacity(isBusy ? 0 : 1)
-                        if isBusy { ProgressView().tint(palette.onAccent).transition(.opacity) }
-                    }
-                }
-                Text(title).lineLimit(1).minimumScaleFactor(0.7).contentTransition(.opacity)
+            ViewThatFits(in: .horizontal) {
+                // Several words shrink a little to stay beside the icon. A single one is short enough without that.
+                iconAndTitle.frame(idealWidth: title.contains(" ") ? widthForIcon - 2 * Spacing.small : nil)
+                titleOnTwoLines
             }
             .textStyle(.mainAction)
             .foregroundStyle(palette.onAccent)
@@ -77,6 +77,31 @@ struct MainActionButton: View {
         .animation(Motion.change, value: isBusy)
         .accessibilityShowsLargeContentViewer {
             if let systemImage { Label(title, systemImage: systemImage) } else { Text(title) }
+        }
+    }
+
+    private var iconAndTitle: some View {
+        HStack(spacing: Spacing.small) {
+            if let systemImage {
+                ZStack {
+                    Image(systemName: systemImage).fontWeight(.semibold).opacity(isBusy ? 0 : 1)
+                    if isBusy { ProgressView().tint(palette.onAccent).transition(.opacity) }
+                }
+            }
+            Text(title).lineLimit(1).minimumScaleFactor(0.7).contentTransition(.opacity)
+        }
+    }
+
+    /// Without the icon, and with the space for a second line.
+    private var titleOnTwoLines: some View {
+        ZStack {
+            Text(title)
+                .lineLimit(2)
+                .minimumScaleFactor(0.7)
+                .multilineTextAlignment(.center)
+                .contentTransition(.opacity)
+                .opacity(isBusy ? 0 : 1)
+            if isBusy { ProgressView().tint(palette.onAccent).transition(.opacity) }
         }
     }
 }
@@ -100,10 +125,11 @@ struct HoldButton: View {
 
     var body: some View {
         HStack(spacing: 7) {
-            Image(systemName: systemImage).imageScale(.small)
+            if Self.showsIcon(width: size.width) { Image(systemName: systemImage).imageScale(.small) }
             Text(title)
                 .lineLimit(Self.lines(width: size.width, dynamicTypeSize))
                 .minimumScaleFactor(Self.smallestScale)
+                .multilineTextAlignment(Self.showsIcon(width: size.width) ? .leading : .center)
                 .contentTransition(.opacity)
         }
         .textStyle(.action)
@@ -151,6 +177,9 @@ struct HoldButton: View {
     }
 
     static let smallestScale: CGFloat = 0.7
+
+    /// Not known yet when the button first appears.
+    static func showsIcon(width: CGFloat) -> Bool { width == 0 || width >= widthForIcon }
 
     /// Two lines where one would have to be too small. Elsewhere one, even if it has to shrink a little.
     static func lines(width: CGFloat, _ dynamicTypeSize: DynamicTypeSize) -> Int {
@@ -201,7 +230,8 @@ struct SecondaryButton: View {
                 .textStyle(.action)
                 .foregroundStyle(palette.ink)
                 .multilineTextAlignment(.center)
-                .padding(Spacing.small)
+                .padding(.horizontal, Spacing.tight)
+                .padding(.vertical, Spacing.small)
                 .frame(maxWidth: .infinity, minHeight: ControlSize.secondaryAction)
                 .background(palette.inset, in: .rect(cornerRadius: Radius.button))
                 .contentShape(.rect)

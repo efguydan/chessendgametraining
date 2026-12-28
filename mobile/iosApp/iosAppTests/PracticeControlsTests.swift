@@ -6,12 +6,31 @@ import Testing
 
 /// Views whose size decides whether the player can read them.
 struct PracticeControlsTests {
+    /// A row of tools on a closed iPhone Duo on its side, on an open one, and on an iPhone SE.
+    @Test(arguments: [(232, 64, 88), (280, 66, 132), (343, 92, 143), (560, 92, 360)] as [(CGFloat, CGFloat, CGFloat)])
+    func theMainButtonHasRoom(row: CGFloat, tool: CGFloat, main: CGFloat) throws {
+        #expect(ToolRow.toolWidth(in: row) == tool)
+        #expect(row - 2 * (tool + Spacing.small) == main)
+        let small = try appFont(.semiBold, size: 13)
+        for title in ["Restart", "Solve", "Stop"] {
+            #expect((title as NSString).size(withAttributes: [.font: small]).width <= tool - 2 * Spacing.small)
+        }
+        // On two lines without an icon, every word fits at its full size or nearly.
+        let font = try appFont(.extraBold, size: 19)
+        let ways: [WayOn] = [.nextPosition, .randomPosition, .tryAgain, .nextLesson(""), .allLessons]
+        let titles = [PracticePresentation.moveHintTitle] + ways.map(PracticePresentation.title)
+        for word in titles.flatMap({ $0.split(separator: " ") }) {
+            let needed = (String(word) as NSString).size(withAttributes: [.font: font]).width
+            #expect(needed * 0.9 <= main - 2 * Spacing.small, "\(word) in \(main) points")
+        }
+    }
+
     /// From half an iPad's narrowest window to a phone on its side.
     @Test(arguments: [88, 143, 161, 170, 320] as [CGFloat])
     func theButtonThatClearsPremovesIsNeverCutOff(width: CGFloat) throws {
         let font = try appFont(.bold, size: 16)
         // Its margins, the cross and the space after it.
-        let room = width - 2 * Spacing.small - 13 - 7
+        let room = width - 2 * Spacing.small - (HoldButton.showsIcon(width: width) ? 13 + 7 : 0)
         let lines = HoldButton.lines(width: width, .large)
         for text in ["Clear premove", "Clear 3 premoves", "Clear 12 premoves"] {
             // A line breaks between words, so the longest one has to fit.
