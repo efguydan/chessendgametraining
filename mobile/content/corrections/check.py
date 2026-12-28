@@ -32,7 +32,7 @@ WRONG = {
     ("draw", "win"): "The goal is a draw, but the player can win.",
 }
 # Why a position that is right has a line. This was tried with the app's engine, and nothing here checks it.
-HARD_START = "The app's engine does not find the first move."
+HARD_START = "The app's engine does not find the first move in time."
 RIGHT = {("win", "win"), ("draw", "draw"), ("draw", "cursed-win"), ("draw", "blessed-loss")}
 
 # The same result for the other side.

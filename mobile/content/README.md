@@ -102,15 +102,17 @@ Names are written as English readers know them, and two of one name as "V. and M
 
 ## Corrections
 
-`corrections.json` has a line for each position of upstream's `endgamedatabase.json` that is wrong, with its FEN there as the key. We never edit upstream's file. The app applies the corrections when it loads the catalogue, so every list, count and random pick has the corrected positions only.
+`corrections.json` has a line for each position of upstream's `endgamedatabase.json` that is wrong, or that needs a stored first move, with its FEN there as the key. We never edit upstream's file. The app applies the corrections when it loads the catalogue, so every list, count and random pick has the corrected positions only.
 
 A line has a short `reason`, and one of these:
 
-- `"hide": true` leaves the position out, because its goal cannot be reached against best play. Only two are hidden [for another reason](#more-than-seven-pieces).
+- `"hide": true` leaves the position out, because its goal cannot be reached against best play.
 - `"goal"` replaces the goal, with `win` or `draw`.
 - `"fen"` adds the square for en passant, where a study needs it and upstream's FEN leaves it out. Nothing else may change. From this square the app knows the step before, and shows it at the start.
 
 `mateIn` can follow a new goal or FEN, and means the same as in the lessons. Upstream's own number is dropped.
+
+`"firstMove"` is the move that a hint and solving start with, in standard notation, because the app's engine [does not find it in time](#how-good-the-hints-are). It can stand alone, or follow a new goal or FEN.
 
 The app refuses a FEN that is not in upstream's file, and a goal that upstream has already. It also refuses an en passant square that no pawn can have come past: the two squares behind the pawn have to be empty, and before its step the player's king cannot have been in check. When upstream corrects a position, delete its line here.
 
@@ -136,7 +138,7 @@ The tablebase does not cover the other 667 positions. **What we corrected there 
 
 - 48 wins cannot be won. In 33 best play is a draw, in 5 the opponent wins, and in 10 the fifty-move rule makes it a draw.
 - 21 draws cannot be held.
-- 8 draws can be won. 6 of them are wins now, and 2 are hidden, because the app can give a bad hint there.
+- 8 draws can be won, so they are wins now.
 - 2 wins need en passant: `8/8/p6p/PpkP3P/2Pp4/8/2K5/8 w - - 0 1` on b6, and `6nk/2p4p/3B1P1P/5KpP/8/8/8/8 w - - 0 1` on g6.
 
 **The search.** In December 2026 Stockfish 19, with its standard network and not the small one of the app, searched each position for 12 million nodes. What was not clear then, or did not fit the goal, it searched again with endgame tables of up to five pieces, for up to 150 million nodes. What was still open or in doubt got up to 750 million. We followed the line it expects down to seven pieces, and asked the Lichess tablebase about the position there.
@@ -145,17 +147,6 @@ The tablebase does not cover the other 667 positions. **What we corrected there 
 - **Very likely** is a score of at least five pawns for one side, or a level one, which is less than a pawn, at a depth of 80 or more. That is so for the other 58.
 
 **How far to trust a level score.** We gave the same search 204 studies with seven pieces that the tablebase says are won. It called none of them level. The lowest score was 1.5 pawns for the side that wins.
-
-**What the app itself can miss.** Its engine is weaker than this search, and what it sees also depends on what it has searched before. In the ten larger positions that can be won and that upstream has as draws or without en passant, we tried the hint at every strength and Solve at Quick and Strong, without a connection. Seven are fine.
-
-Two are **hidden for this reason,** because a player who takes the hint can lose the win. Both ask for a draw upstream. They can come back as wins once the app's hints are good enough:
-
-- `8/2p3p1/5pp1/P1kP3P/8/5K2/P7/8 w - - 0 1`: White wins with h6, gxh6 and then a4. The app suggests a6 at every strength, and that only draws: the standard engine has it level at a depth of 104.
-- `8/7r/R5p1/6p1/5pPk/5P1p/5P1K/8 w - - 0 1` is a mate in 5, starting with Ra8. An engine that has just started finds it at Strong and Deepest. After other positions, its hints can go back and forth without an end at any strength, Solve can end in a draw, and sometimes the hint is Rxg6, which only draws.
-
-One stays as a win: in `7N/7p/p3P3/8/1P5k/8/6K1/3b4 w - - 0 1` only Quick goes wrong, with Nf7, which draws. Strong and Deepest find b5.
-
-The other larger positions have not been tried like this. [The plan](../docs/plans/ios-app.md#after-002) has it for after version 0.0.2.
 
 **What stays.** The search did not settle 15 positions, so they are as upstream has them. The other 573 fit their goal. A draw that looked level at once was not searched to a depth of 80.
 
@@ -183,6 +174,56 @@ Five are probably right, but their score is neither level nor five pawns:
 - `2N5/1p6/4b3/1k4n1/8/8/1P1B4/5K2 b - - 0 1`, a draw at +1.38
 - `2R5/7k/8/P7/p7/1p6/6KP/1r6 w - - 0 1`, a draw at -1.75
 
+### How good the hints are
+
+With seven pieces or fewer and a connection, hints come from the tablebase. Otherwise the app's own engine finds them, with its small network and little time. In December 2026 we measured how often it goes wrong, and changed [how long it searches](../docs/architecture/shared-logic.md#how-long-the-engine-searches).
+
+**First hints.** For each position we asked for a hint at the start, with an engine that had not searched anything yet. Moves of larger positions were judged by the full Stockfish, with 15 to 60 million nodes, or by the search above. The 15 positions that it did not settle are left out.
+
+| First hints that give the goal away | Quick | Strong | Deepest | Now, at any strength |
+| --- | --- | --- | --- | --- |
+| 583 positions with more than seven pieces | 111 | 45 | 17 | 0 |
+| 2,856 smaller ones, without a connection | 228 | 55 | not measured | 23 |
+| 320 mate puzzles in 3 to 10 moves, not solved in time | 95 | 51 | 17 | 6 |
+
+An engine that had searched other positions before was wrong about as often, but in other positions. At Strong, 6 to 10 hints were wrong only then, and 7 to 9 only without. Now the engine forgets other positions first.
+
+**Whole games.** The player takes every hint until the game is over, and the opponent replies at the strength in Settings. Before the change, solving was the same game.
+
+| Games in larger positions that miss the goal | Before | Now |
+| --- | --- | --- |
+| Quick, 583 positions, without a connection | 175 | 7 |
+| Strong, 583 positions, without a connection | 66 | 7 |
+| Deepest, 62 positions, without a connection | 19 | 4 |
+| Quick, with the tablebase from seven pieces on | 162 | 4 |
+| Strong, with the tablebase from seven pieces on | 61 | 5 |
+
+At Deepest a game takes long, so we tried only the 17 positions with a bad first hint, 5 that still go wrong at another strength, and 40 at random. All 40 were right before and after.
+
+**What is left.** In these positions the first hint is right, but a later one can give the goal away, because the way to it is long:
+
+- also with a connection:
+  - `3b3k/1B4p1/1P1p2P1/4P3/8/3p4/8/2K5 w - - 0 1`
+  - `8/p7/k7/1pP2B2/1P1B4/8/8/2n1K2b w - - 0 1`
+  - `8/6K1/8/4B2B/8/p4P2/rp6/k7 w - - 0 1`
+  - `8/5K2/8/4B2B/8/p5P1/rp6/k7 w - - 0 1`
+  - `8/p7/1P1nk3/5n2/b7/3Q4/K1p5/8 w - - 0 1`
+- only without one, because the tablebase takes over in time:
+  - `b7/K1k5/2P5/1B4p1/1P5p/5p1p/5P1P/8 w - - 0 1`, a draw that is still not over after 200 moves
+  - `8/8/8/1p2k2r/5R2/pP6/3K3P/8 w - - 0 1`
+  - `8/2R5/K2RP3/8/k7/1r2P3/1p6/1r6 w - - 0 1`
+  - `7N/1N5p/2P2p2/8/3k2P1/4r3/K7/8 w - - 0 1`
+
+Searching for up to 8 seconds at every move, also when the goal seems out of reach, helped in only one of the nine.
+
+**Why it works.** Most of the bad hints came with a score that did not fit: level in a position that is won. More time helped in nearly all of them. When a search ends with a score that fits, its move can be trusted: 1 of 561 was wrong in larger positions, and 2 of 618 in smaller ones.
+
+**First moves.** `corrections.json` has the first move of 12 positions. In 10 the engine did not find it in 8 seconds on the slowest iPhone, and in 2 it needed most of that time. One more needs 7 seconds there, and has no stored move because Stockfish's line never comes down to seven pieces: `2k4r/Kp5P/1R1R3P/8/8/7r/1p6/8 w - - 0 1`.
+
+**Time.** On the slowest iPhone that runs the app, half of the first hints in larger positions should take less than 0.6 seconds, 9 of 10 less than 3, and one in 30 nearly the whole 8. Over whole games, 97 of 100 take at most 2 seconds. New iPhones are about three times as fast. This is worked out from the number of positions searched, on a Mac with an M5 Pro, and nobody has timed it on a phone.
+
+The program that measured this is not in the repository. It uses the app's engine and network with the same limits, and counts nodes instead of time, so that the result does not depend on how busy the Mac is.
+
 ### Checking them
 
 Run the script after every change, and after merging changes to upstream's file. It needs only Python 3:
@@ -191,9 +232,10 @@ Run the script after every change, and after merging changes to upstream's file.
 python3 corrections/check.py --offline
 ```
 
+- **A first move** has to be the one that Stockfish starts with.
 - **Up to seven pieces** it proves each correction with the answers of the tablebase in `corrections/tablebase-answers.jsonl`: that the goal was wrong, that the new one is right, and that `mateIn` and the reason fit.
 - **With more pieces** it can only compare a correction with what Stockfish found, in `corrections/engine-answers.jsonl`. That file has the score from the player's side, as `cp` in hundredths of a pawn or as moves to `mate`, the depth, how sure it is, and the line that Stockfish expects. Where the line comes down to seven pieces, the tablebase has to agree about the position at its `end`. That is a good sign, and no proof. The search itself is not in this repository.
 
-At the end it says how many corrections are proven, and how many are not. With [python-chess](https://python-chess.readthedocs.io), it also plays through Stockfish's lines. CI runs it that way. That a hint of the app is bad was tried by hand, and no check covers it.
+At the end it says how many corrections are proven, and how many are not. With [python-chess](https://python-chess.readthedocs.io), it also plays through Stockfish's lines. CI runs it that way. That the app's engine needs a first move was measured outside this repository, and no check covers it.
 
 Without `--offline` the script asks Lichess again, about one position a second, and writes the answers of the tablebase. With `--all` it goes on to every other position of up to seven pieces, to find what is missing here. That takes about an hour. It also names the two positions with castling, which it cannot check.

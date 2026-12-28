@@ -22,7 +22,7 @@ Stockfish evaluates positions with a neural network. Its standard network is abo
 ## Consequences
 
 - The app plays offline and needs no server.
-- The small network is weaker than the standard one. This matters little in endgames, where search depth and the tablebase do most of the work.
+- The small network is weaker than the standard one. This matters little in endgames, where search depth and the tablebase do most of the work. Where it did matter, a longer search and a few stored first moves make up for it. [How good the hints are](../../content/README.md#how-good-the-hints-are) has the numbers.
 - A crash in Stockfish is a crash of the app. The interface reports a missing network or a bad position as an error, where Stockfish itself would end the process.
 - Only arm64 is supported, so there are no builds for Intel simulators.
 - Updating Stockfish means applying the patch and our changes again.

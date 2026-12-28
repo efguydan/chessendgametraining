@@ -4,7 +4,7 @@
 
 Release Chess Endgames Training on the App Store: a native app for practising endgames against best play, with its own look and progress that syncs between the player's Apple devices.
 
-Version 1 covers 3,456 of upstream's 3,571 endgame positions, the mate-in-1-to-10 puzzles and 26 [lessons](lessons.md) on classic endgames, on iPhone and iPad, iOS 17 or later, in English. The app is free.
+Version 1 covers 3,458 of upstream's 3,571 endgame positions, the mate-in-1-to-10 puzzles and 26 [lessons](lessons.md) on classic endgames, on iPhone and iPad, iOS 17 or later, in English. The app is free.
 
 ## Current state
 
@@ -60,17 +60,19 @@ Each stage ends in something that can be run and reviewed.
 - Upstream's owner allows the app. We asked about the App Store and the name in [a public issue](https://github.com/supertorpe/chessendgametraining/issues/102). They answered that they have no problem with that, as long as the About page links to their project. The link is right under "Based on Chess Endgame Training".
 - Many of the endgame positions come from the collection of M. Croitor. According to upstream's owner in the same issue, D. Kofránek collected positions there and sorted them for training. The published collection has 2,263 of the 3,571. The other 1,308 are not in it, whole groups among them, such as the basic mates, and we do not know where they come from.
 - Composers are credited, decided on 27 December 2026. Where we know who composed a position of the catalogue, the line under its goal says so, with the year. The credits name all of them as a group, with M. Croitor and D. Kofránek. A missing name is better than a wrong one, so 1,478 positions say nothing. See [composers.json](../../content/README.md#composers).
-- Positions that cannot be solved are hidden, decided on 27 December 2026. The tablebase found 44, for example draws that the opponent wins against any defence. Three draws that can be won are wins now. Larger positions are beyond the tablebase, and Stockfish judged them, also decided on 27 December 2026: 69 more are hidden, 6 draws are wins, and 2 got the en passant square that their study needs. Two more are hidden because the app can give a bad hint there. 15 that it did not settle stay. Upstream's file stays as it is. See [corrections.json](../../content/README.md#corrections).
+- Positions that cannot be solved are hidden, decided on 27 December 2026. The tablebase found 44, for example draws that the opponent wins against any defence. Three draws that can be won are wins now. Larger positions are beyond the tablebase, and Stockfish judged them, also decided on 27 December 2026: 69 more are hidden, 8 draws are wins, and 2 got the en passant square that their study needs. 15 that it did not settle stay. Upstream's file stays as it is. See [corrections.json](../../content/README.md#corrections).
+- Hints and solving do not depend on the opponent's strength, since 28 December 2026. They search until the score fits the goal, for up to 8 seconds, and twelve positions have a stored first move. The opponent plays as before. See [how good the hints are](../../content/README.md#how-good-the-hints-are).
 - No tips for now. They were built and removed again before the first release. If they come back, they need in-app purchase, because Apple does not generally accept external donation links from individual developers.
 
 ## After 0.0.2
 
-- Check the hints of all larger positions with the app's own engine, at every strength. It has to be done with a new engine and with one that has searched other positions before, because that changes what it finds. In two positions its hints could give the win away or go back and forth without an end, so these are hidden. See [what the app can miss](../../content/README.md#more-than-seven-pieces).
+- Done on 28 December 2026: the hints of all larger positions are measured with the app's own engine, and hints and solving are better for it. The two positions that were hidden because of a bad hint are back.
+- Open: in five larger positions a later hint can still give the goal away, even with a connection. They are [listed with the measurements](../../content/README.md#how-good-the-hints-are). Hide them, store their whole line, or leave them.
 
 ## Checks on a real iPhone
 
 - Done on 26 December 2026: dragging is smooth, swipe back feels normal, and Settings sees iCloud.
-- To do: listen to the sounds and feel the vibrations, sync between two devices, play a game with VoiceOver.
+- To do: listen to the sounds and feel the vibrations, sync between two devices, play a game with VoiceOver, and time some hints on the oldest iPhone at hand without a connection. In `7N/7p/p3P3/8/1P5k/8/6K1/3b4 w - - 0 1` one should take about 2 seconds or less.
 
 ## iPhone Duo
 
