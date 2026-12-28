@@ -69,7 +69,7 @@ class Checkout
 
     tagged = there.lines.last.split.first
     found = uncommitted_problems
-    found << "This is not the commit of #{tag}. Run: git fetch --tags && git checkout #{tag}" if git("rev-parse", "HEAD") != tagged
+    found << "This is not the commit of #{tag}. Run: git fetch --tags --force && git checkout #{tag}" if git("rev-parse", "HEAD") != tagged
     _, error = try("fetch", "--quiet", "origin", "master")
     return found + ["git could not get master from GitHub: #{error}"] if error
 

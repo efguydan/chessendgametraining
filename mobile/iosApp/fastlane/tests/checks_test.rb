@@ -566,8 +566,20 @@ class StorePageTest < Minitest::Test
     assert_problem(/still processing/, builds: [build.merge(state: "PROCESSING")])
     assert_problem(/expired/, builds: [build.merge(expired: true)])
     assert_problem(/no tester/, builds: [build.merge(testers: [])])
-    assert_problem(/has 2 of 1\.0\.0: 4, 3/, builds: [build.merge(number: "4"), build])
+    assert_problem(/has 2 of 1\.0\.0: 10, 9\. The tag is that of the newest, \(10\)/, builds: [build.merge(number: "10"), build.merge(number: "9")])
     assert_equal "4", page(builds: [build.merge(number: "4"), build.merge(expired: true)]).build
+  end
+
+  # Such as after an upload that was reported as failed, and so has no tag.
+  def test_an_older_build_will_not_do_for_the_newest
+    build = { number: "3", state: "VALID", expired: false, testers: ["inside"] }
+    { { state: "PROCESSING" } => /still processing/, { state: "INVALID" } => /refused/, { state: "FAILED" } => /refused/,
+      { expired: true } => /expired/ }.each do |change, words|
+      builds = [build, build.merge(number: "4", **change)]
+      assert_problem(words, builds: builds)
+      assert_problem(/\(4\) cannot be sent.*The tag is that of \(4\), so \(3\) will not do/, builds: builds)
+      assert_nil page(builds: builds).build
+    end
   end
 
   def test_missing_texts_stop_and_other_texts_do_not
@@ -618,6 +630,9 @@ class StorePageTest < Minitest::Test
     assert_problem(/by itself/, version: { release: "AFTER_APPROVAL" })
     assert_problem(/by itself/, version: { release: "SCHEDULED" })
     assert_problem(/in phases/, version: { phased: true })
+    assert page.by_hand?
+    refute page(version: { release: "AFTER_APPROVAL" }).by_hand?
+    refute page(version: { phased: true }).by_hand?
   end
 
   private

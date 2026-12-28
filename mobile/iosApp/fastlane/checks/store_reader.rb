@@ -23,14 +23,22 @@ class StoreReader
     @number = version
   end
 
-  # @return [Hash] for StorePage
-  def facts
+  # Only where the version stands, which is quick.
+  #
+  # @return [Hash] for StorePage, which can then say what is settled, and nothing else
+  def version
     @versions = part("the versions") { @app.get_app_store_versions(filter: { platform: "IOS" }) }
     # Ours, or the one that is in its place.
     @version = @versions.find { |version| version.version_string == @number } || @versions.max_by { |version| Time.parse(version.created_date) }
+    { version: part("the version") { version_facts } }
+  end
+
+  # @return [Hash] everything for StorePage
+  def facts
+    known = version
     @info = part("the app information") { newest_info }
     {
-      version: part("the version") { version_facts },
+      **known,
       update: @versions.any? { |version| %w[READY_FOR_DISTRIBUTION REPLACED_WITH_NEW_VERSION].include?(version.app_version_state) && version != @version },
       builds: part("the builds") { builds },
       submissions: part("the submissions") { submissions },
@@ -68,10 +76,20 @@ class StoreReader
   end
 
   def builds
-    API::Build.all(app_id: @app.id, version: @number, platform: "IOS").map do |build|
+    found = API::Build.all(app_id: @app.id, version: @number, platform: "IOS").map do |build|
       detail = build.build_beta_detail
       testers = { "inside" => detail&.internal_build_state, "outside" => detail&.external_build_state }.select { |_, state| state == "IN_BETA_TESTING" }.keys
       { number: build.version, state: build.processing_state, expired: build.expired, testers: testers }
+    end
+    found + uploads.reject { |upload| found.any? { |build| build[:number] == upload[:number] } }
+  end
+
+  # An upload can fail before it becomes a build. Counted as fastlane does it for the next build number.
+  # https://developer.apple.com/documentation/appstoreconnectapi/get-v1-apps-_id_-builduploads
+  def uploads
+    filter = { cfBundleShortVersionString: @number, platform: "IOS", state: "PROCESSING,FAILED,COMPLETE" }
+    API.get_build_uploads(app_id: @app.id, filter: filter, limit: 200).all_pages.flat_map(&:to_models).map do |upload|
+      { number: upload.cf_build_version, state: upload.state["state"], expired: false, testers: [] }
     end
   end
 

@@ -1,7 +1,8 @@
 # Runs fastlane with a stand-in for Apple, for submit_test.rb. Everything that would go over the network ends here,
 # below fastlane's own code. It knows an app that is ready for the App Store, in the form of Apple's answers.
 #
-# STAND_IN_CHANGES has what is different, as JSON. Every request that is not a GET goes to the file STAND_IN_LOG.
+# STAND_IN_CHANGES has what is different, as JSON: "meanwhile" from the question on, and "afterwards" once the version is
+# sent. Every request that is not a GET goes to the file STAND_IN_LOG.
 require "digest"
 require "fastlane"
 require "json"
@@ -14,11 +15,13 @@ class AppleStandIn < Faraday::Adapter
   COUNTRIES = %w[CHN DEU GBR USA VNM].freeze
   CHANGES = JSON.parse(ENV.fetch("STAND_IN_CHANGES", "{}")).freeze
 
-  # The app, as fastlane and the owner have filled it in.
+  # The app, as fastlane and the owner have filled it in. "broken" is a part of a path that answers with an error,
+  # "lost" swallows the answer to the submission, and "late" is how often the version still looks unsent after it.
   READY = {
     "state" => "PREPARE_FOR_SUBMISSION", "number" => VERSION, "release" => "MANUAL", "phased" => false, "chosen" => false,
     "rights" => "USES_THIRD_PARTY_CONTENT", "price" => "0.0", "offered" => %w[DEU GBR USA], "statuses" => [], "licence" => true,
-    "contact" => true, "builds" => [{ "number" => "3" }], "submission" => nil, "website" => 200, "refusal" => nil, "filled" => true
+    "contact" => true, "builds" => [{ "number" => "3" }], "uploads" => {}, "submission" => nil, "website" => 200, "refusal" => nil, "filled" => true,
+    "team" => "MADEUPTEAM", "meanwhile" => {}, "afterwards" => {}, "broken" => nil, "lost" => false, "late" => 0
   }.freeze
 
   class << self
@@ -41,6 +44,7 @@ class AppleStandIn < Faraday::Adapter
   def text(...) = self.class.text(...)
 
   def answer(method, url, body)
+    return [500, { errors: [{ status: "500", code: "UNEXPECTED_ERROR", title: "An error" }] }] if world["broken"] && url.path.include?(world["broken"])
     return [world["website"], nil] if method == :head && url.host == "chessendgames.efedaniel.me"
     raise "Nothing stands in for #{method} #{url.host}" unless url.host == "api.appstoreconnect.apple.com"
 
@@ -53,10 +57,11 @@ class AppleStandIn < Faraday::Adapter
   # What an app has that nobody has filled in is as Apple answered on 28 December 2026.
   def read(path, given)
     case path
-    when "v1/bundleIds" then list(thing("bundleIds", "bundle", identifier: "me.efedaniel.chessendgames", seedId: "MADEUPTEAM"))
+    when "v1/bundleIds" then list(thing("bundleIds", "bundle", identifier: "me.efedaniel.chessendgames", seedId: world["team"]))
     when "v1/apps"
       list(thing("apps", APP, bundleId: "me.efedaniel.chessendgames", name: "Chess Endgames Training", contentRightsDeclaration: world["rights"]))
     when "v1/builds" then builds(given)
+    when "v1/apps/#{APP}/buildUploads" then uploads(given)
     when "v1/apps/#{APP}/appStoreVersions"
       states = given["filter[appVersionState]"]&.split(",")
       found = states.nil? || states.include?(world["state"]) ? [version] : []
@@ -118,13 +123,21 @@ class AppleStandIn < Faraday::Adapter
       return refused if world["refusal"]
 
       world["state"] = world["submission"]["state"] = "WAITING_FOR_REVIEW"
+      world.merge!(world["afterwards"])
+      raise Faraday::ConnectionFailed, "The connection is gone" if world["lost"]
+
       [200, { data: submission }]
     else raise "Nothing stands in for #{method} #{path}"
     end
   end
 
   def version
-    attributes = { platform: "IOS", versionString: world["number"], appStoreState: world["state"], appVersionState: world["state"],
+    state = world["state"]
+    if state == "WAITING_FOR_REVIEW" && world["late"].positive?
+      world["late"] -= 1
+      state = "READY_FOR_REVIEW"
+    end
+    attributes = { platform: "IOS", versionString: world["number"], appStoreState: state, appVersionState: state,
                    copyright: world["filled"] ? text("metadata", "copyright.txt") : nil, releaseType: world["release"], createdDate: "2027-01-02T10:00:00-08:00" }
     thing("appStoreVersions", "version", **attributes).merge(relationships: { build: { data: world["chosen"] ? { type: "builds", id: "build-3" } : nil } })
   end
@@ -137,6 +150,14 @@ class AppleStandIn < Faraday::Adapter
     end
     list(*found.map { |build| build(build["number"], **build.slice("expired", "processingState")) },
          included: details + [thing("preReleaseVersions", "train", version: VERSION, platform: "IOS")])
+  end
+
+  # Every build was an upload. "uploads" has more of them, with their state.
+  def uploads(given)
+    raise "Only the uploads of our version are expected" unless given["filter[cfBundleShortVersionString]"] == VERSION
+
+    all = world["builds"].to_h { |build| [build["number"], "COMPLETE"] }.merge(world["uploads"])
+    list(*all.map { |number, state| thing("buildUploads", "upload-#{number}", cfBundleVersion: number, cfBundleShortVersionString: VERSION, state: { state: state }) })
   end
 
   def build(number, **changes)
@@ -216,6 +237,19 @@ class AppleStandIn < Faraday::Adapter
                        detail: "Submit for review errors found.", meta: { associatedErrors: { "/v1/apps/#{APP}" => [reason] } } }] }]
   end
 end
+
+# The page changes behind the owner's back.
+module Meanwhile
+  def confirm(...) = super.tap { AppleStandIn.world.merge!(AppleStandIn.world["meanwhile"]) }
+end
+FastlaneCore::Shell.prepend(Meanwhile)
+
+# Nobody has to wait for a stand-in.
+module NoWaiting
+  def sleep(time = nil) = super(time && [time, 0.01].min)
+end
+Object.prepend(NoWaiting)
+Kernel.singleton_class.prepend(NoWaiting)
 
 # Both, because fastlane's check of the texts names its adapter.
 Faraday::Adapter.register_middleware(net_http: AppleStandIn, stand_in: AppleStandIn)

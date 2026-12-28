@@ -71,8 +71,12 @@ class StorePage
     "#{@version} is #{state.first}." if ours? && %i[with_apple released].include?(state.last)
   end
 
-  # The number of the only build of our version that can be sent.
-  def build = (usable_builds.first[:number] if usable_builds.size == 1)
+  # Whether nobody but the owner releases the version, and to everybody at once.
+  def by_hand? = page[:release] == "MANUAL" && !page[:phased]
+
+  # The number of the build that can be sent. The tag is always that of the newest upload, because beta uploads nothing
+  # for a version that has its tag. So an older build will not do, whatever happened to the newest.
+  def build = (newest[:number] if usable_builds == [newest])
 
   private
 
@@ -109,22 +113,30 @@ class StorePage
   end
 
   def usable_builds = @facts[:builds].select { |build| build[:state] == "VALID" && !build[:expired] }
+  def newest = @facts[:builds].max_by { |build| Gem::Version.new(build[:number]) }
 
   def build_row
-    all = @facts[:builds]
+    return missing("Build", "TestFlight has none of #{@version}. Run beta.") unless newest
+
+    name = "#{@version} (#{newest[:number]})"
     usable = usable_builds
-    if all.empty? then missing("Build", "TestFlight has none of #{@version}. Run beta.")
-    elsif usable.empty?
-      processing = all.any? { |build| build[:state] == "PROCESSING" }
-      reason = processing ? "Apple is still processing it. Try again in some minutes." : "it has expired, or Apple refused it. Upload the next version."
-      missing("Build", "#{@version} (#{all.first[:number]}) cannot be sent: #{reason}")
+    if !usable.include?(newest)
+      older = " The tag is that of (#{newest[:number]}), so (#{usable.first[:number]}) will not do." if usable.any?
+      missing("Build", "#{name} cannot be sent: #{why_not(newest)}#{older}")
     elsif usable.size > 1
       numbers = usable.map { |build| build[:number] }.join(", ")
-      missing("Build", "TestFlight has #{usable.size} of #{@version}: #{numbers}. The tag belongs to one. Expire the others in TestFlight.")
-    elsif usable.first[:testers].empty? then missing("Build", "no tester has #{@version} (#{build}). Test it on TestFlight first.")
+      missing("Build", "TestFlight has #{usable.size} of #{@version}: #{numbers}. The tag is that of the newest, (#{newest[:number]}). Expire the others in TestFlight.")
+    elsif newest[:testers].empty? then missing("Build", "no tester has #{name}. Test it on TestFlight first.")
     else
       place = page[:build] == build ? "The version has it" : "submit gives it to the version"
-      fine("Build", "#{@version} (#{build}), on TestFlight for testers #{usable.first[:testers].join(' and ')}. #{place}")
+      fine("Build", "#{name}, on TestFlight for testers #{newest[:testers].join(' and ')}. #{place}")
+    end
+  end
+
+  def why_not(build)
+    if build[:expired] then "it has expired. Upload the next version."
+    elsif %w[PROCESSING COMPLETE].include?(build[:state]) then "Apple is still processing it. Try again in some minutes."
+    else "Apple refused it. Upload the next version."
     end
   end
 
@@ -294,9 +306,9 @@ class StorePage
   end
 
   def release_row
-    if page[:release] != "MANUAL" then missing("Release", "Apple would release it by itself after the review. Run store_texts, which sets it to by hand.")
-    elsif page[:phased] then missing("Release", "by hand, but in phases. Turn Phased Release off on the version's page.")
-    else fine("Release", "by hand, after Apple's approval, and to everybody at once")
+    if by_hand? then fine("Release", "by hand, after Apple's approval, and to everybody at once")
+    elsif page[:phased] then missing("Release", "in phases. Turn Phased Release off on the version's page.")
+    else missing("Release", "Apple would release it by itself after the review. Run store_texts, which sets it to by hand.")
     end
   end
 
