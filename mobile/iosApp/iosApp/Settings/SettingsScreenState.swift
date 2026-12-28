@@ -5,6 +5,7 @@ struct SettingsScreenState: Equatable {
     var appearance: AppearanceSettings
     var practice: PracticeSettings
     var playsSounds: Bool
+    var soundSet: SoundSet
     var playsHaptics: Bool
     var syncsProgress: Bool
     /// Whether iCloud Drive is on for this device. Progress syncs through another part of iCloud, which cannot be asked
@@ -51,6 +52,7 @@ enum SettingsAction {
     case repetition(Bool)
 
     case sounds(Bool)
+    case soundSet(SoundSet)
     case haptics(Bool)
 
     case sync(Bool)
@@ -83,6 +85,26 @@ extension PieceStyle {
         switch self {
         case .soft: "Soft"
         case .classic: "Classic"
+        }
+    }
+}
+
+extension SoundSet {
+    var name: String {
+        switch self {
+        case .felt: "Felt"
+        case .wood: "Wood"
+        case .marimba: "Marimba"
+        case .plain: "Plain"
+        }
+    }
+
+    var meaning: String {
+        switch self {
+        case .felt: "Soft taps, gentle chimes"
+        case .wood: "Pieces on a wooden board"
+        case .marimba: "Warm, round notes"
+        case .plain: "Short and simple"
         }
     }
 }

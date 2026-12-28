@@ -1,6 +1,7 @@
 @testable import Endgames
 @preconcurrency import EndgameCore
 import Foundation
+import SwiftUI
 import Testing
 
 struct SettingsViewModelTests {
@@ -50,6 +51,68 @@ struct SettingsViewModelTests {
 
         model.send(.sounds(true))
         #expect(feedback.cues.last == .move)
+    }
+
+    @Test func aChosenSetIsKeptAndHeard() {
+        let model = SettingsViewModel(services: services)
+        #expect(model.state.soundSet == .felt)
+        model.send(.soundSet(.marimba))
+        #expect(services.feedbackSettings.soundSet == .marimba)
+        #expect(model.state.soundSet == .marimba)
+        #expect(feedback.samples == [.marimba])
+        // To hear it once more.
+        model.send(.soundSet(.marimba))
+        #expect(feedback.samples == [.marimba, .marimba])
+        #expect(!feedback.cues.contains(.move))
+    }
+
+    @Test func switchingSoundsOffStopsTheSample() {
+        let model = SettingsViewModel(services: services)
+        model.send(.soundSet(.wood))
+        model.send(.haptics(false))
+        #expect(feedback.samples == [.wood])
+        model.send(.sounds(false))
+        #expect(feedback.samples == [.wood, nil])
+        #expect(model.state.soundSet == .wood)
+    }
+
+    /// From its first moment, and not when the next screen is there.
+    @Test func leavingStopsTheSample() async throws {
+        let (screen, window) = try await showSettings()
+        defer { window.isHidden = true }
+        #expect(feedback.samples.isEmpty)
+        screen.beginAppearanceTransition(false, animated: true)
+        try await eventually("the sample is stopped") { feedback.samples == [nil] }
+        screen.endAppearanceTransition()
+    }
+
+    @Test func goingToAnotherAppStopsTheSample() async throws {
+        let (screen, window) = try await showSettings()
+        defer { window.isHidden = true }
+        screen.rootView = AnyView(settingsScreen(.inactive))
+        try await eventually("the sample is stopped") { feedback.samples == [nil] }
+        // Once is enough.
+        screen.rootView = AnyView(settingsScreen(.background))
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(feedback.samples == [nil])
+    }
+
+    private func settingsScreen(_ phase: ScenePhase) -> some View {
+        SettingsScreen(services: services).environment(\.scenePhase, phase)
+    }
+
+    private func showSettings() async throws -> (UIHostingController<AnyView>, UIWindow) {
+        let screen = UIHostingController(rootView: AnyView(settingsScreen(.active)))
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 402, height: 874))
+        let container = UIViewController()
+        container.addChild(screen)
+        container.view.addSubview(screen.view)
+        screen.didMove(toParent: container)
+        window.rootViewController = container
+        window.isHidden = false
+        window.layoutIfNeeded()
+        try await eventually("the screen is there") { screen.view.window != nil && !screen.children.isEmpty }
+        return (screen, window)
     }
 
     @Test func changesFromElsewhereShow() async throws {
@@ -107,6 +170,13 @@ struct SettingsViewModelTests {
 }
 
 struct SoundSetTests {
+    @Test func everySetHasItsNameAndLine() {
+        #expect(SoundSet.allCases.map(\.name) == ["Felt", "Wood", "Marimba", "Plain"])
+        #expect(SoundSet.allCases.map(\.meaning) == [
+            "Soft taps, gentle chimes", "Pieces on a wooden board", "Warm, round notes", "Short and simple"
+        ])
+    }
+
     @Test(arguments: SoundSet.allCases) func everyMomentThatChangesTheBoardHasASound(set: SoundSet) {
         let bundle = Bundle(for: AppServices.self)
         let silent = FeedbackCue.allCases.filter { cue in
