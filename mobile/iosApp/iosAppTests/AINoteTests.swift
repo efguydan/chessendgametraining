@@ -33,7 +33,10 @@ struct AINoteTests {
         let state = LessonViewModel(services: services, lesson: "lucena").state
         var longer = state
         longer.aiNote = String(repeating: state.aiNote + "\n", count: 3)
-        #expect(try pageHeight(longer, in: viewport) > pageHeight(state, in: viewport))
+        func height(_ state: LessonScreenState) throws -> CGFloat {
+            try pageHeight(of: LessonContentView(state: state) { _ in }, in: viewport)
+        }
+        #expect(try height(longer) > height(state))
     }
 
     @Test func itsLinkIsHighEnoughToTouch() throws {
@@ -44,19 +47,5 @@ struct AINoteTests {
                 .sizeThatFits(in: CGSize(width: 300, height: 1000))
             #expect(words.height > 0 && words.height + 2 * AINote.reachOfLink >= ControlSize.touch, "\(textSize)")
         }
-    }
-
-    /// The height of everything that scrolls below the board, or beside it.
-    private func pageHeight(_ state: LessonScreenState, in viewport: CGSize) throws -> CGFloat {
-        let window = UIWindow(frame: CGRect(origin: .zero, size: viewport))
-        window.rootViewController = UIHostingController(rootView: LessonContentView(state: state) { _ in })
-        window.isHidden = false
-        defer { window.isHidden = true }
-        window.layoutIfNeeded()
-        func pages(in view: UIView) -> [UIScrollView] {
-            [view as? UIScrollView].compactMap(\.self) + view.subviews.flatMap(pages)
-        }
-        // The row of moves scrolls too, but is lower.
-        return try #require(pages(in: window).map(\.contentSize.height).max())
     }
 }

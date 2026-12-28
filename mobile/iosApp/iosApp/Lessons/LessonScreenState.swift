@@ -7,29 +7,13 @@ struct LessonScreenState: Equatable {
     /// That the text was written with AI, and how far to trust it.
     var aiNote: String
 
-    var board: BoardContent
     /// The main line.
-    var strip: [MoveStripItem]
-    /// The move that led to the shown position. `nil` at the start.
-    var currentMove: Int32?
-    /// What to say at the start and after each move.
-    var notes: [LessonNote]
-    /// The one for the shown position.
-    var note: LessonNote
+    var line: LessonLineState
 
     var positions: [LessonPositionSummary]
     var main: LessonMainStep
 
-    var canStepBack: Bool { currentMove != nil }
-    var canStepForward: Bool { currentMove != strip.last?.id }
     var solvedCount: Int { positions.count(where: \.isSolved) }
-}
-
-struct LessonNote: Equatable {
-    let text: String
-    let spoken: String
-    /// It only says which move was played, because the lesson has nothing to say about it.
-    let isAboutTheMove: Bool
 }
 
 struct LessonMistake: Equatable {

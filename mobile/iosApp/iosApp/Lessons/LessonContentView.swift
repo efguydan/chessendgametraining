@@ -6,164 +6,12 @@ struct LessonContentView: View {
     let onAction: (LessonAction) -> Void
 
     @Environment(\.palette) private var palette
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        GeometryReader { proxy in
-            let safeArea = proxy.safeAreaInsets
-            let arrangement = LessonArrangement(proxy.size, safeArea: safeArea, textSize: dynamicTypeSize)
-            ZStack {
-                switch arrangement {
-                case .columns:
-                    LessonColumns(
-                        state: state, sides: .init(viewport: proxy.size, safeArea: safeArea),
-                        height: proxy.size.height, onAction: onAction
-                    )
-                    .transition(.opacity)
-                case .page:
-                    LessonPage(state: state, sizes: .init(viewport: proxy.size), onAction: onAction)
-                        .transition(.opacity)
-                }
-            }
-            .animation(Motion.change, value: arrangement)
-        }
-        .background(palette.surround.ignoresSafeArea())
-        .barTitle(state.title)
-    }
-}
-
-/// Everything below each other, in one column that is narrow enough to read.
-private struct LessonPage: View {
-    let state: LessonScreenState
-    let sizes: LessonPageSizes
-    let onAction: (LessonAction) -> Void
-
-    var body: some View {
-        ScrollView {
-            VStack(spacing: 0) {
-                LessonBoard(content: state.board)
-                    .clipShape(.rect(cornerRadius: sizes.fillsWidth ? 0 : Radius.board))
-                    .frame(width: sizes.board, height: sizes.board)
-                    .padding(.top, sizes.fillsWidth ? 0 : Spacing.medium)
-                LessonSteps(state: state, onAction: onAction)
-                    .padding(.top, Spacing.medium)
-                    .padding(.horizontal, sizes.isPhone ? Spacing.medium : 0)
-                LessonText(state: state, onAction: onAction)
-                    .padding(.horizontal, sizes.isPhone ? Spacing.large : 0)
-            }
-            .frame(width: sizes.width)
-            .frame(maxWidth: .infinity)
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            LessonMainButton(step: state.main, onAction: onAction)
-                .padding(.bottom, Spacing.small)
-                .frame(width: sizes.isPhone ? sizes.width - 2 * Spacing.large : sizes.width)
-                .modifier(FadesWhatIsBehind())
-        }
-    }
-}
-
-/// The board on one side, and everything else on the other.
-private struct LessonColumns: View {
-    let state: LessonScreenState
-    let sides: PracticeLayout.Sides
-    let height: CGFloat
-    let onAction: (LessonAction) -> Void
-
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    var body: some View {
-        // The line and its note stay in view where there is enough height for that.
-        let keepsSteps = sides.isRoomy && !dynamicTypeSize.isAccessibilitySize
-        let top = sides.lessonTop
-        HStack(alignment: .top, spacing: sides.margin) {
-            LessonBoard(content: state.board)
-                .clipShape(.rect(cornerRadius: Radius.board))
-                .frame(width: sides.board, height: sides.board)
-                .padding(.top, top)
-            VStack(spacing: 0) {
-                if keepsSteps { LessonSteps(state: state, onAction: onAction).padding(.top, top) }
-                ScrollView {
-                    VStack(spacing: 0) {
-                        if !keepsSteps { LessonSteps(state: state, onAction: onAction).padding(.top, top) }
-                        LessonText(state: state, onAction: onAction).padding(.top, keepsSteps ? Spacing.small : 0)
-                    }
-                }
-                .safeAreaInset(edge: .bottom, spacing: 0) {
-                    LessonMainButton(step: state.main, onAction: onAction)
-                        .padding(.bottom, sides.lessonBottom(in: height))
-                        .modifier(FadesWhatIsBehind())
-                }
-                .modifier(FadesAtTop(isOn: keepsSteps))
-                // The text starts below the fade, which takes its room from the note.
-                .padding(.top, keepsSteps ? -Spacing.small : 0)
-            }
-            .frame(width: sides.column)
-        }
-        .padding(.leading, sides.boardX)
-    }
-}
-
-/// The board of the main line, only to look at.
-private struct LessonBoard: View {
-    let content: BoardContent
-
-    var body: some View {
-        BoardView(content: content) { _ in }
-            // A finger on it scrolls the page.
-            .allowsHitTesting(false)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(LessonPresentation.spoken(content))
-            .accessibilityAddTraits(.isImage)
-    }
-}
-
-/// Steps through the main line, with a note on the shown position.
-private struct LessonSteps: View {
-    let state: LessonScreenState
-    let onAction: (LessonAction) -> Void
-
-    @Environment(\.palette) private var palette
-
-    var body: some View {
-        VStack(spacing: 0) {
-            MoveStrip(
-                moves: state.strip, currentMove: state.currentMove, canStepBack: state.canStepBack,
-                canStepForward: state.canStepForward, onStep: { onAction(.step($0)) }
-            )
-            ZStack {
-                // There is always room for the longest note, so nothing below moves.
-                ForEach(Array(state.notes.enumerated()), id: \.offset) { text($1).hidden() }
-                text(state.note)
-                    .contentTransition(.opacity)
-                    .accessibilityLabel(state.note.spoken)
-            }
-            .padding(.horizontal, Spacing.medium)
-            .padding(.vertical, Spacing.medium)
-            .frame(maxWidth: .infinity, minHeight: 72)
-            .animation(Motion.change, value: state.note)
-        }
-        .fixedSize(horizontal: false, vertical: true)
-    }
-
-    private func text(_ note: LessonNote) -> some View {
-        Text(note.text)
-            .textStyle(note.isAboutTheMove ? .detail : .status)
-            .foregroundStyle(note.isAboutTheMove ? palette.inkSecondary : palette.ink)
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
-/// The explanation, the typical mistake, the note about AI and the positions.
-private struct LessonText: View {
-    let state: LessonScreenState
-    let onAction: (LessonAction) -> Void
-
-    @Environment(\.palette) private var palette
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.large) {
+        LessonPage(
+            line: state.line, buttonTitle: LessonPresentation.title(of: state.main),
+            onStep: { onAction(.step($0)) }, onMain: { onAction(.main) }
+        ) {
             if let names = state.otherNames {
                 Text(names).textStyle(.detail).foregroundStyle(palette.inkSecondary)
             }
@@ -174,10 +22,8 @@ private struct LessonText: View {
             AINote(words: state.aiNote)
             positions
         }
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, Spacing.tight)
-        .padding(.bottom, Spacing.small)
+        .background(palette.surround.ignoresSafeArea())
+        .barTitle(state.title)
     }
 
     private var positions: some View {
@@ -216,80 +62,5 @@ private struct LessonText: View {
             .textStyle(.detail)
             .foregroundStyle(palette.inkSecondary)
             .contentTransition(.opacity)
-    }
-}
-
-private struct MistakeCard: View {
-    let mistake: LessonMistake
-
-    @Environment(\.palette) private var palette
-    @Environment(\.legibilityWeight) private var legibilityWeight
-
-    var body: some View {
-        let start = Text(mistake.start).font(TextStyle.strongBody.font(isBold: legibilityWeight == .bold))
-        TextBesideIcon(systemImage: "exclamationmark.triangle", color: palette.missed) {
-            Text("\(start)\(mistake.rest)")
-                .textStyle(.body)
-                .lineSpacing(3)
-                .foregroundStyle(palette.ink)
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(palette.card, in: .rect(cornerRadius: Radius.group))
-    }
-}
-
-private struct LessonMainButton: View {
-    let step: LessonMainStep
-    let onAction: (LessonAction) -> Void
-
-    var body: some View {
-        MainActionButton(title: LessonPresentation.title(of: step)) { onAction(.main) }
-            // Bars stop growing here, as the system's do. Holding a button shows it large.
-            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-            .animation(Motion.change, value: step)
-    }
-}
-
-/// Lets a page fade out where it scrolls under something that stays.
-private struct FadesAtTop: ViewModifier {
-    let isOn: Bool
-
-    @ViewBuilder func body(content: Content) -> some View {
-        if isOn {
-            content.mask {
-                VStack(spacing: 0) {
-                    LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
-                        .frame(height: Spacing.medium)
-                    Color.black
-                }
-                // Not the shadow of the button.
-                .padding(.horizontal, -Spacing.large)
-            }
-        } else {
-            content
-        }
-    }
-}
-
-/// Lets a page fade out before it reaches a button that floats over its end.
-private struct FadesWhatIsBehind: ViewModifier {
-    @Environment(\.palette) private var palette
-
-    func body(content: Content) -> some View {
-        content
-            .padding(.top, Spacing.extraLarge)
-            .frame(maxWidth: .infinity)
-            .background {
-                VStack(spacing: 0) {
-                    LinearGradient(
-                        colors: [palette.surround.opacity(0), palette.surround], startPoint: .top, endPoint: .bottom
-                    )
-                    .frame(height: Spacing.extraLarge)
-                    palette.surround
-                }
-                .ignoresSafeArea(edges: .bottom)
-                .allowsHitTesting(false)
-            }
     }
 }

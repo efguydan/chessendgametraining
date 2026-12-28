@@ -34,6 +34,8 @@ nonisolated extension PracticeLayout.Sides {
 nonisolated struct LessonPageSizes {
     let isPhone: Bool
     let width: CGFloat
+    /// Between an edge of the screen and the text. An iPad has more than that beside the column already.
+    var margin: CGFloat { isPhone ? Spacing.large : 0 }
     /// The board reaches both edges of the screen.
     let fillsWidth: Bool
     let board: CGFloat
