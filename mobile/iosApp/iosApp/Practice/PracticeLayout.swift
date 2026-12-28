@@ -142,21 +142,33 @@ nonisolated struct PracticeLayout: Layout {
         let top: CGFloat
         let board: CGFloat
         let boardX: CGFloat
+        /// In the middle of the height.
+        let boardTop: CGFloat
         let column: CGFloat
         let columnX: CGFloat
 
         /// The space below the column.
         var bottom: CGFloat { isRoomy ? margin : 0 }
 
+        /// What the controls get at least, as long as the board keeps half the width. On an open iPhone Duo on its side
+        /// they would otherwise get less, and with this width the fold is between two files.
+        private static let leastColumn: CGFloat = 280
+
         init(viewport: CGSize, safeArea: EdgeInsets = EdgeInsets()) {
-            isRoomy = viewport.height >= 550
+            isRoomy = viewport.height >= 500
             margin = isRoomy ? Spacing.extraLarge : Spacing.large
             top = isRoomy ? Spacing.medium : Spacing.tight
             // A closed iPhone Duo has its bar on one side, and no safe area on the other. The board makes room for a
             // margin there, because the controls have no width to spare.
             let left = !isRoomy && safeArea.leading == 0 && safeArea.trailing > 0 ? Spacing.medium : 0
             let right = !isRoomy && safeArea.trailing == 0 && safeArea.leading > 0 ? Spacing.medium : 0
-            board = min(viewport.height - top - (isRoomy ? margin : 0), viewport.width * 0.62) - left - right
+            let height = viewport.height - top - (isRoomy ? margin : 0)
+            var side = min(height, viewport.width * 0.62) - left - right
+            if isRoomy {
+                side = min(side, max(viewport.width / 2, viewport.width - 3 * margin - Self.leastColumn))
+            }
+            board = side
+            boardTop = top + (height - side) / 2
             column = min(420, viewport.width - board - margin - (isRoomy ? 2 * margin : left + right))
             boardX = left + (viewport.width - left - right - board - column - margin) / 2
             columnX = boardX + board + margin
@@ -166,8 +178,7 @@ nonisolated struct PracticeLayout: Layout {
     private func wide(_ parts: Parts) -> Plan {
         let sides = Sides(viewport: viewport, safeArea: safeArea)
         let gap = sides.isRoomy ? Spacing.extraLarge : Spacing.medium
-        let (board, column, top) = (sides.board, sides.column, sides.top)
-        let available = viewport.height - top - sides.bottom
+        let (board, column) = (sides.board, sides.column)
 
         let goal = height(parts.goal, width: column)
         let strip = height(parts.strip, width: column)
@@ -175,10 +186,9 @@ nonisolated struct PracticeLayout: Layout {
         let tools = height(parts.tools, width: column)
         let content = goal + strip + status + tools + 3 * gap
         let columnHeight = max(board, content)
-        let boardTop = top + (available - board) / 2
 
         var plan = Plan()
-        var y = columnHeight > board ? top : boardTop
+        var y = columnHeight > board ? sides.top : sides.boardTop
         func add(_ view: LayoutSubview, height: CGFloat, below: CGFloat = 0) {
             plan.frames.append((view, CGRect(x: sides.columnX, y: y, width: column, height: height)))
             y += height + below
@@ -187,7 +197,7 @@ nonisolated struct PracticeLayout: Layout {
         add(parts.strip, height: strip, below: gap)
         add(parts.status, height: status + columnHeight - content, below: gap)
         add(parts.tools, height: tools)
-        plan.frames.append((parts.board, CGRect(x: sides.boardX, y: boardTop, width: board, height: board)))
+        plan.frames.append((parts.board, CGRect(x: sides.boardX, y: sides.boardTop, width: board, height: board)))
         plan.height = max(viewport.height, y + sides.bottom)
         return plan
     }
