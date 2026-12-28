@@ -263,6 +263,7 @@ struct ApproachTests {
             model.send(.solve)
             #expect(model.state.activity == .solving)
             #expect(!model.state.canOpenApproach)
+            #expect(model.route(for: .openApproach) == nil, "from a menu that was open before")
             model.send(.stop)
             #expect(model.state.canOpenApproach)
         }
@@ -280,6 +281,7 @@ struct ApproachTests {
                 play("e2", "g3", in: model)
                 #expect(model.state.premoves.map(\.san) == ["Ng3"])
                 try await eventually("the opponent thinks") { engine.searches.count == 1 }
+                try await eventually("the player hears their move") { feedback.cues.contains(.move) }
             }
             model.send(.setCovered(true))
             let before = (sounds: feedback.cues, words: feedback.announcements)
@@ -295,7 +297,7 @@ struct ApproachTests {
                 try await eventually("the player hears the reply") {
                     feedback.announcements == before.words + ["Black: pawn to g5"]
                 }
-                #expect(model.state.strip.map(\.san) == ["Nf3", "g5"])
+                try await eventually("the reply shows") { model.state.strip.map(\.san) == ["Nf3", "g5"] }
                 #expect(model.state.premoves.map(\.san) == ["Ng3"])
                 model.send(.setCovered(false))
                 try await eventually("the premove plays, and the result shows") { model.state.result != nil }
