@@ -9,6 +9,7 @@
 #   bundle exec fastlane store_texts     sends the texts for the App Store. Submits nothing
 #   bundle exec fastlane store_pictures  sends the screenshots. Submits nothing
 #   bundle exec fastlane store_status    shows what the App Store has, and what is still missing. Only reads
+#   bundle exec fastlane submit          sends the tested build of our version to Apple's review for the App Store
 
 require "open3"
 require "shellwords"
@@ -179,6 +180,52 @@ platform :ios do
       UI.success("Nothing is missing that Apple tells us about. Next, from the commit of the tag #{VERSION}: bundle exec fastlane submit")
     end
   end
+
+  desc "Sends the build of our version that was tested on TestFlight to Apple's review for the App Store. Asks first, and releases nothing"
+  lane :submit do
+    account = sign_in(owner_settings)
+    page = store_page(account)
+    if page.settled
+      UI.success("#{page.settled} There is nothing to send.")
+      next
+    end
+    stop_for(checkout.submission_problems(VERSION) + page.problems)
+    look_for_what_apple_refuses(account)
+    show(page)
+    name = "#{VERSION} (#{page.build})"
+    unless UI.confirm("Send #{name} to Apple's review for the App Store?")
+      UI.important("Nothing was sent.")
+      next
+    end
+
+    begin
+      # This only gives the version its build and submits it. The page stays as it is, so StorePage has looked before
+      # whether it is released by hand and not in phases.
+      upload_to_app_store(
+        api_key: account[:key], app_identifier: BUNDLE_ID, app_version: VERSION, build_number: page.build, platform: "ios",
+        skip_binary_upload: true, skip_app_version_update: true, skip_metadata: true, skip_screenshots: true,
+        submit_for_review: true, run_precheck_before_submit: false
+      )
+      wait = 6
+    rescue StandardError, Interrupt => e
+      UI.error(e.message.empty? ? e.class.to_s : e.message)
+      wait = 0
+    end
+    # Apple has the last word, whatever fastlane said. Its answer can come some seconds later.
+    page = store_page(account)
+    wait.times do
+      break if page.settled
+
+      sleep(10)
+      page = store_page(account)
+    end
+    unless page.settled
+      # Such as a draft that is left over.
+      now = page.problems.any? ? "Before you run submit again:\n#{list(page.problems)}" : "Run submit again when that is solved."
+      UI.user_error!("#{name} is not in Apple's review. The reason is above. #{now}")
+    end
+    UI.success("#{page.settled} Apple writes an email with the result. The version waits for you to release it, on its page in App Store Connect.")
+  end
 end
 
 # deliver makes or renames the version first, and asks after that.
@@ -257,6 +304,15 @@ def store_page(account)
   StorePage.new(StoreReader.new(account[:app], version: VERSION).facts, version: VERSION, folder: FOLDER)
 rescue StoreReader::Problem => e
   UI.user_error!("App Store Connect did not answer as expected about #{e.message}. Look again in some minutes: bundle exec fastlane store_status")
+end
+
+# fastlane's own look at the page: addresses that do not answer, and words that Apple refuses. upload_to_app_store has
+# it too, but it submits whatever comes out.
+def look_for_what_apple_refuses(account)
+  precheck(api_key: account[:key], app_identifier: BUNDLE_ID, include_in_app_purchases: false, default_rule_level: :error)
+rescue StandardError
+  # When something is found, fastlane 2.243.0 fails with an error of its own, which says nothing. Its table does.
+  UI.user_error!("The page did not pass fastlane's check, or the check did not work. See above.")
 end
 
 def show(page)

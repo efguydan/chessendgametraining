@@ -1,0 +1,181 @@
+# Run with: ruby fastlane/tests/submit_test.rb
+#
+# Runs the real lanes store_status and submit, with fastlane's own code, in a small repository that is made here.
+# apple_stand_in.rb answers in the place of Apple, and a folder in the place of GitHub. Every id and the key are made up,
+# so this can never reach the real account. Needs the gems, so CI does not run it.
+require "fileutils"
+require "json"
+require "minitest/autorun"
+require "open3"
+require "openssl"
+require "pty"
+require "tmpdir"
+
+class SubmitTest < Minitest::Test
+  FASTLANE = File.expand_path("..", __dir__)
+  QUESTION = "(y/n)"
+  # What Apple has for an app that nobody has filled in.
+  NEW_APP = { filled: false, number: "1.0", release: "AFTER_APPROVAL", rights: nil, price: nil, offered: nil, licence: false, contact: false }.freeze
+
+  def setup
+    @folder = File.realpath(Dir.mktmpdir)
+    @app = File.join(@folder, "repository", "mobile", "iosApp")
+    @log = File.join(@folder, "log")
+    make_settings
+    make_repository
+  end
+
+  def teardown
+    FileUtils.rm_rf(@folder)
+  end
+
+  def test_yes_sends_the_tested_build_and_nothing_else
+    output, status = submit(answer: "y")
+    assert status.success?, output
+    assert_match(/1\.0\.0 is waiting for Apple's review/, output)
+    assert_equal ["PATCH /v1/appStoreVersions/version", "POST /v1/reviewSubmissions", "POST /v1/reviewSubmissionItems", "PATCH /v1/reviewSubmissions/submission"],
+                 changes.map { |line| line.split(" ", 3).first(2).join(" ") }
+    assert_includes changes.first, '"id":"build-3"'
+    assert_equal({ "submitted" => true }, JSON.parse(changes.last.split(" ", 3).last).dig("data", "attributes"))
+    assert_nothing_private(output)
+  end
+
+  def test_no_sends_nothing
+    output, status = submit(answer: "n")
+    assert status.success?, output
+    assert_match(/Send 1\.0\.0 \(3\) to Apple's review/, output)
+    assert_match(/Nothing was sent/, output)
+    assert_empty changes
+  end
+
+  def test_what_is_with_apple_already_is_left_alone
+    { "WAITING_FOR_REVIEW" => /waiting for Apple's review/, "IN_REVIEW" => /in Apple's review/, "PENDING_DEVELOPER_RELEASE" => /approved\. Release it by hand/,
+      "READY_FOR_DISTRIBUTION" => /in the App Store/ }.each do |state, words|
+      output, status = submit(state: state, submission: { state: "WAITING_FOR_REVIEW", items: 1 })
+      assert status.success?, output
+      assert_match words, output
+      assert_match(/nothing to send/, output)
+      refute_includes output, QUESTION
+    end
+    assert_empty changes
+  end
+
+  def test_everything_that_is_missing_is_named_at_once
+    git("switch", "--quiet", "develop")
+    git("commit", "--quiet", "--allow-empty", "--no-gpg-sign", "--message", "Later")
+    output = assert_refused(**NEW_APP, builds: [])
+    ["not the commit of 1.0.0", "has 1.0, being prepared, and not 1.0.0", "TestFlight has none", "Texts: ", "Screenshots: ", "Category: ",
+     "Age rating: 25 of 25", "Content rights: ", "Copyright: ", "Price: not set", "Countries: not chosen", "Licence: Apple's standard one",
+     "Contact for App Review: ", "Release: "].each { |words| assert_includes output, words }
+  end
+
+  def test_one_missing_thing_is_enough
+    { { release: "AFTER_APPROVAL" } => /by itself/, { phased: true } => /in phases/, { price: "0.99" } => /not free/, { offered: %w[DEU GBR USA VNM] } => /Vietnam/,
+      { builds: [{ number: "3", testing: "READY_FOR_BETA_TESTING" }] } => /no tester/,
+      { submission: { state: "UNRESOLVED_ISSUES", items: 1 } } => /objections/ }.each { |change, words| assert_match words, assert_refused(**change) }
+  end
+
+  # upload_to_app_store would send it all the same.
+  def test_a_dead_address_on_the_page_is_enough
+    assert_match(/HTTP 404.*did not pass fastlane's check/m, assert_refused(website: 404))
+  end
+
+  def test_the_reason_of_apple_is_shown_with_what_to_do
+    output, status = submit(answer: "y", refusal: "App Privacy is not published.")
+    refute status.success?, output
+    assert_match(/App Privacy is not published/, output)
+    assert_match(/1\.0\.0 \(3\) is not in Apple's review.*in a draft that was not sent.*Send or delete it/m, output)
+  end
+
+  # What the run before leaves behind.
+  def test_a_draft_is_in_the_way
+    assert_match(/in a draft that was not sent/, assert_refused(state: "READY_FOR_REVIEW", chosen: true, submission: { state: "READY_FOR_REVIEW", items: 1 }))
+  end
+
+  def test_store_status_only_reads
+    [{}, NEW_APP, { state: "IN_REVIEW" }].each do |world|
+      output, status = run_lane("store_status", **world)
+      assert status.success?, output
+      assert_nothing_private(output)
+    end
+    assert_empty changes
+  end
+
+  private
+
+  def submit(...) = run_lane("submit", ...)
+
+  def assert_refused(**world)
+    output, status = submit(**world)
+    refute status.success?, output
+    refute_includes output, QUESTION
+    assert_empty changes
+    output
+  end
+
+  # In a terminal, because fastlane only asks in one. A question that nobody expects gets a no, so that no test waits.
+  def run_lane(lane, answer: "n", **world)
+    # Without these, fastlane would think that it runs on a server and not ask.
+    environment = { "CI" => nil, "GITHUB_ACTIONS" => nil, "ENDGAMES_RELEASE_SETTINGS" => @settings, "STAND_IN_LOG" => @log,
+                    "STAND_IN_CHANGES" => JSON.generate(world), "LC_ALL" => "en_US.UTF-8", "BUNDLE_GEMFILE" => File.expand_path("../Gemfile", FASTLANE) }
+    output = +""
+    reader, writer, process = PTY.spawn(environment, "bundle", "exec", "ruby", File.join(__dir__, "apple_stand_in.rb"), lane, chdir: @app)
+    begin
+      loop do
+        output << reader.readpartial(4096).force_encoding("UTF-8")
+        next unless answer && output.include?(QUESTION)
+
+        writer.puts(answer)
+        answer = nil
+      end
+    rescue EOFError, Errno::EIO
+      # The end of a terminal.
+    end
+    [output.scrub.gsub(/\e\[[\d;]*m/, "").delete("\r"), Process.wait2(process).last]
+  end
+
+  def changes = File.exist?(@log) ? File.readlines(@log, chomp: true) : []
+
+  def assert_nothing_private(output)
+    ["Private-", "MADEUPTEAM", "MADEUPKEY1", "00000000-1111", "PRIVATE KEY"].each { |words| refute_includes output, words }
+  end
+
+  def make_settings
+    key = write("AuthKey.p8", OpenSSL::PKey::EC.generate("prime256v1").private_to_pem)
+    @settings = write("release.conf", "team_id = MADEUPTEAM\napi_key_id = MADEUPKEY1\napi_issuer_id = 00000000-1111-2222-3333-444444444444\napi_key_file = #{key}\n")
+  end
+
+  # 1.0.0, tagged and merged into master, with only the files that the lanes read.
+  def make_repository
+    FileUtils.mkdir_p(File.join(@app, "iosApp"))
+    FileUtils.cp(File.expand_path("../.gitignore", FASTLANE), @app)
+    FileUtils.cp_r(FASTLANE, @app)
+    FileUtils.rm_rf(%w[screenshots tests report.xml].map { |name| File.join(@app, "fastlane", name) })
+    %w[iphone-large iphone-medium ipad].product((1..6).to_a) do |set, number|
+      write("repository/mobile/iosApp/fastlane/screenshots/en-GB/#{set}-0#{number}-lesson.png", "#{set} #{number}")
+    end
+    write("repository/mobile/iosApp/Configuration/Config.xcconfig", "MARKETING_VERSION = 1.0.0\n")
+    github = File.join(@folder, "github")
+    git("init", "--quiet", "--bare", github, at: @folder)
+    git("init", "--quiet", "--initial-branch=develop", at: File.join(@folder, "repository"))
+    git("remote", "add", "origin", github)
+    git("add", "--all")
+    git("commit", "--quiet", "--no-gpg-sign", "--message", "1.0.0")
+    git("push", "--quiet", "origin", "develop", "develop:master", "develop:refs/tags/1.0.0")
+    git("fetch", "--quiet", "--tags")
+    git("checkout", "--quiet", "1.0.0")
+  end
+
+  def write(name, text)
+    path = File.join(@folder, name)
+    FileUtils.mkdir_p(File.dirname(path))
+    File.write(path, text)
+    File.chmod(0o600, path)
+    path
+  end
+
+  def git(*arguments, at: @app)
+    output, status = Open3.capture2e("git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "-C", at, *arguments)
+    assert status.success?, output
+  end
+end
