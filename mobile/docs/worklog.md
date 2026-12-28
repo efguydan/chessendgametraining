@@ -2,6 +2,13 @@
 
 One short entry per merged pull request, newest first.
 
+## The App Store starts with 0.1.0 (December 2026)
+
+- **Landed:** `submit` and `store_status` take 0.1.0 as the first version for the App Store, and no longer 1.0.0. Versions below it are for TestFlight only.
+- **Decisions:** the owner chose the number, and that the positions from M. Croitor's collection stay in the app for the release. The collection has no licence text, and the question about it has no answer yet.
+- **Deviations, follow-ups:** none.
+- **Verified:** the tests of the release tools.
+
 ## How to approach it (December 2026)
 
 - **Landed:** 32 of the 132 subcategories say how to approach them. 19 have a short lesson with a goal, a plan in three steps, the typical mistake and an example to step through. 13 lead to the classic lessons that fit, with a sentence where they fit only in part. A row above the positions opens it, and so does the last entry of the practice menu, on top of the running game.

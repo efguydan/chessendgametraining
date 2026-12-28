@@ -10,7 +10,7 @@ class StorePage
   Row = Struct.new(:name, :words, :kind)
 
   # Lower versions are for TestFlight only.
-  FIRST = "1.0.0"
+  FIRST = "0.1.0"
   # https://developer.apple.com/help/app-store-connect/reference/app-information/app-and-submission-statuses
   STATES = {
     "PREPARE_FOR_SUBMISSION" => ["being prepared", :open],
