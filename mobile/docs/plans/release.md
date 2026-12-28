@@ -78,6 +78,7 @@ Made by the owner on 27 December 2026. [ADR 0005](../adrs/0005-releases-with-fas
 - **Subtitle:** "Play them out to the end".
 - **Licence:** our own text, because Apple's standard one contradicts the GPL.
 - **Screenshots:** six, dark, in three sizes, taken by our own script.
+- **Copyright line,** decided on 28 December 2026: "2026 Efe Ejemudaro and contributors".
 
 ## Problems to expect
 
@@ -91,7 +92,6 @@ Made by the owner on 27 December 2026. [ADR 0005](../adrs/0005-releases-with-fas
 - **Countries that Apple adds later.** The dialog for the countries has a box for them. With it, the app would also be offered where a game may need a licence.
 - **Digital goods,** if Apple asks: whether lessons and puzzles that cost nothing count as such. There is nothing to pay in the app either way.
 - **Contact details.** Apple's minimum terms ask for the developer's name, address, telephone number and email address in the licence. The support page should also lead to a real contact, and so far has only GitHub.
-- **Copyright line:** "2026 Chess Endgames Training contributors" for now, or the owner's name.
 - **Trader status in the EU.** A trader's address, telephone number and email address are shown there. Apple says that a hobbyist without commercial plans may not be one, but only the owner can answer.
 - **A second set of texts in US English,** or UK English everywhere.
 - Whether a position sent to Lichess counts as collected data. Apple's [definition](https://developer.apple.com/app-store/app-privacy-details/) leaves out what is only used to answer the request. We do not know how long Lichess keeps its logs.
