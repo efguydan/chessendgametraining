@@ -24,7 +24,7 @@ The app's public website, in `mobile/website`: a few pages of plain HTML and CSS
 
 `/iosbeta` tells testers how to join on TestFlight, and Home has a button to it. Testers join with the public link of a group in App Store Connect. The [release plan](../plans/release.md#testers-from-outside) says how to get one.
 
-- **The link is in `iosbeta.html` only.** Until it is there, the page has a placeholder and the [test](#test) fails. Do not merge while it does: GitHub does not stop a merge when a check is red.
+- **The link is in `iosbeta.html` only.** Without it the [test](#test) fails. Do not merge while it does: GitHub does not stop a merge when a check is red.
 - **What Apple shares about testers** is in the privacy policy, under TestFlight. The page links to that heading.
 - **The line about trademarks** is there because Apple's [guidelines](https://www.apple.com/legal/intellectual-property/guidelinesfor3rdparties.html) ask for one. They allow no logo of Apple.
 

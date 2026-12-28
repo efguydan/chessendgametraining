@@ -16,7 +16,7 @@ Get the [iOS app](ios-app.md) to TestFlight, and later to the App Store, with on
 ## Stages
 
 1. **Prototype.** Done.
-2. **Owner's setup,** the first part of the list below. Done, apart from the group for TestFlight, which needs a build.
+2. **Owner's setup,** the first part of the list below. Done. The groups for testers inside and outside have builds since 28 December 2026.
 3. **Internal TestFlight,** from version 0.0.1 on, one version for each upload: `beta`, then the app on a real iPhone. No review by Apple. Look at iCloud between two devices, and at a crash report with readable names.
 4. **Store page:** website online, the screenshots, and the second part of the list.
 5. **App Store candidate:** when the app has everything version 1 should have, a pull request raises `MARKETING_VERSION` to 1.0.0. `beta` uploads it, and it is tested on TestFlight like any other build. Then `store_texts` and `store_pictures` give the page its version.

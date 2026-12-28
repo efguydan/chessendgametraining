@@ -20,9 +20,9 @@ class PictureMaker
   TIME = Time.new(2024, 1, 9, 9, 41).utc.strftime("%Y-%m-%dT%H:%M:%S.000Z").freeze
   # In seconds. Generous, because the Mac may be busy.
   PATIENCE = 120
-  # For so long nothing may move before a screen is taken. The bar at the bottom of an iPhone is there when an app opens,
-  # and goes a little later.
-  REST = 5
+  # For so long nothing may move before a screen is taken. The bar at the bottom of the screen is there when an app opens,
+  # and goes a little later. On a busy Mac that took more than five seconds.
+  REST = 8
 
   # @param app_folder [String] the one with the Xcode project
   # @param output [String] where the finished pictures go
