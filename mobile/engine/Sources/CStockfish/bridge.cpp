@@ -36,10 +36,20 @@ struct sf_engine {
 
     Engine engine;
 
+    // Where the game began that the engine still remembers.
+    std::string start;
+
     // Held while stopping, so that a late cancellation cannot stop the search after its own.
     std::mutex mutex;
     sf_token*  active = nullptr;
 };
+
+// One scale for every score, on which a shorter mate is better than a longer one.
+static int comparable(const sf_result& result) {
+    if (!result.is_mate)
+        return result.score;
+    return result.score > 0 ? SF_MATE_SCORE - result.score : -SF_MATE_SCORE - result.score;
+}
 
 sf_engine* sf_create(const char* directory) {
     const std::filesystem::path root(directory);
@@ -90,11 +100,20 @@ sf_status sf_search(sf_engine*         handle,
                     const char* const* moves,
                     int                move_count,
                     int                depth,
+                    int                enough,
                     int                milliseconds,
                     sf_token*          token,
                     sf_result*         result) {
     Engine& engine = handle->engine;
     *result        = sf_result{};
+    depth          = std::max(depth, 1);
+
+    // What the engine remembers of another position can lead it to a worse move.
+    if (handle->start != fen)
+    {
+        engine.search_clear();
+        handle->start = fen;
+    }
 
     if (engine.set_position(fen, std::vector<std::string>(moves, moves + move_count)).has_value())
         return SF_INVALID_POSITION;
@@ -117,6 +136,8 @@ sf_status sf_search(sf_engine*         handle,
             result->score = info.score.get<Score::Tablebase>().win ? 20000 : -20000;
         else
             result->score = info.score.get<Score::InternalUnits>().value;
+        if (info.depth >= depth && comparable(*result) >= enough)
+            engine.stop();
     });
     engine.set_on_bestmove([&](std::string_view move, std::string_view) {
         std::snprintf(result->move, sizeof(result->move), "%.*s", int(move.size()), move.data());
@@ -127,7 +148,9 @@ sf_status sf_search(sf_engine*         handle,
     {
         Search::LimitsType limits;
         limits.startTime = now();
-        limits.depth     = std::max(depth, 1);
+        // Otherwise the update above ends the search, which goes on until the score is good enough.
+        if (enough == SF_ANY_SCORE)
+            limits.depth = depth;
         limits.movetime  = std::max(milliseconds, 1);
         engine.go(limits);
         engine.wait_for_search_finished();

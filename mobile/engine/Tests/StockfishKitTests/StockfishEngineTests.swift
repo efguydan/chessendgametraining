@@ -43,10 +43,68 @@ import Testing
         #expect(elapsed < .seconds(2))
     }
 
-    @Test(arguments: [0, 100]) func cancellingTheTaskStopsTheSearch(delay: Int) async throws {
+    /// White wins only with b5. At a depth of 12, the engine still goes for Nf7 and sees nothing in it.
+    private let hiddenWin = "7N/7p/p3P3/8/1P5k/8/6K1/3b4 w - - 0 1"
+
+    @Test func goesOnUntilTheScoreIsGoodEnough() async throws {
+        let short = try await Self.engine.search(fen: hiddenWin, depth: 12, milliseconds: 20_000)
+        #expect(short.move == "h8f7")
+        for enough in [100, 200] {
+            let long = try await Self.engine.search(
+                fen: hiddenWin, depth: 12, enough: enough, milliseconds: 20_000
+            )
+            #expect(long.move == "b4b5")
+            guard case .centipawns(let score) = long.score else { Issue.record("no score"); return }
+            #expect(score >= enough)
+        }
+    }
+
+    @Test func aScoreThatIsGoodEnoughDoesNotEndTheSearchBeforeItsDepth() async throws {
+        let plain = try await Self.engine.search(fen: queenEnding, depth: 10, milliseconds: 20_000)
+        // Another position in between, so that both begin with a new game.
+        _ = try await Self.engine.search(fen: longSearch, depth: 1, milliseconds: 1000)
+        let withScore = try await Self.engine.search(fen: queenEnding, depth: 10, enough: 0, milliseconds: 20_000)
+        #expect(plain == withScore)
+    }
+
+    @Test func aMateCanBeAskedForInANumberOfMoves() async throws {
+        // It is mate in 8, and the engine sees longer ones first.
+        let found = try await Self.engine.search(
+            fen: queenEnding, depth: 1, enough: 100_000 - 9, milliseconds: 20_000
+        )
+        guard case .mate(let moves) = found.score else { Issue.record("no mate found"); return }
+        #expect((1...9).contains(moves))
+    }
+
+    @Test func timeEndsASearchWhoseScoreStaysTooLow() async throws {
+        let elapsed = try await ContinuousClock().measure {
+            // Black is lost.
+            _ = try await Self.engine.search(
+                fen: "8/3k4/8/8/8/8/2K5/2Q5 b - - 0 1", depth: 1, enough: 0, milliseconds: 300
+            )
+        }
+        #expect(elapsed < .seconds(2))
+    }
+
+    /// The depth alone ends these searches, so what the engine remembers is all that could make a difference.
+    @Test func anotherPositionStartsANewGame() async throws {
+        let fens = [hiddenWin, "8/7r/R5p1/6p1/5pPk/5P1p/5P1K/8 w - - 0 1", queenEnding]
+        func searchAll() async throws -> [StockfishResult] {
+            var results: [StockfishResult] = []
+            for fen in fens {
+                results.append(try await Self.engine.search(fen: fen, depth: 14, milliseconds: 20_000))
+            }
+            return results
+        }
+        let first = try await searchAll()
+        #expect(try await searchAll() == first)
+    }
+
+    @Test(arguments: [0, 100], [Int.min, .max])
+    func cancellingTheTaskStopsTheSearch(delay: Int, enough: Int) async throws {
         let started = ContinuousClock.now
         let search = Task {
-            try await Self.engine.search(fen: longSearch, depth: 100, milliseconds: 20_000)
+            try await Self.engine.search(fen: longSearch, depth: 100, enough: enough, milliseconds: 20_000)
         }
         try await Task.sleep(for: .milliseconds(delay))
         search.cancel()
