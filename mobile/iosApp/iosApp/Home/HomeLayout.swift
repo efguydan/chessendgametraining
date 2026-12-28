@@ -18,8 +18,10 @@ nonisolated enum HomeArrangement: Equatable {
             .phone
         } else if size.height < 500 {
             .low
-        } else if size.width > size.height, size.width >= 800, !hasLargeText {
-            size.height < 600 ? .wideAndLow : .wide
+        } else if size.width > size.height, size.width >= 800, size.height < 600, !hasLargeText {
+            .wideAndLow
+        } else if size.width > size.height, size.width >= 900, !hasLargeText {
+            .wide
         } else {
             .tall
         }

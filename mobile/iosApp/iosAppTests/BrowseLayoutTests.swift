@@ -14,6 +14,11 @@ struct BrowseLayoutTests {
         (CGSize(width: 580, height: 776), false, .phone),
         // An iPad mini on its side, which has the least height.
         (CGSize(width: 1158, height: 650), false, .wide),
+        // Windows on an iPad.
+        (CGSize(width: 850, height: 604), false, .tall),
+        (CGSize(width: 899, height: 700), false, .tall),
+        (CGSize(width: 900, height: 700), false, .wide),
+        (CGSize(width: 900, height: 599), false, .wideAndLow),
         // An iPhone Duo on its side, closed and open.
         (CGSize(width: 594, height: 350), false, .phone),
         (CGSize(width: 867, height: 575), false, .wideAndLow),
