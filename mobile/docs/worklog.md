@@ -2,6 +2,14 @@
 
 One short entry per merged pull request, newest first.
 
+## Better hints (December 2026)
+
+- **Landed:** Hint and Solve search until the score fits the goal, for up to 8 seconds, and no longer depend on the opponent's strength. In 583 larger positions, no first hint gives the goal away any more. Before, 17 to 111 did, depending on the strength. Mate puzzles look for a mate in time, also when the tablebase only knows that the position is won. Twelve positions have a stored first move, and the engine forgets a position when another one starts. The two positions that were hidden because of a bad hint are back, so the app has 3,458.
+- **Decisions:** the opponent keeps its limits. When a search has ended without a score that fits, the next ones get only 2 seconds, so solving a lost position does not take minutes.
+- **Follow-ups:** in five larger positions a later hint can still give the goal away, even with a connection. [The list](../content/README.md#how-good-the-hints-are) has them. Time some hints on an old iPhone.
+- **Review (Opus, xhigh):** the numbers held in a sample of its own, of 176 hints. Two mistakes were fixed: with a connection, 1 in 11 of the puzzles with six or seven pieces still got a hint that mates too late, and an opponent that was being mated sometimes played another move than before.
+- **Verified:** the first hints of all 583 larger positions with the final engine, 660 mate puzzles with the tablebase's answers, and 3,800 of the opponent's searches against the old code. Shared tests on the JVM and the iOS simulator, engine tests, app tests on iOS 27.2 and 26.5, and the content checks. Not verified: how long a hint takes on a real iPhone.
+
 ## Screenshots for the App Store (December 2026)
 
 - **Landed:** `make_pictures` makes all 18 screenshots from the running app with one command: six each for the medium and the large iPhone and for the iPad, dark. They are in the repository, and `store_pictures` can upload them. Debug builds got launch arguments that play moves, ask for a hint and queue premoves, and such a run keeps nothing in the player's progress.
