@@ -223,6 +223,8 @@ private struct CategoryCard: View {
                             .animation(Motion.progress, value: category.solved)
                     }
                     .multilineTextAlignment(.leading)
+                    // The column offers each part the same height, which is too little for a name of two lines.
+                    .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: Spacing.small)
                 ProgressBar(fraction: category.fraction)
