@@ -11,14 +11,14 @@ nonisolated final class StockfishAdapter: PlatformEngine {
     }
 
     func search(
-        fen: String, moves: [String], depth: Int32, milliseconds: Int32, completion: SearchCompletion
+        fen: String, moves: [String], depth: Int32, enough: Int32, milliseconds: Int32, completion: SearchCompletion
     ) -> any SearchHandle {
         guard let stockfish else {
             completion.failed()
             return Handle(search: nil)
         }
         let search = stockfish.search(
-            fen: fen, moves: moves, depth: Int(depth), milliseconds: Int(milliseconds)
+            fen: fen, moves: moves, depth: Int(depth), enough: Int(enough), milliseconds: Int(milliseconds)
         ) { result in
             switch result {
             case .success(let found):

@@ -86,6 +86,9 @@ public class PracticeStore internal constructor(
     private var hasStoppedTrivialSolve = false
     private var isTablebaseReachable = true
 
+    /** The last search on behalf of the player ended with a score that fits the goal, or there was none. */
+    private var isGoalInSight = true
+
     /** Only while the opponent is replying, or behind the question about a trivial position. */
     private var premoves = emptyList<Premove>()
     private var nextPremoveId = 0
@@ -99,6 +102,11 @@ public class PracticeStore internal constructor(
     private val canMove: Boolean
         get() = activity == PracticeActivity.IDLE && !isAskingToSolveTrivialPosition && end == null
     private val canRequestReply: Boolean get() = canMove && !isManual && tree.board.sideToMove != player
+
+    /** The engine is looking for a move for the player, and not for the opponent. */
+    private val isHelping: Boolean
+        get() = (activity == PracticeActivity.FINDING_HINT || activity == PracticeActivity.SOLVING) &&
+            !isSolvingTrivialPosition && tree.board.sideToMove == player
     private val canPremove: Boolean get() = activity == PracticeActivity.REPLYING && practiceSettings.allowsPremoves
 
     /** The opponent has replied, and the first premove is about to answer. */
@@ -216,6 +224,7 @@ public class PracticeStore internal constructor(
         hasStoppedTrivialSolve = false
         // The connection may be back.
         isTablebaseReachable = true
+        isGoalInSight = true
         begin()
     }
 
@@ -229,6 +238,7 @@ public class PracticeStore internal constructor(
         stopThinking()
         hint = null
         outcome = null
+        isGoalInSight = true
         if (tree.current == null) replyIfNeeded()
     }
 
@@ -350,9 +360,19 @@ public class PracticeStore internal constructor(
         advisor.advise(
             tree.game,
             useTablebase = practiceSettings.useTablebase && isTablebaseReachable && !isSolvingTrivialPosition,
-            limit = if (isSolvingTrivialPosition) SearchLimit.trivialPosition else practiceSettings.limit,
+            limit = searchLimit,
         ).also { minimumTime.join() }
     }
+
+    private val searchLimit: SearchLimit
+        get() = when {
+            isSolvingTrivialPosition -> SearchLimit.trivialPosition
+            isHelping -> {
+                val movesLeft = challenge.moveLimit?.let { it - tree.game.history.size / 2 }
+                SearchLimit.help(challenge.goal, movesLeft, isGoalInSight)
+            }
+            else -> practiceSettings.limit
+        }
 
     /** Returns `true` when the app should carry on with the next move. */
     private fun follow(advice: Advice): Boolean {
@@ -360,6 +380,8 @@ public class PracticeStore internal constructor(
             isTablebaseReachable = false
             notice(PracticeNotice.TablebaseUnavailable)
         }
+        val helps = isHelping
+        if (helps) isGoalInSight = !advice.isDoubtful
         if (activity == PracticeActivity.FINDING_HINT) {
             activity = PracticeActivity.IDLE
             isAssisted = true
@@ -368,7 +390,6 @@ public class PracticeStore internal constructor(
         }
         val played = tree.play(advice.move) ?: return giveUp()
         // A reply is no help, also when the solver makes it.
-        val helps = activity == PracticeActivity.SOLVING && !isSolvingTrivialPosition && played.side == player
         if (helps) isAssisted = true
         pendingEvents += PracticeUiEvent.Moved(played)
         if (finishIfOver()) return false

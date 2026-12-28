@@ -28,7 +28,7 @@ nonisolated final class ScriptedEngine: PlatformEngine, @unchecked Sendable {
     }
 
     func search(
-        fen: String, moves: [String], depth: Int32, milliseconds: Int32, completion: SearchCompletion
+        fen: String, moves: [String], depth: Int32, enough: Int32, milliseconds: Int32, completion: SearchCompletion
     ) -> any SearchHandle {
         let search = Search(fen: fen, moves: moves, completion: completion, handle: Handle())
         searches.append(search)

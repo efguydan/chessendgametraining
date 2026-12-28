@@ -17,6 +17,8 @@ internal data class Advice(
     val mateIn: Int?,
     /** The tablebase should have answered but could not be reached. */
     val tablebaseFailed: Boolean = false,
+    /** The engine ran out of time before its score was what the search wanted. */
+    val isDoubtful: Boolean = false,
 ) {
     enum class Outlook { WINNING, DRAWN, LOSING, UNKNOWN }
 }
@@ -62,8 +64,9 @@ internal class MoveAdvisor(
         }
         candidates.singleOrNull()?.let(::accept)?.let { return it }
 
-        // Several moves keep the result, so let the engine choose the most testing one among them.
-        val reply = engine.bestMove(game.start.fen, game.history.map { it.move }, limit)
+        // Several moves keep the result, so let the engine choose the most testing one among them. Its score does not
+        // matter, because the result is known.
+        val reply = engine.bestMove(game.start.fen, game.history.map { it.move }, limit.copy(enough = null))
         if (candidates.isNotEmpty() && candidates.none { it.uci == reply.move.uci }) {
             // Best first is good enough for a draw, where the shortest distance to mate would be the worst choice.
             val best = if (outlook == Advice.Outlook.WINNING) {
@@ -82,7 +85,8 @@ internal class MoveAdvisor(
 
     private suspend fun engineAdvice(game: Game, limit: SearchLimit): Advice {
         val reply = engine.bestMove(game.start.fen, game.history.map { it.move }, limit)
-        return Advice(reply.move, outlookOf(reply.score), mateInOf(reply.score))
+        val isDoubtful = limit.enough != null && (reply.score == null || reply.score < limit.enough)
+        return Advice(reply.move, outlookOf(reply.score), mateInOf(reply.score), isDoubtful = isDoubtful)
     }
 
     /** The engine counts the move it chose as the first one when its own side is mating. */

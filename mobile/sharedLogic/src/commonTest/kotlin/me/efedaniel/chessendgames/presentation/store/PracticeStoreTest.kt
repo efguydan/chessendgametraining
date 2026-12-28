@@ -18,6 +18,7 @@ import me.efedaniel.chessendgames.domain.model.Side
 import me.efedaniel.chessendgames.domain.model.Square
 import me.efedaniel.chessendgames.domain.model.TrivialPositions
 import me.efedaniel.chessendgames.domain.usecase.EngineScore
+import me.efedaniel.chessendgames.domain.usecase.SearchLimit
 import me.efedaniel.chessendgames.presentation.state.PracticeActivity
 import me.efedaniel.chessendgames.presentation.state.PracticeNotice
 import me.efedaniel.chessendgames.presentation.state.PracticeUiAction
@@ -448,6 +449,78 @@ class PracticeStoreTest {
         harness.act(PracticeUiAction.Solve)
         assertEquals(true, harness.state.outcome?.isAssisted)
         assertEquals(1, harness.results.size)
+    }
+
+    /** Quick, which is weaker than what a hint is given. */
+    private val quick = PracticeSettings(useTablebase = false, searchDepth = 12, searchSeconds = 1)
+    private val reply = SearchLimit(depth = 12, milliseconds = 1000)
+
+    @Test
+    fun helpDoesNotDependOnTheOpponentsStrength() = runTest {
+        val engine = ScriptedEngine(mutableMapOf(0 to "f6f7", 1 to "h8h7", 2 to "g1h1"), EngineScore.Mate(1))
+        val harness = PracticeHarness(this, MATE_IN_TWO, engine, settings = quick)
+        val help = SearchLimit(depth = 20, milliseconds = 8000, enough = EngineScore.Centipawns(200))
+        harness.act(PracticeUiAction.RequestHint)
+        assertEquals(listOf(help), engine.limits)
+        harness.play("f6f7")
+        assertEquals(listOf(help, reply), engine.limits)
+
+        harness.act(PracticeUiAction.Restart)
+        engine.limits.clear()
+        harness.act(PracticeUiAction.Solve)
+        assertEquals(listOf(help, reply, help), engine.limits)
+
+        // On the opponent's turn it is their move that is looked for.
+        harness.act(PracticeUiAction.StepBack)
+        harness.act(PracticeUiAction.StepBack)
+        engine.limits.clear()
+        harness.act(PracticeUiAction.RequestHint)
+        assertEquals(listOf(reply), engine.limits)
+    }
+
+    @Test
+    fun helpLooksForWhatTheGoalNeeds() = runTest {
+        suspend fun PracticeHarness.enough(engine: ScriptedEngine): EngineScore? {
+            act(PracticeUiAction.RequestHint)
+            return engine.limits.last().enough
+        }
+        val draw = ScriptedEngine(mutableMapOf(0 to "a1b1"))
+        assertEquals(EngineScore.Centipawns(-100), PracticeHarness(this, BLOCKED, draw, Goal.DRAW).enough(draw))
+
+        // A puzzle has to be solved in time, and what is left of it gets less with every move.
+        val engine = ScriptedEngine(mutableMapOf(0 to "f6f7", 1 to "h8h7", 2 to "g1h1", 3 to "h7h6", 4 to "h1h2"))
+        val puzzle = PracticeHarness(this, MATE_IN_TWO, engine, moveLimit = 2)
+        assertEquals(EngineScore.Mate(2), puzzle.enough(engine))
+        puzzle.play("f6f7")
+        assertEquals(EngineScore.Mate(1), puzzle.enough(engine))
+        // Too late, so any win will do.
+        puzzle.play("g1g2")
+        assertEquals(EngineScore.Centipawns(200), puzzle.enough(engine))
+    }
+
+    @Test
+    fun helpTakesLessTimeOnceTheGoalIsOutOfSight() = runTest {
+        val engine = ScriptedEngine(mutableMapOf(0 to "a1b1", 1 to "h8g8", 2 to "b1a1", 3 to "g8h8", 4 to "a1b1"))
+        engine.score = EngineScore.Centipawns(0)
+        val harness = PracticeHarness(this, BLOCKED, engine)
+        fun seconds(): Int {
+            harness.act(PracticeUiAction.RequestHint)
+            return engine.limits.last().milliseconds / 1000
+        }
+        assertEquals(listOf(8, 2, 2), List(3) { seconds() })
+        harness.play("a1b1")
+        assertEquals(2, seconds())
+        // The opponent has made a mistake.
+        engine.score = EngineScore.Centipawns(200)
+        assertEquals(listOf(2, 8), List(2) { seconds() })
+
+        // Somewhere else the goal may still be there.
+        for (action in listOf(PracticeUiAction.GoToStart, PracticeUiAction.GoToEnd, PracticeUiAction.Restart)) {
+            engine.score = EngineScore.Centipawns(0)
+            assertEquals(listOf(8, 2), List(2) { seconds() }, "before $action")
+            harness.act(action)
+        }
+        assertEquals(8, seconds())
     }
 
     @Test

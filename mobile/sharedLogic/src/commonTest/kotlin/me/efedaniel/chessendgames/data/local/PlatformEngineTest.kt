@@ -19,7 +19,9 @@ class PlatformEngineTest {
     private val limit = SearchLimit(depth = 12, milliseconds = 3000)
 
     /** Starts a search and keeps its failure as a result, so that it does not end the test. */
-    private fun TestScope.search(vararg moves: String) = async(start = CoroutineStart.UNDISPATCHED) {
+    private fun TestScope.search(vararg moves: String, limit: SearchLimit = this@PlatformEngineTest.limit) = async(
+        start = CoroutineStart.UNDISPATCHED,
+    ) {
         runCatching { PlatformChessEngine(engine).bestMove("fen", moves.map { Move.of(it)!! }, limit) }
     }
 
@@ -33,6 +35,29 @@ class PlatformEngineTest {
         assertEquals(3000, search.milliseconds)
         search.completion.failed()
         reply.await()
+    }
+
+    @Test
+    fun tellsTheAppWhichScoreIsEnough() = runTest {
+        suspend fun handedOver(enough: EngineScore?): Int {
+            val reply = search(limit = limit.copy(enough = enough))
+            val search = engine.searches.last()
+            search.completion.failed()
+            reply.await()
+            return search.enough
+        }
+        assertEquals(Int.MIN_VALUE, handedOver(null))
+        assertEquals(-100, handedOver(EngineScore.Centipawns(-100)))
+        assertEquals(99_997, handedOver(EngineScore.Mate(3)))
+    }
+
+    @Test
+    fun ordersScores() {
+        val bestLast = listOf(
+            EngineScore.Mate(-1), EngineScore.Mate(-9), EngineScore.Centipawns(-9000), EngineScore.Centipawns(0),
+            EngineScore.Centipawns(9000), EngineScore.Mate(9), EngineScore.Mate(1),
+        )
+        assertEquals(bestLast, bestLast.reversed().sorted())
     }
 
     @Test
