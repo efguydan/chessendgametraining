@@ -57,8 +57,8 @@ What the code takes for granted today. Update this list in the same change that 
 
 ## Approaches
 
-- `mobile/content/approaches.json` covers 32 of the 132 subcategories: 19 with one of 11 short lessons, and 13 with classic lessons. Upstream's names for them stay. A name that is gone fails the tests, and an app built from it would not start. *Checked by `ApproachCatalogTest`.* A new subcategory has no approach, and nothing points that out.
-- The goals of the examples, the player's moves in them and the sentences that have a check agree with the tablebase. No example is a position that the app has. *Checked by `mobile/content/check`.*
+- `mobile/content/approaches.json` covers 32 of the 132 subcategories: 19 with one of 11 short lessons, and 13 with classic lessons. Upstream's names for them stay. A name that is gone fails the tests, and an app built from it would not start. *Checked by `ApproachCatalogTest`.* When upstream adds a subcategory, that test fails too, because it counts them. Then decide whether the new one needs an approach.
+- The goals of the examples, the player's moves in them and the sentences that have a check agree with the tablebase. No example is a position that the app has. *Checked by `mobile/content/check`, which is run by CI.*
 - The plans are good advice, and the mistakes are typical. *Only read by hand.*
 - A short lesson is not one of the lessons that Home counts. It has no positions of its own, so reading it changes no progress.
 

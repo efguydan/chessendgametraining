@@ -32,11 +32,12 @@ AppGraph (EndgameCore.framework)
    │                             └─ ResultRecorder ─► progress
    ├─ PositionCatalog                              from the two position files, the composers file and the corrections file
    ├─ LessonCatalog                                from the lessons file
+   ├─ ApproachCatalog                              from the approaches file, and names what is in the other two
    ├─ ProgressRepository ─► file on the device, iCloud
    └─ SettingsRepository ─► file on the device
 ```
 
-- The app creates the graph once with `createIosAppGraph(...)`. It passes in the engine, the contents of the two position files, the composers file, the corrections file and the lessons file, and the name it uses towards Lichess. This reads the player's files and starts syncing.
+- The app creates the graph once with `createIosAppGraph(...)`. It passes in the engine, the contents of the two position files, the composers file, the corrections file, the lessons file and the approaches file, and the name it uses towards Lichess. This reads the player's files and starts syncing.
 - Views talk to Swift view models, and view models talk to stores and repositories. Views never do.
 - Business rules stay in Kotlin. Swift decides how things look, sound and move.
 
