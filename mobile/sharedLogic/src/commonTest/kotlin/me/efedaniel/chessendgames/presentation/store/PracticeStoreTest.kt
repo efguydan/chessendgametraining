@@ -524,6 +524,32 @@ class PracticeStoreTest {
     }
 
     @Test
+    fun aPuzzleThatIsTooLateTakesLessTimeWithTheTablebaseToo() = runTest {
+        // Both moves win, but the tablebase does not know how soon.
+        val wins = TablebaseResult("win", moves = listOf(Candidate("f6f7", "loss"), Candidate("g1g2", "loss")))
+        val engine = ScriptedEngine(mutableMapOf(0 to "f6f7"), EngineScore.Mate(3))
+        val harness = PracticeHarness(
+            this, MATE_IN_TWO, engine, moveLimit = 2, tablebase = FakeTablebase(wins), settings = PracticeSettings(),
+        )
+        repeat(2) { harness.act(PracticeUiAction.RequestHint) }
+        assertEquals(listOf(8000, 2000), engine.limits.map { it.milliseconds })
+        assertEquals(setOf<EngineScore?>(EngineScore.Mate(2)), engine.limits.map { it.enough }.toSet())
+    }
+
+    @Test
+    fun finishingAnEasyWinHasItsOwnLimit() = runTest {
+        val replies = mutableMapOf(1 to "h8h7", 2 to "g2g7")
+        val engine = ScriptedEngine(replies)
+        val harness = PracticeHarness(this, ALMOST_TRIVIAL, engine, settings = quick)
+        harness.play("g1g2")
+        assertTrue(harness.state.isAskingToSolveTrivialPosition)
+        harness.act(PracticeUiAction.AnswerTrivialSolve(isAccepted = true))
+        assertEquals(listOf("Qxg2", "Kh7", "Qg7#"), harness.sans)
+        // For the moves of both sides.
+        assertEquals(List(2) { SearchLimit(depth = 60, milliseconds = 1000) }, engine.limits)
+    }
+
+    @Test
     fun helpBeginsWithTheKnownFirstMove() = runTest {
         // Left to itself, the engine would start with another move.
         val engine = ScriptedEngine(mutableMapOf(0 to "g1h1", 1 to "h8h7", 2 to "g1h1"))

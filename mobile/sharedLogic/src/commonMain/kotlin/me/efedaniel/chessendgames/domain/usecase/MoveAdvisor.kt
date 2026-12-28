@@ -41,6 +41,7 @@ internal class MoveAdvisor(
 
     private suspend fun adviceFrom(result: TablebaseResult, game: Game, limit: SearchLimit): Advice {
         val outlook = outlookOf(result.category)
+        if (outlook == Advice.Outlook.UNKNOWN) return engineAdvice(game, limit)
 
         fun accept(candidate: TablebaseResult.Candidate): Advice? {
             val move = Move.of(candidate.uci)?.takeIf(game.board::isLegal) ?: return null
@@ -64,23 +65,20 @@ internal class MoveAdvisor(
         }
         candidates.singleOrNull()?.let(::accept)?.let { return it }
 
-        // Several moves keep the result, so let the engine choose the most testing one among them. Its score does not
-        // matter, because the result is known.
-        val reply = engine.bestMove(game.start.fen, game.history.map { it.move }, limit.copy(enough = null))
-        if (candidates.isNotEmpty() && candidates.none { it.uci == reply.move.uci }) {
+        // Several moves keep the result, so let the engine choose the most testing one among them. As the result is
+        // known, a score says nothing new, but a mate that has to come in time still needs to be found.
+        val mateInTime = (limit.enough as? EngineScore.Mate)?.takeIf { outlook == Advice.Outlook.WINNING }
+        val choice = engineAdvice(game, limit.copy(enough = mateInTime))
+        if (candidates.isNotEmpty() && candidates.none { it.uci == choice.move.uci }) {
             // Best first is good enough for a draw, where the shortest distance to mate would be the worst choice.
             val best = if (outlook == Advice.Outlook.WINNING) {
                 candidates.minBy { abs(it.dtm ?: Int.MAX_VALUE) }
             } else {
                 candidates.first()
             }
-            accept(best)?.let { return it }
+            accept(best)?.let { return it.copy(isDoubtful = choice.isDoubtful) }
         }
-        return Advice(
-            move = reply.move,
-            outlook = if (outlook == Advice.Outlook.UNKNOWN) outlookOf(reply.score) else outlook,
-            mateIn = mateInOf(reply.score),
-        )
+        return choice.copy(outlook = outlook)
     }
 
     private suspend fun engineAdvice(game: Game, limit: SearchLimit): Advice {
