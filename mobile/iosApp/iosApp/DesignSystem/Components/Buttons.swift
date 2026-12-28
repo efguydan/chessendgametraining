@@ -30,6 +30,8 @@ struct ToolButton: View {
                     .textStyle(.toolLabel)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
+                    // Only shrinks for the width.
+                    .fixedSize(horizontal: false, vertical: true)
                     .contentTransition(.opacity)
             }
             .foregroundStyle(palette.ink)
