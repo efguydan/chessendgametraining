@@ -27,6 +27,7 @@ final class AppServices {
         let composers = try Self.json("composers", in: bundle)
         let corrections = try Self.json("corrections", in: bundle)
         let lessons = try Self.json("lessons", in: bundle)
+        let approaches = try Self.json("approaches", in: bundle)
         let version = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
         let userAgent = "ChessEndgamesTraining/\(version)"
         feedbackSettings = FeedbackSettings(defaults: storageDirectory == nil ? .standard : nil)
@@ -34,13 +35,15 @@ final class AppServices {
         graph = if let storageDirectory {
             try createIosAppGraph(
                 engine: engine, endgamesJson: endgames, matePuzzlesJson: matePuzzles,
-                composersJson: composers, correctionsJson: corrections, lessonsJson: lessons, userAgent: userAgent,
+                composersJson: composers, correctionsJson: corrections, lessonsJson: lessons,
+                approachesJson: approaches, userAgent: userAgent,
                 storageDirectory: storageDirectory.path(percentEncoded: false)
             )
         } else {
             try createIosAppGraph(
                 engine: engine, endgamesJson: endgames, matePuzzlesJson: matePuzzles,
-                composersJson: composers, correctionsJson: corrections, lessonsJson: lessons, userAgent: userAgent
+                composersJson: composers, correctionsJson: corrections, lessonsJson: lessons,
+                approachesJson: approaches, userAgent: userAgent
             )
         }
         lastPositions = LastPositions(

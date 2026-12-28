@@ -1,7 +1,9 @@
 package me.efedaniel.chessendgames.testutil
 
+import me.efedaniel.chessendgames.data.local.parseApproachCatalog
 import me.efedaniel.chessendgames.data.local.parseLessonCatalog
 import me.efedaniel.chessendgames.data.local.parsePositionCatalog
+import me.efedaniel.chessendgames.domain.model.ApproachCatalog
 import me.efedaniel.chessendgames.domain.model.LessonCatalog
 import me.efedaniel.chessendgames.domain.model.PositionCatalog
 import okio.FileSystem
@@ -15,6 +17,8 @@ internal expect fun environmentVariable(name: String): String?
 internal fun positionsFile(name: String): String = read(path("POSITIONS_DIR") / name)
 
 internal fun lessonsFile(): String = read(path("CONTENT_DIR") / "lessons.json")
+
+internal fun approachesFile(): String = read(path("CONTENT_DIR") / "approaches.json")
 
 internal fun composersFile(): String = read(path("CONTENT_DIR") / "composers.json")
 
@@ -34,3 +38,8 @@ internal val bundledCatalog: PositionCatalog by lazy {
 
 /** The lessons the app ships with. */
 internal val bundledLessons: LessonCatalog by lazy { parseLessonCatalog(lessonsFile()) }
+
+/** What the app ships with about the subcategories. */
+internal val bundledApproaches: ApproachCatalog by lazy {
+    parseApproachCatalog(approachesFile(), bundledCatalog, bundledLessons)
+}

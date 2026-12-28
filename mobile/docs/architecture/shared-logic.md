@@ -3,7 +3,7 @@
 `mobile/sharedLogic`, package `me.efedaniel.chessendgames`, reaches Swift as the framework `EndgameCore`. Everything is `internal` unless an app needs it.
 
 ```txt
-domain/model/         Board, Game, MoveTree, Premove, PositionCatalog, LessonCatalog, PlayerProgress, Challenge, settings
+domain/model/         Board, Game, MoveTree, Premove, PositionCatalog, LessonCatalog, ApproachCatalog, PlayerProgress, Challenge, settings
 domain/usecase/       MoveAdvisor, and the ChessEngine it asks
 data/repository/      progress, settings and tablebase
 data/local/           PlatformEngine, parsers for the bundled files, storage and cloud interfaces
@@ -84,6 +84,7 @@ While the opponent is replying, `Premove` queues a move for the player. `premove
 - **Not possible.** If the first premove is not legal, the whole queue goes, and the notice `PremoveNotPossible` says which move it was.
 - **Holding.** `HoldPremoves` keeps the next premove back while the player decides whether to clear the queue. The hold ends with the queue.
 - **Being away.** After `SetAway`, for example because another app is in front, no premove is played. When the player is back, the reply shows for its whole time again.
+- **Being covered.** `SetCovered` does the same while another screen of the app is on top of the game. The two are apart, because the player can leave the app and come back while the board is still covered. A premove waits until both are over. Nothing else changes: the opponent replies, and the attempt stays clean.
 - **Resting hint.** For 600 ms after the queue has emptied, `canRequestHint` is false, because Hint takes the place of the button that clears.
 - **Clearing.** Interrupting the opponent, restarting, moving both sides, a failed search, the end of the game and turning the setting off clear the queue.
 - **Easy wins.** The question comes at the same moment as without premoves, and they wait behind it. Playing on continues with them, and finishing the win clears them.
@@ -108,6 +109,18 @@ A lesson's position is an `EndgamePosition` with a title and a hint. It is playe
 The app says whether the lesson was finished before the attempt, because the progress no longer shows it afterwards.
 
 Outside an attempt, `positionAfter` and `positionBefore` give the neighbours of a position within its lesson, and `unfinishedLessonAfter` the lesson that a finished one leads to.
+
+## Approaches
+
+`ApproachCatalog` says how to approach the positions of a subcategory. `approach(to:)` takes a `SubcategoryId`, which a `PositionId` has too, and gives one of these:
+
+- `Approach.ShortLesson`: a goal, three steps, the typical mistake and an example. The example has the start, the line and the marks of a lesson, and its own goal. A step of a checklist has a question, and the classic lessons that answer it. `classicLessons` are lessons to read on, with a sentence, and most have none.
+- `Approach.ClassicLessons`: no text, but one or more classic lessons, with a sentence where they help only in part.
+- `null`, for most subcategories.
+
+`parseApproachCatalog` reads `approaches.json` after the catalogue and the lessons, because it names both. It is as strict as the parser of the lessons, and shares `MainLine` with it, which plays a line out and hands out its marks. It refuses a subcategory or a lesson that does not exist, and a subcategory that is there twice. Subcategories go by the names that upstream gives them. One that has lost all its positions to the corrections does not exist here either.
+
+A short lesson has no positions and no progress of its own. `PositionCatalog.positionToPlay` gives the position to go on with: the first in the subcategory that is not solved, or the first of all when none is left.
 
 ## Settings
 
