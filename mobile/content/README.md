@@ -39,7 +39,7 @@ python3 -m venv .venv && .venv/bin/pip install -r ../requirements.txt
 .venv/bin/python check.py --offline
 ```
 
-It ends with "ALL CHECKS PASSED", or with a list of problems. A position that is not in the cache yet is a problem too, so run it once without `--offline` after adding one, and commit the cache.
+It ends with "ALL CHECKS PASSED", or with a list of problems. With `--offline` it stops at the first position that is not in the cache yet, and prints only that one. After adding positions, run it once without `--offline` and commit the cache.
 
 CI runs it on every pull request that changes something it reads. A note in each lesson tells the player that the text was written with AI, that the moves are checked by computer, and that the explanations may be wrong. This check is what makes the second part true.
 
