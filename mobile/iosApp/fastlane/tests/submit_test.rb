@@ -50,6 +50,17 @@ class SubmitTest < Minitest::Test
     assert_empty changes
   end
 
+  # The yes is waiting all the same, and must not count.
+  def test_without_somebody_to_answer_nothing_is_sent
+    in_ci = submit(answer: "y", surroundings: { "GITHUB_ACTION" => "__run_2" })
+    piped = Open3.capture2e(environment({}), *command("submit"), stdin_data: "y\n", chdir: @app, unsetenv_others: true)
+    [in_ci, piped].each do |output, status|
+      refute status.success?, output
+      assert_match(/Send 1\.0\.0 \(3\) to Apple's review.*non-interactive mode/m, output)
+    end
+    assert_empty changes
+  end
+
   def test_what_is_with_apple_already_is_left_alone
     { "WAITING_FOR_REVIEW" => /waiting for Apple's review/, "IN_REVIEW" => /in Apple's review/, "PENDING_DEVELOPER_RELEASE" => /approved\. Release it by hand/,
       "READY_FOR_DISTRIBUTION" => /in the App Store/ }.each do |state, words|
@@ -164,13 +175,9 @@ class SubmitTest < Minitest::Test
   end
 
   # In a terminal, because fastlane only asks in one. A question that nobody expects gets a no, so that no test waits.
-  def run_lane(lane, answer: "n", **world)
-    # With the first two, fastlane would think that it runs on a server and not ask. Which it does, in CI.
-    environment = { "CI" => nil, "GITHUB_ACTIONS" => nil, "ENDGAMES_RELEASE_SETTINGS" => @settings, "STAND_IN_LOG" => @log,
-                    "STAND_IN_CHANGES" => JSON.generate(world), "BUNDLE_GEMFILE" => File.expand_path("../Gemfile", FASTLANE),
-                    "PATH" => "#{@tools}:#{ENV.fetch('PATH')}", "LC_ALL" => "C.UTF-8" }
+  def run_lane(lane, answer: "n", surroundings: {}, **world)
     output = +""
-    reader, writer, process = PTY.spawn(environment, "bundle", "exec", "ruby", File.join(__dir__, "apple_stand_in.rb"), lane, chdir: @app)
+    reader, writer, process = PTY.spawn(environment(world, surroundings), *command(lane), chdir: @app, unsetenv_others: true)
     begin
       loop do
         output << reader.readpartial(4096).force_encoding("UTF-8")
@@ -183,6 +190,17 @@ class SubmitTest < Minitest::Test
       # The end of a terminal.
     end
     [output.scrub.gsub(/\e\[[\d;]*m/, "").delete("\r"), Process.wait2(process).last]
+  end
+
+  def command(lane) = ["bundle", "exec", "ruby", File.join(__dir__, "apple_stand_in.rb"), lane]
+
+  # All that a lane gets. Nothing else from outside, because fastlane does not ask when it finds one of 17 variables,
+  # such as GITHUB_ACTION: https://github.com/fastlane/fastlane/blob/2.243.0/fastlane_core/lib/fastlane_core/helper.rb
+  def environment(world, surroundings = {})
+    ENV.slice("HOME", "TMPDIR").merge(
+      "PATH" => [@tools, RbConfig::CONFIG["bindir"], ENV.fetch("PATH")].join(":"), "LANG" => "C.UTF-8", "LC_ALL" => "C.UTF-8", "BUNDLE_GEMFILE" => File.expand_path("../Gemfile", FASTLANE),
+      "ENDGAMES_RELEASE_SETTINGS" => @settings, "STAND_IN_LOG" => @log, "STAND_IN_CHANGES" => JSON.generate(world), **surroundings
+    )
   end
 
   def changes = File.exist?(@log) ? File.readlines(@log, chomp: true) : []
