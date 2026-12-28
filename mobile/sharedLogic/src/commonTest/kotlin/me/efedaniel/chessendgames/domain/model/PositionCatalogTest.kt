@@ -101,7 +101,7 @@ class PositionCatalogTest {
             assertEquals(expected[position.fen], position.copy(firstMove = null))
         }
         // The other studies ended in a draw, so they are not these positions.
-        assertEquals(listOf("H. Rinck"), changed.mapNotNull { it.composer?.name })
+        assertEquals(listOf("V. Evreinov", "H. Rinck", "A. Wotawa"), changed.mapNotNull { it.composer?.name })
     }
 
     @Test
@@ -273,10 +273,10 @@ class PositionCatalogTest {
         val lines = composersFile().lines().count { "\"name\"" in it }
         val upstream = upstreamCatalog.positions.mapNotNull { it.composer }
         assertEquals(lines, upstream.size)
-        assertEquals(2077, upstream.size)
-        assertEquals(2007, upstream.count { it.year != null })
+        assertEquals(2079, upstream.size)
+        assertEquals(2009, upstream.count { it.year != null })
         // The others are hidden.
-        assertEquals(1978, bundledPositions.count { it.composer != null })
+        assertEquals(1980, bundledPositions.count { it.composer != null })
 
         fun composer(fen: String) = bundledPositions.single { it.fen == fen }.composer
         assertEquals(Composer("F. Saavedra and G. Barbier", 1895), composer("8/8/1KP5/3r4/8/8/8/k7 w - - 0 1"))
