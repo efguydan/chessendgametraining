@@ -89,7 +89,7 @@ The main button plays the first position that is not solved. The rows of a check
 
 **On top of a game.** The entry is last in the menu, only for positions from the catalogue, and dimmed while the app plays the moves itself. The game stays in the path below the page, with its view model, and the main button is "Back to position 6". Nobody watches the store meanwhile, so its events wait: the player hears the opponent's reply when they are back, and VoiceOver reads it. A result that was showing comes up again.
 
-`onCover` tells `PracticeViewModel` when a screen covers the game, and the store then keeps premoves back. The game counts as covered from the start of the way to the other screen until the way back has ended. A player who only pulls the page aside to look does not set a premove off.
+`onCover` tells `PracticeViewModel` when a screen covers the game, and the store then plays no premove and does not go on to finish an easy win. The game counts as covered from the start of the way to the other screen until the way back has ended. A player who only pulls the page aside to look does not set a premove off.
 
 ## Navigation
 
