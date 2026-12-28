@@ -17,13 +17,17 @@ enum LessonPresentation {
 
     static func groups(of catalog: LessonCatalog, progress: PlayerProgress) -> [LessonGroupSummary] {
         catalog.groups.map { group in
-            LessonGroupSummary(id: group.id, name: group.name, lessons: group.lessons.map { lesson in
-                LessonSummary(
-                    id: lesson.id, name: lesson.name, idea: lesson.idea, board: board(of: lesson),
-                    solved: Int(progress.solvedCount(in: lesson)), total: lesson.positions.count
-                )
-            })
+            LessonGroupSummary(
+                id: group.id, name: group.name, lessons: group.lessons.map { summary(of: $0, progress: progress) }
+            )
         }
+    }
+
+    static func summary(of lesson: Lesson, progress: PlayerProgress) -> LessonSummary {
+        LessonSummary(
+            id: lesson.id, name: lesson.name, idea: lesson.idea, board: board(of: lesson),
+            solved: Int(progress.solvedCount(in: lesson)), total: lesson.positions.count
+        )
     }
 
     static func spoken(_ lesson: LessonSummary) -> String {
@@ -39,9 +43,9 @@ enum LessonPresentation {
 
     // MARK: One lesson
 
-    /// What to say at the start and after each move of the main line.
-    static func notes(of lesson: Lesson) -> [LessonNote] {
-        [LessonNote(text: lesson.idea, spoken: lesson.idea, isAboutTheMove: false)] + lesson.line.map { step in
+    /// What to say at the start and after each move of a line.
+    static func notes(on line: [LessonStep], introduction: String) -> [LessonNote] {
+        [LessonNote(text: introduction, spoken: introduction, isAboutTheMove: false)] + line.map { step in
             let move = "\(step.played.side.name): \(step.played.spoken)"
             guard let note = step.note else { return LessonNote(text: move, spoken: move, isAboutTheMove: true) }
             return LessonNote(text: note, spoken: "\(move). \(note)", isAboutTheMove: false)
@@ -59,15 +63,14 @@ enum LessonPresentation {
     }
 
     /// Splits off the words that say what the text is about, to set them apart.
-    static func mistake(of lesson: Lesson) -> LessonMistake {
-        let text = lesson.mistake
+    static func mistake(_ text: String) -> LessonMistake {
         let start = ["The typical mistakes", "The typical mistake"].first { text.hasPrefix($0) } ?? ""
         return LessonMistake(start: start, rest: String(text.dropFirst(start.count)))
     }
 
-    /// CI keeps this true, with `mobile/content/check/check.py`. It says "by computer" and not "with a
-    /// tablebase", because two positions have more pieces than the Lichess tablebase covers.
-    static let aiNote = "Written with AI. The moves are checked by computer, but the explanations may be wrong."
+    /// For classic and short lessons. The engine is Stockfish, the one that the player knows from the app. CI keeps the
+    /// first sentence true, with `mobile/content/check/check.py`.
+    static let aiNote = "The moves are checked by the engine. The explanations are written with AI and may be wrong."
     static let reportMistake = "Report a mistake"
 
     static func positions(of lesson: Lesson, progress: PlayerProgress) -> [LessonPositionSummary] {

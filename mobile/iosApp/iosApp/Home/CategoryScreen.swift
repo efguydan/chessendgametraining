@@ -13,7 +13,8 @@ struct CategoryScreen: View {
 
     var body: some View {
         CategoryContentView(
-            state: model.state, onAction: model.send, onOpen: { open(model.route(for: $0)) }
+            state: model.state, onAction: model.send, onOpen: { open(model.route(for: $0)) },
+            onOpenApproach: { if let route = model.approach { open(route) } }
         )
         .task { await model.observe() }
     }

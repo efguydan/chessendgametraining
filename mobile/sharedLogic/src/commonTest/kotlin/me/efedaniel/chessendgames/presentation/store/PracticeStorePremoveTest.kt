@@ -343,6 +343,47 @@ class PracticeStorePremoveTest {
     }
 
     @Test
+    fun aCoveredBoardKeepsPremovesBackUntilThePlayerSeesIt() = runTest {
+        for (isReplyShownBefore in listOf(false, true)) {
+            val harness = harness(ROOK_ENDING, 1 to "f8g8")
+            harness.playAndQueue("f2f4", "g3f3")
+            if (isReplyShownBefore) pass(THINKING + SHOWN - 1.milliseconds)
+            harness.begin(PracticeUiAction.SetCovered(true))
+            pass(5_000.milliseconds)
+            // The opponent has replied, and the premove is still there.
+            assertEquals(listOf("f4", "Rg8+"), harness.sans)
+            assertEquals(listOf("Kf3"), harness.queued)
+
+            harness.begin(PracticeUiAction.SetCovered(false))
+            pass(SHOWN - 1.milliseconds)
+            assertEquals(2, harness.sans.size)
+            pass(1.milliseconds)
+            assertEquals("Kf3", harness.sans.last())
+            assertFalse(harness.state.isAssisted)
+        }
+    }
+
+    @Test
+    fun aPlayerWhoComesBackToACoveredBoardStillDoesNotSeeIt() = runTest {
+        val leaving = listOf(PracticeUiAction.SetCovered(true), PracticeUiAction.SetAway(true))
+        val returning = listOf(PracticeUiAction.SetAway(false), PracticeUiAction.SetCovered(false))
+        // Whichever ends first, the other one still holds.
+        for (order in listOf(returning, returning.reversed())) {
+            val harness = harness(ROOK_ENDING, 1 to "f8g8")
+            harness.playAndQueue("f2f4", "g3f3")
+            leaving.forEach(harness::begin)
+            pass(THINKING)
+            harness.begin(order.first())
+            pass(5_000.milliseconds)
+            assertEquals(listOf("f4", "Rg8+"), harness.sans, "after ${order.first()}")
+
+            harness.begin(order.last())
+            pass(SHOWN)
+            assertEquals("Kf3", harness.sans.last())
+        }
+    }
+
+    @Test
     fun clearingWhileAwayFromAShownReplyGivesThePlayerTheMove() = runTest {
         val harness = harness(ROOK_ENDING, 1 to "f8g8")
         harness.playAndQueue("f2f4", "g3f3")

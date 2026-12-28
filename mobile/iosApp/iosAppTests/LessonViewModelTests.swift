@@ -45,31 +45,31 @@ struct LessonViewModelTests {
 
     @Test func steppingShowsAndTellsEachMove() throws {
         let model = LessonViewModel(services: try services(), lesson: "lucena")
-        let rook = try #require(model.state.board.sprites.first { $0.square == Square("d1") })
-        #expect(model.state.strip.map(\.san).prefix(4) == ["Rd4", "Ra1", "Kc7", "Rc1+"])
-        #expect(model.state.strip.allSatisfy { !$0.isPlayed })
-        #expect(!model.state.canStepBack && model.state.canStepForward)
-        #expect(model.state.note == model.state.notes[0])
+        let rook = try #require(model.state.line.board.sprites.first { $0.square == Square("d1") })
+        #expect(model.state.line.strip.map(\.san).prefix(4) == ["Rd4", "Ra1", "Kc7", "Rc1+"])
+        #expect(model.state.line.strip.allSatisfy { !$0.isPlayed })
+        #expect(!model.state.line.canStepBack && model.state.line.canStepForward)
+        #expect(model.state.line.note == model.state.line.notes[0])
 
         model.send(.step(.forward))
-        #expect(model.state.currentMove == model.state.strip[0].id)
-        #expect(model.state.strip.map(\.isPlayed).prefix(2) == [true, false])
-        #expect(model.state.board.lastMove == Move(from: Square("d1"), to: Square("d4"), promotion: nil))
-        #expect(model.state.board.sprites.first { $0.id == rook.id }?.square == Square("d4"))
-        #expect(model.state.note == model.state.notes[1])
+        #expect(model.state.line.currentMove == model.state.line.strip[0].id)
+        #expect(model.state.line.strip.map(\.isPlayed).prefix(2) == [true, false])
+        #expect(model.state.line.board.lastMove == Move(from: Square("d1"), to: Square("d4"), promotion: nil))
+        #expect(model.state.line.board.sprites.first { $0.id == rook.id }?.square == Square("d4"))
+        #expect(model.state.line.note == model.state.line.notes[1])
         #expect(feedback.cues == [.pickUp])
-        #expect(feedback.announcements == [model.state.notes[1].spoken])
+        #expect(feedback.announcements == [model.state.line.notes[1].spoken])
 
-        model.send(.step(.to(model.state.strip[10].id)))
-        #expect(!model.state.canStepForward)
+        model.send(.step(.to(model.state.line.strip[10].id)))
+        #expect(!model.state.line.canStepForward)
         model.send(.step(.forward))
         #expect(feedback.cues.count == 2)
 
-        model.send(.step(.to(model.state.strip[0].id)))
+        model.send(.step(.to(model.state.line.strip[0].id)))
         model.send(.step(.back))
-        #expect(model.state.currentMove == nil)
-        #expect(model.state.board.lastMove == nil)
-        #expect(feedback.announcements.last == model.state.notes[0].text)
+        #expect(model.state.line.currentMove == nil)
+        #expect(model.state.line.board.lastMove == nil)
+        #expect(feedback.announcements.last == model.state.line.notes[0].text)
     }
 
     @Test func everyStepHasItsOwnMarksInBothDirections() throws {
@@ -77,14 +77,14 @@ struct LessonViewModelTests {
         for lesson in services.graph.lessonCatalog.lessons {
             let marks = [lesson.startMarks] + lesson.line.map(\.marks)
             let model = LessonViewModel(services: services, lesson: lesson.id)
-            #expect(model.state.board.lessonMarks == marks[0])
+            #expect(model.state.line.board.lessonMarks == marks[0])
             for step in marks.indices.dropFirst() {
                 model.send(.step(.forward))
-                #expect(model.state.board.lessonMarks == marks[step])
+                #expect(model.state.line.board.lessonMarks == marks[step])
             }
             for step in marks.indices.dropLast().reversed() {
                 model.send(.step(.back))
-                #expect(model.state.board.lessonMarks == marks[step])
+                #expect(model.state.line.board.lessonMarks == marks[step])
             }
         }
         // They are part of the board, and not announced.
@@ -102,7 +102,7 @@ struct LessonViewModelTests {
     }
 
     @Test func blackSeesTheBoardFromBlacksSide() throws {
-        #expect(LessonViewModel(services: try services(), lesson: "philidor").state.board.isFlipped)
+        #expect(LessonViewModel(services: try services(), lesson: "philidor").state.line.board.isFlipped)
     }
 
     // MARK: What to do next

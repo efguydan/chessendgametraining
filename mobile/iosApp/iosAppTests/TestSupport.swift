@@ -1,6 +1,7 @@
 @testable import Endgames
 @preconcurrency import EndgameCore
 import CoreText
+import SwiftUI
 import Testing
 import UIKit
 
@@ -58,11 +59,13 @@ final class RecordingFeedback: FeedbackPlaying {
 extension AppServices {
     /// Services with their own storage and no network.
     ///
-    /// - Parameter solved: Positions that are solved already, by the id of their lesson.
+    /// - Parameters:
+    ///   - solved: Positions that are solved already, by the id of their lesson.
+    ///   - positions: Positions of the catalogue that are solved already.
     static func forTesting(
         engine: any PlatformEngine, feedback: any FeedbackPlaying = RecordingFeedback(), movesToMate: Bool = false,
         searchSeconds: Int32 = 10, searchDepth: Int32 = 20, solving solved: [String: [Int]] = [:],
-        rehearsal: Rehearsal? = nil
+        positions: [PositionId] = [], rehearsal: Rehearsal? = nil
     ) throws -> AppServices {
         func make(in directory: URL) throws -> AppServices {
             try AppServices(
@@ -74,11 +77,11 @@ extension AppServices {
             .temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
         }
         let directory = newDirectory()
-        if !solved.isEmpty {
-            let lessons = try make(in: newDirectory()).graph.lessonCatalog
+        if !solved.isEmpty || !positions.isEmpty {
+            let graph = try make(in: newDirectory()).graph
             try saveProgress(in: directory, solving: solved.flatMap { id, indices in
-                indices.map { lessons[id].positions[$0].endgame.fen }
-            })
+                indices.map { graph.lessonCatalog[id].positions[$0].endgame.fen }
+            } + positions.map { graph.positionCatalog.position(at: $0).fen })
         }
         let services = try make(in: directory)
         services.graph.settingsRepository.setPractice(PracticeSettings(
@@ -125,6 +128,20 @@ func eventually(
         }
         try await Task.sleep(for: .milliseconds(10))
     }
+}
+
+/// The height of the longest thing that scrolls in a view, which fills a window of this size.
+func pageHeight(of view: some View, in viewport: CGSize) throws -> CGFloat {
+    let window = UIWindow(frame: CGRect(origin: .zero, size: viewport))
+    window.rootViewController = UIHostingController(rootView: view)
+    window.isHidden = false
+    defer { window.isHidden = true }
+    window.layoutIfNeeded()
+    func pages(in view: UIView) -> [UIScrollView] {
+        [view as? UIScrollView].compactMap(\.self) + view.subviews.flatMap(pages)
+    }
+    // The row of moves scrolls too, but is lower.
+    return try #require(pages(in: window).map(\.contentSize.height).max())
 }
 
 /// Tests that run outside the app do not have its fonts yet.

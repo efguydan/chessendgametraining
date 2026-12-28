@@ -13,7 +13,7 @@ What the code takes for granted today. Update this list in the same change that 
 - At the start, the player learns from the board and the status when they can take en passant. It reaches 2 positions of the catalogue, 15 mate puzzles and no lesson. *Checked by `PracticeStoreTest`, `PositionCatalogTest` and `PracticeViewModelTests`.*
 - As in the original app, stepping back after a failed attempt and then winning counts as solved.
 - Asking the opponent to reply is not help. Moving for the opponent is.
-- A premove is an ordinary move, and not help. It is never played while the player is in another app. *Checked by `PracticeStorePremoveTest`.*
+- A premove is an ordinary move, and not help. It is never played while the player is in another app, or while another screen covers the board. *Checked by `PracticeStorePremoveTest`. `PresenceTests` checks when a screen counts as covered, and by hand we checked that practice passes it on.*
 - Every answer that is legal after some reply could have been queued before it. *Checked by `PremoveTest`.*
 - Moves to mate are hidden unless the player turns them on. The shared code always reports them, and the app hides them.
 - The theme sets the board colours too. There is no separate board setting.
@@ -47,13 +47,23 @@ What the code takes for granted today. Update this list in the same change that 
 ## Lessons
 
 - `mobile/content/lessons.json` has 26 lessons with 103 positions. Every position is legal and not already over, and every main line is legal. *Checked by `LessonCatalogTest`.*
-- The goals, the moves to mate, the player's moves in the main lines and the moves the hints point to agree with the tablebase. So do the statements in the text that have a check. The note in each lesson tells the player that the moves are checked by computer. *Checked by `mobile/content/check`, which is run by CI.*
+- The goals, the moves to mate, the player's moves in the main lines and the moves the hints point to agree with the tablebase. So do the statements in the text that have a check. *Checked by `mobile/content/check`, which is run by CI.*
+- The note in each lesson, classic or short, tells the player that the moves are checked by the engine. Stockfish agrees with every move that a lesson calls good, except that it does not see five draws with the wrong bishop. *Its answers are stored, and `mobile/content/check` compares them, which is run by CI.* Which moves a hint or a sentence means was decided by hand.
 - The rest of the text is right: explanations, advice, history, titles, and what a hint is taken to mean. The note in each lesson says that the explanations may be wrong. *Only read by hand. `check.py --manual` lists it.*
 - A position that is also in the main catalogue has the same FEN and the same goal there, so sharing its result is right. No lesson has a position twice. *Checked by `LessonCatalogTest`.*
 - The marks on the board of a main line agree with the position, and so do the squares, lines and pieces in their words. *Checked by `mobile/content/check`, which is run by CI.* The rest of their words is right, and each arrow is the one worth showing. *Only read by hand.*
-- Only the board at the top of a lesson has marks. *Checked by `LessonViewModelTests` and `LessonPresentationTests`.*
+- Only the board at the top of a lesson or a short lesson has marks. *Checked by `LessonViewModelTests` and `LessonPresentationTests`.*
 - The id of a lesson never changes.
 - The text on the typical mistake starts with "The typical mistake" or "The typical mistakes", which the iOS app sets in bold. *Checked by `LessonPresentationTests`.*
+
+## Approaches
+
+- `mobile/content/approaches.json` covers 32 of the 132 subcategories: 19 with one of 11 short lessons, and 13 with classic lessons. Upstream's names for them stay. A name that is gone fails the tests, and an app built from it would not start. *Checked by `ApproachCatalogTest`.* When upstream adds a subcategory, that test fails too, because it counts them. Then decide whether the new one needs an approach.
+- The goals of the examples, the player's moves in them and the sentences that have a check agree with the tablebase. No example is a position that the app has. *Checked by `mobile/content/check`, which is run by CI.*
+- The plans are good advice, and the mistakes are typical. *Only read by hand.*
+- A short lesson is not one of the lessons that Home counts. It has no positions of its own, so reading it changes no progress.
+- Every checklist has three questions, as the row in the category says. *Checked by `ApproachTests`.*
+- Reading how to approach a position during a game is no help, and what Continue on Home offers stays the same. *Checked by `ApproachTests`.*
 
 ## Tablebase
 

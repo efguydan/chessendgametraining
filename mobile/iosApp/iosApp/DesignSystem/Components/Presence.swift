@@ -6,10 +6,30 @@ enum Presence {
     case here
     /// Swiping back, which they can still think better of.
     case swiping
+    /// On the way out, or away.
     case leaving
 }
 
-/// Tells at the start of the way out. `onDisappear` comes at its end.
+extension View {
+    /// Tells when another screen covers this one: at the start of the way there, and once this one is back.
+    func onCover(perform tell: @escaping (_ isCovered: Bool) -> Void) -> some View {
+        modifier(CoverWatcher(tell: tell))
+    }
+}
+
+private struct CoverWatcher: ViewModifier {
+    let tell: (Bool) -> Void
+    @State private var presence = Presence.here
+
+    func body(content: Content) -> some View {
+        content
+            .background { PresenceWatcher(presence: $presence).accessibilityHidden(true) }
+            .onChange(of: presence == .leaving) { tell($1) }
+    }
+}
+
+/// Tells at the start of the way out, where `onDisappear` comes at its end. And at the end of the way back, where
+/// `onAppear` comes at its start, also when the player only pulls the screen above aside to look.
 struct PresenceWatcher: UIViewControllerRepresentable {
     @Binding var presence: Presence
 
@@ -22,8 +42,8 @@ struct PresenceWatcher: UIViewControllerRepresentable {
     final class Controller: UIViewController {
         var onChange: (Presence) -> Void = { _ in }
 
-        override func viewIsAppearing(_ animated: Bool) {
-            super.viewIsAppearing(animated)
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
             onChange(.here)
         }
 

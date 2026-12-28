@@ -13,7 +13,7 @@ Every curve and duration is in `Motion` (`mobile/iosApp/iosApp/DesignSystem/Toke
 | `change` | Text, colours and marks that follow the state. The default |
 | `press` | The answer to a finger: pressed buttons, a lifted piece |
 | `progress` | Bars and rings filling up, and a full ring becoming a check |
-| `expand` | A row opening to show its positions |
+| `expand` | A row opening to show its positions or its lessons |
 | `sheet` | The result rising in its panel. On a phone the system moves its own sheet |
 | `theme` | One theme fading into another |
 
@@ -24,7 +24,7 @@ Every curve and duration is in `Motion` (`mobile/iosApp/iosApp/DesignSystem/Toke
 ## Patterns
 
 - **Animate a value, not an action.** Views use `.animation(token, value:)` on the part of the state they draw. The same change then looks the same whether the player, the opponent or iCloud caused it.
-- **`withAnimation` is for touches.** The board uses it when a piece is let go, and the category screen when a row opens.
+- **`withAnimation` is for touches.** The board uses it when a piece is let go, and a row when it opens to show what is in it.
 - **Text fades in place** with `.contentTransition(.opacity)`. The space for it does not change, so the board stays where it is. A lesson's note has room for the longest one.
 - **Symbols replace each other** when a button changes meaning, such as Solve and Stop.
 - **Things that come and go** have a transition, on a container that is always there.

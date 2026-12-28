@@ -8,6 +8,8 @@ struct CategoryScreenState: Equatable {
     var chosen: Int
     /// Where the list opens in place, the chosen subcategory can be closed. Beside the list it always shows.
     var isOpen: Bool
+    /// The row above the positions of the chosen subcategory. `nil` when the app has nothing to say about them.
+    var approach: ApproachRowSummary?
     /// The positions of the chosen subcategory.
     var cells: [PositionCell]
     /// The position the player opened last in this category.

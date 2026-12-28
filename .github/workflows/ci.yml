@@ -160,7 +160,8 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/content"
           "$RUNNER_TEMP/content/bin/pip" install --require-hashes --only-binary :all: -r mobile/content/requirements.txt
-      # The app tells its players that the moves in the lessons are checked by computer.
+      # The app tells its players that the moves in the lessons are checked by the engine.
+      # The script compares them with the stored answers of Stockfish and of the tablebase.
       - name: Check the lessons
         if: ${{ !cancelled() }}
         run: |

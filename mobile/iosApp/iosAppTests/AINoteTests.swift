@@ -11,7 +11,7 @@ struct AINoteTests {
 
     @Test func itsWordsAreTheOnesThatWereAgreed() {
         #expect(LessonPresentation.aiNote
-            == "Written with AI. The moves are checked by computer, but the explanations may be wrong.")
+            == "The moves are checked by the engine. The explanations are written with AI and may be wrong.")
         #expect(LessonPresentation.reportMistake == "Report a mistake")
     }
 
@@ -33,7 +33,10 @@ struct AINoteTests {
         let state = LessonViewModel(services: services, lesson: "lucena").state
         var longer = state
         longer.aiNote = String(repeating: state.aiNote + "\n", count: 3)
-        #expect(try pageHeight(longer, in: viewport) > pageHeight(state, in: viewport))
+        func height(_ state: LessonScreenState) throws -> CGFloat {
+            try pageHeight(of: LessonContentView(state: state) { _ in }, in: viewport)
+        }
+        #expect(try height(longer) > height(state))
     }
 
     /// Touches count on the whole label and nowhere else. No test can touch it, so try that by hand after a change.
@@ -49,19 +52,5 @@ struct AINoteTests {
 
     private func height(_ view: some View) -> CGFloat {
         UIHostingController(rootView: view).sizeThatFits(in: CGSize(width: 300, height: 1000)).height
-    }
-
-    /// The height of everything that scrolls below the board, or beside it.
-    private func pageHeight(_ state: LessonScreenState, in viewport: CGSize) throws -> CGFloat {
-        let window = UIWindow(frame: CGRect(origin: .zero, size: viewport))
-        window.rootViewController = UIHostingController(rootView: LessonContentView(state: state) { _ in })
-        window.isHidden = false
-        defer { window.isHidden = true }
-        window.layoutIfNeeded()
-        func pages(in view: UIView) -> [UIScrollView] {
-            [view as? UIScrollView].compactMap(\.self) + view.subviews.flatMap(pages)
-        }
-        // The row of moves scrolls too, but is lower.
-        return try #require(pages(in: window).map(\.contentSize.height).max())
     }
 }

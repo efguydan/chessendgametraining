@@ -7,7 +7,7 @@ App/            start, services, navigation, the Stockfish adapter, launch argum
 DesignSystem/   Tokens, Components, Feedback (sounds and haptics), Fonts
 Board/          the chess board: drawing, touches, VoiceOver, pieces that keep their identity
 Home/           Home, a category and its grid of positions
-Lessons/        the list of lessons, and a lesson with its main line, text and positions
+Lessons/        the list of lessons, a lesson with its main line, text and positions, and how to approach a subcategory
 Practice/       playing a position
 Settings/       settings, About, credits and licences
 ```
@@ -25,7 +25,7 @@ Screen  ─owns─►  view model  ─►  shared stores and repositories
 - A **screen** (`PracticeScreen`) owns its view model and runs `observe()` for as long as it shows.
 - A **view model** (`PracticeViewModel`) is `@Observable`. It follows the shared flows and builds one `Equatable` state struct from them. It adds only what belongs to the screen, such as the chosen piece or whether the board is flipped. Everything the player does arrives as one action enum.
 - A **content view** draws that state and knows nothing else.
-- **Words** come from `PracticePresentation`, `BrowsePresentation` and `LessonPresentation`, which keep no state, so tests can check every wording.
+- **Words** come from `PracticePresentation`, `BrowsePresentation`, `LessonPresentation` and `ApproachPresentation`, which keep no state, so tests can check every wording.
 
 `PracticeViewModel` makes one shared `PracticeStore` for each position, and disposes of it when the player opens another one or leaves. While the store is busy, buttons that it would ignore are disabled.
 
@@ -58,15 +58,15 @@ The sheet does not dim the board, so the screen behind it stays in use. The syst
 - **VoiceOver** reads only the sheet while it is up, and starts at its title.
 - **What the sheet covers.** The row of moves, the status and the tools are each hidden for as long as the sheet lies over a part of them. On a phone held upright that is all three, also where a part would stick out beside or below the sheet. `ResultSheetPosition` follows the upper edge of the sheet, also under a finger, and `HiddenByResult` compares it with the lower edge of each. So they come back one by one while the sheet is pulled down, and all at once as soon as it is certain that the sheet goes. In a tall, narrow window on an iPad the sheet does not reach the row, which then stays.
 
-After the result, `wayOn` in the state says where the main button leads. The tools show it in the place of Hint for as long as the shown position is over. The view model remembers how each line of the attempt ended, because the store forgets it when the player steps away. After a choice in the result or on that button, the tools ignore taps for a moment, because a double tap could ask for a hint.
+After the result, `wayOn` in the state says where the main button leads. The tools show it in the place of Hint for as long as the shown position is over. The view model remembers how each line of the attempt ended, because the store forgets it when the player steps away. After a choice in the result or on that button, the tools ignore taps for a moment, because a double tap could ask for a hint. They do the same when the screen comes up, because the main button of a lesson is in the same place.
 
 ### Lessons
 
-`LessonViewModel` steps through the main line of a lesson, which the shared code has already played out. It keeps a `PieceSprites` for the board and gives `MoveStrip` the same items as practice does. Without `onRemove` the strip is only for stepping. The space under it always fits the longest note of the lesson.
+`LessonPage` has the board, the row of moves, the note on the shown step, the text and the main button, in one column or in two. `LessonLine` steps through the moves, which the shared code has already played out. It keeps a `PieceSprites` for the board and gives `MoveStrip` the same items as practice does. A lesson and a short lesson use both, and bring their own text. Without `onRemove` the strip is only for stepping. The space under it always fits the longest note of the lesson.
 
-It also gives the board the marks of the shown step, as `lessonMarks` in `BoardContent`. Nothing else sets them, so no other board has any. `BoardSurface` draws them with the views in `LessonMarkViews`, in this order from below: the squares, the light veil of an area, the last move and a check, the dashed outline and the brackets, the coordinates, and the arrows. The pieces come on top. The shapes measure in squares and take their size from the board, and `BoardGeometry` turns them for Black. An outline is cut off at the edge of the board, and a bracket leaves its corner to a coordinate. VoiceOver reads the marks as the end of the board's label, and nothing announces them.
+`LessonLine` also gives the board the marks of the shown step, as `lessonMarks` in `BoardContent`. Nothing else sets them, so no other board has any. `BoardSurface` draws them with the views in `LessonMarkViews`, in this order from below: the squares, the light veil of an area, the last move and a check, the dashed outline and the brackets, the coordinates, and the arrows. The pieces come on top. The shapes measure in squares and take their size from the board, and `BoardGeometry` turns them for Black. An outline is cut off at the edge of the board, and a bracket leaves its corner to a coordinate. VoiceOver reads the marks as the end of the board's label, and nothing announces them.
 
-After the typical mistake, `AINote` tells the player that the text was written with AI and may be wrong, with a link to report a mistake. The view takes its words from outside, so that a page where something else is checked can have others. `LessonPresentation.aiNote` has those of the lessons, and [CI](ci.md) keeps them true. `TextBesideIcon` lays out both the note and the typical mistake, so their texts begin at the same place. At accessibility sizes, the icon goes above the text.
+After the typical mistake, `AINote` tells the player that the moves are checked by the engine, and that the explanations are written with AI and may be wrong. Below that is a link to report a mistake. The view takes its words from outside, so that a page where something else is checked can have others. `LessonPresentation.aiNote` has those of the lessons, and [CI](ci.md) keeps them true. `TextBesideIcon` lays out both the note and the typical mistake, so their texts begin at the same place. At accessibility sizes, the icon goes above the text.
 
 A lesson's position is played by `PracticeViewModel`, as `PracticeStart.lesson`. That adds three things:
 
@@ -74,9 +74,28 @@ A lesson's position is played by `PracticeViewModel`, as `PracticeStart.lesson`.
 - **Where the lesson goes on.** When an attempt begins, the view model remembers whether the lesson was finished. After a success it asks `LessonCatalog.next`, and the result has the answer in `lessonStep`.
 - **Staying in the lesson.** Next and Previous in the menu go through the lesson's positions, which `LessonCatalog` knows, and Random is left out. `LastPositions` remembers only positions from the catalogue, so Continue on Home does not change.
 
+### How to approach it
+
+`ApproachPresentation` turns what the shared code has about a subcategory into the row above its positions, the entry in the menu of a game, and the page. The row and the entry lead to the same place:
+
+| The subcategory has | Leads to |
+| --- | --- |
+| A short lesson | A `LessonPage` with the goal, the numbered steps and the typical mistake. A checklist has a row below each question, which opens in place to show its classic lessons |
+| Classic lessons, and a sentence about them or more than one | A page with the sentence and the lessons, without a board. It has no note about AI, because it only says where to read on, and each lesson has the note |
+| One classic lesson without a sentence | That lesson |
+| Nothing | There is no row and no entry |
+
+The main button plays the first position that is not solved. The rows of a checklist start closed, and stay as they are while a lesson covers the page.
+
+**On top of a game.** The entry is last in the menu, only for positions from the catalogue, and dimmed while the app plays the moves itself. The game stays in the path below the page, with its view model, and the main button is "Back to position 6". Nobody watches the store meanwhile, so its events wait: the player hears the opponent's reply when they are back, and VoiceOver reads it. A result that was showing comes up again.
+
+`onCover` tells `PracticeViewModel` when a screen covers the game, and the store then plays no premove and does not go on to finish an easy win. The game counts as covered from the start of the way to the other screen until the way back has ended. A player who only pulls the page aside to look does not set a premove off.
+
 ## Navigation
 
-`RootView` has one `NavigationStack` with a path of `Route` values: a category, the lessons, a lesson, a position to practise, or the settings. Screens ask for a route and do not navigate themselves. A lesson takes the place of whatever is above the list of lessons, so after "Next lesson" the way back leads to the list. Pages below Settings are the exception, because nothing else leads there.
+`RootView` has one `NavigationStack` with a path of `Route` values: a category, the lessons, a lesson, how to approach a subcategory, a position to practise, or the settings. Screens ask for a route and do not navigate themselves. Pages below Settings are the exception, because nothing else leads there.
+
+A lesson takes the place of the first lesson in the path and of everything above it, so after "Next lesson" the way back does not lead through every lesson before. The list of lessons takes the place of a list or a lesson in the same way. What is below them stays. From the list, the way back leads to the list. A lesson that was opened from a category or on top of a game leads back there, and the game goes on. Such a lesson can open a game of its own, so two can be alive. The engine then answers one after the other.
 
 The system has no transition for one lesson replacing another on the same level. `RootView` fades it in, tells VoiceOver that the screen changed, and ignores taps for a moment, so a double tap does not reach the new lesson.
 
@@ -152,7 +171,7 @@ Glass that comes and goes inside a `FloatingGroup` grows out of its neighbour, u
 
 - The screen stays on while the player thinks. After ten minutes without a touch or a move, the device locks as usual.
 - The tablebase request says nothing about the player. `PrivacyPolicy` describes what the app sends and keeps, so change the two together.
-- Debug builds take launch arguments, such as `-position 0.0.3 -storage temporary -sound off` or `-lesson lucena`. `LaunchOptions` lists them. They can also play moves, ask for a hint and queue premoves: `Rehearsal` does that on the first practice screen as if the player had made them, and answers in the place of the engine as the arguments say. Such a run keeps nothing unless it is given a folder. So [the screenshots](release.md#the-screenshots) come out the same each time.
+- Debug builds take launch arguments, such as `-position 0.0.3 -storage temporary -sound off`, `-lesson lucena` or `-approach 6.0`. `LaunchOptions` lists them. They can also play moves, ask for a hint and queue premoves: `Rehearsal` does that on the first practice screen as if the player had made them, and answers in the place of the engine as the arguments say. Such a run keeps nothing unless it is given a folder. So [the screenshots](release.md#the-screenshots) come out the same each time.
 
 ## Tests
 

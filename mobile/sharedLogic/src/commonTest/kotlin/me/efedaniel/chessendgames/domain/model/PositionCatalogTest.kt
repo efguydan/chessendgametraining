@@ -56,6 +56,24 @@ class PositionCatalogTest {
         assertEquals(1, id.category)
     }
 
+    @Test
+    fun aSubcategoryGoesOnWithItsFirstPositionThatIsNotSolved() {
+        val id = SubcategoryId(category = 0, subcategory = 2)
+        val games = bundledCatalog[id].games
+        assertEquals("Two Rooks", bundledCatalog[id].name)
+        fun next(solved: Iterable<Int>): PositionId {
+            // A failed one is not solved.
+            val attempts = games.associate { it.fen to Attempt.Failed } +
+                solved.associate { games[it].fen to Attempt.Solved(9) }
+            return bundledCatalog.positionToPlay(id, PlayerProgress(attempts = attempts))
+        }
+        assertEquals(PositionId(0, 2, 0), next(emptyList()))
+        assertEquals(PositionId(0, 2, 1), next(listOf(0, 2, 3)))
+        assertEquals(PositionId(0, 2, 4), next(0..3))
+        // All are solved, so it begins again.
+        assertEquals(PositionId(0, 2, 0), next(games.indices))
+    }
+
     private val PositionCatalog.positions get() = categories.flatMap { it.subcategories }.flatMap { it.games }
 
     /** The bundled positions as they are in upstream's file. */

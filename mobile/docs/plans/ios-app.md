@@ -4,7 +4,7 @@
 
 Release Chess Endgames Training on the App Store: a native app for practising endgames against best play, with its own look and progress that syncs between the player's Apple devices.
 
-Version 1 covers 3,458 of upstream's 3,571 endgame positions, the mate-in-1-to-10 puzzles and 26 [lessons](lessons.md) on classic endgames, on iPhone and iPad, iOS 17 or later, in English. The app is free.
+Version 1 covers 3,458 of upstream's 3,571 endgame positions, the mate-in-1-to-10 puzzles and 26 [lessons](lessons.md) on classic endgames, on iPhone and iPad, iOS 17 or later, in English. For 32 of the 132 groups of positions it also says [how to approach them](lessons.md#how-to-approach-it). The app is free.
 
 ## Current state
 

@@ -13,7 +13,7 @@ struct LessonPresentationTests {
     }
 
     @Test func aMoveIsReadOutBeforeItsNote() {
-        let notes = LessonPresentation.notes(of: lessons["lucena"])
+        let notes = LessonPresentation.notes(on: lessons["lucena"].line, introduction: lessons["lucena"].idea)
         #expect(notes.count == lessons["lucena"].line.count + 1)
         #expect(notes[0].text == "Shelter your king from the checks by building a bridge with your rook.")
         #expect(notes[0].spoken == notes[0].text)
@@ -41,7 +41,7 @@ struct LessonPresentationTests {
 
     @Test func onlyTheTypicalMistakeStandsOut() {
         for lesson in lessons.lessons {
-            let mistake = LessonPresentation.mistake(of: lesson)
+            let mistake = LessonPresentation.mistake(lesson.mistake)
             #expect(["The typical mistake", "The typical mistakes"].contains(mistake.start), "\(lesson.name)")
             #expect(mistake.rest.hasPrefix(" "), "\(lesson.name)")
             #expect(mistake.start + mistake.rest == lesson.mistake)

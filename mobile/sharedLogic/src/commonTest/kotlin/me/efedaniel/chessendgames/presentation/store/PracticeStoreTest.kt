@@ -400,6 +400,86 @@ class PracticeStoreTest {
         assertEquals(GameEnd.CHECKMATE, harness.state.outcome?.end)
     }
 
+    private fun TestScope.solvingHarness() = harness(
+        ALMOST_TRIVIAL, 1 to "h8h7", 2 to "f6f7", 3 to "h7h8", 4 to "g2g7", pace = 450.milliseconds,
+        settings = PracticeSettings(useTablebase = false, trivialPositions = TrivialPositions.SOLVE),
+    )
+
+    private fun TestScope.pass(time: Duration) {
+        advanceTimeBy(time)
+        runCurrent()
+    }
+
+    /** The board has been covered. The finish waits with these moves, and goes on at its usual pace afterwards. */
+    private fun TestScope.finishesOnlyInSight(harness: PracticeHarness, vararg moves: String) {
+        pass(60_000.milliseconds)
+        assertEquals(moves.toList(), harness.sans)
+        assertEquals(PracticeActivity.SOLVING, harness.state.activity)
+        assertNull(harness.state.outcome)
+
+        harness.begin(PracticeUiAction.SetCovered(false))
+        pass(449.milliseconds)
+        assertEquals(moves.size, harness.sans.size)
+        pass(1.milliseconds)
+        assertEquals(moves.size + 1, harness.sans.size)
+        harness.settle()
+        assertEquals(listOf("Qxg2", "Kh7", "Kf7", "Kh8", "Qg7#"), harness.sans)
+        assertFalse(harness.state.isAssisted)
+    }
+
+    @Test
+    fun anAutomaticSolveDoesNotBeginWhileTheBoardIsCovered() = runTest {
+        val harness = solvingHarness()
+        // Moving both sides keeps the app from solving, until the opponent has replied.
+        harness.begin(PracticeUiAction.SetManual(true))
+        harness.begin(PracticeUiAction.Play(Move.of("g1g2")!!))
+        harness.begin(PracticeUiAction.SetManual(false))
+        harness.begin(PracticeUiAction.SetCovered(true))
+        finishesOnlyInSight(harness, "Qxg2", "Kh7")
+        assertEquals(listOf<Attempt>(Attempt.Solved(halfMoves = 5)), harness.results)
+    }
+
+    @Test
+    fun anAutomaticSolveDoesNotBeginAgainWhileTheBoardIsCovered() = runTest {
+        val harness = solvingHarness()
+        harness.play("g1g2")
+        repeat(4) { harness.act(PracticeUiAction.StepBack) }
+        assertTrue(harness.state.canRequestReply)
+        harness.begin(PracticeUiAction.RequestReply)
+        harness.begin(PracticeUiAction.SetCovered(true))
+        pass(60_000.milliseconds)
+        assertEquals(1, harness.state.currentIndex)
+        assertEquals(PracticeActivity.SOLVING, harness.state.activity)
+
+        harness.begin(PracticeUiAction.SetCovered(false))
+        harness.settle()
+        assertEquals(GameEnd.CHECKMATE, harness.state.outcome?.end)
+    }
+
+    @Test
+    fun anAutomaticSolveThatHasBegunWaitsWhileTheBoardIsCovered() = runTest {
+        val harness = solvingHarness()
+        harness.begin(PracticeUiAction.Play(Move.of("g1g2")!!))
+        pass(450.milliseconds + 449.milliseconds)
+        // The next move was about to come.
+        harness.begin(PracticeUiAction.SetCovered(true))
+        finishesOnlyInSight(harness, "Qxg2", "Kh7")
+    }
+
+    @Test
+    fun aSolveThatWaitsForTheBoardCanBeEnded() = runTest {
+        for (action in listOf(PracticeUiAction.Stop, PracticeUiAction.Restart)) {
+            val harness = solvingHarness()
+            harness.begin(PracticeUiAction.Play(Move.of("g1g2")!!))
+            pass(450.milliseconds)
+            harness.begin(PracticeUiAction.SetCovered(true))
+            harness.act(action)
+            harness.act(PracticeUiAction.SetCovered(false))
+            assertEquals(if (action == PracticeUiAction.Stop) 2 else 0, harness.sans.size, "$action")
+            assertTrue(harness.state.canMove)
+        }
+    }
+
     @Test
     fun stoppingAnAcceptedSolveKeepsItStopped() = runTest {
         val harness = harness(ALMOST_TRIVIAL, 1 to "h8h7", 3 to "h7h8", 4 to "g1g7", pace = 450.milliseconds)

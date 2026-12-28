@@ -10,8 +10,9 @@ struct PracticeContentView: View {
     @State private var isTouchingBoard = false
     @State private var remembersAnswer = false
     @State private var sheet = ResultSheetPosition()
-    /// When the player chose what to do after a game.
-    @State private var leftResultAt: ContinuousClock.Instant?
+    /// When the player chose what to do after a game, or came from another screen. The tools then are where another
+    /// button was, so for a moment nothing there gets the second half of a double tap.
+    @State private var toolsCameAt: ContinuousClock.Instant?
     @Environment(\.palette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -55,7 +56,7 @@ struct PracticeContentView: View {
                     PracticeTools(
                         state: state, remembersAnswer: remembersAnswer, onAction: onAction, onWayOn: leaveResult
                     )
-                    .allowsHitTesting(leftResultAt == nil && !state.awaitsChoice)
+                    .allowsHitTesting(toolsCameAt == nil && !state.awaitsChoice)
                     .modifier(HiddenByResult(isHidden: givesWay, sheet: sheet))
                 }
                 .onGeometryChange(for: CGFloat.self, of: \.size.height) { contentHeight = $0 }
@@ -78,9 +79,10 @@ struct PracticeContentView: View {
                 bottomInset: safeArea.bottom, onAction: leaveResult, onClose: { onAction(.closeResult) }
             )
         }
-        .task(id: leftResultAt) {
-            guard leftResultAt != nil, (try? await Task.sleep(for: Motion.buttonRest)) != nil else { return }
-            leftResultAt = nil
+        .onAppear { toolsCameAt = .now }
+        .task(id: toolsCameAt) {
+            guard toolsCameAt != nil, (try? await Task.sleep(for: Motion.buttonRest)) != nil else { return }
+            toolsCameAt = nil
         }
         .background(palette.surround.ignoresSafeArea())
         .barTitle(state.title, subtitle: state.subtitle)
@@ -91,11 +93,10 @@ struct PracticeContentView: View {
         }
     }
 
-    /// Does what the player chose after a game. The tools then come out from behind the result, or Hint comes back, so
-    /// for a moment nothing there gets the second half of a double tap.
+    /// Does what the player chose after a game. The tools then come out from behind the result, or Hint comes back.
     private func leaveResult(_ action: PracticeAction) {
-        guard leftResultAt == nil else { return }
-        leftResultAt = .now
+        guard toolsCameAt == nil else { return }
+        toolsCameAt = .now
         onAction(action)
     }
 }

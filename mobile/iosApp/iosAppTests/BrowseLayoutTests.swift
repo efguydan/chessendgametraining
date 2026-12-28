@@ -44,6 +44,13 @@ struct BrowseLayoutTests {
         let lessonPosition = PracticeStart.lesson(LessonPositionId(lesson: "lucena", index: 1))
         #expect(path("-lesson", "lucena.1") == [.lessons, .lesson("lucena"), .practice(lessonPosition)])
         #expect(path("-lesson", "unknown") == [])
+        let bishop = SubcategoryId(category: 6, subcategory: 0)
+        let game = PositionId(category: 6, subcategory: 0, index: 5)
+        #expect(path("-approach", "6.0") == [.category(6), .approach(bishop)])
+        #expect(path("-approach", "6.0.5")
+            == [.category(6), .practice(.position(game)), .approach(bishop, from: game)])
+        #expect(path("-approach", "5.0") == [.category(5), .lesson("rook-against-pawn")])
+        #expect(path("-approach", "2.3") == [])
         let fen = "6k1/R5P1/7K/1p1p4/1P1P4/P1P5/8/8 w - - 3 46"
         #expect(path("-puzzle", "3", "-fen", fen) == [.practice(.matePuzzle(fen: fen, mateIn: 3))])
         #expect(path("-fen", fen, "-goal", "draw") == [.practice(.custom(fen: fen, goal: .draw))])

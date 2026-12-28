@@ -47,6 +47,12 @@ struct PracticeMenu: View {
                     Button("Analyse on Lichess", systemImage: "magnifyingglass") { openURL(url) }
                 }
             }
+            if state.hasApproach {
+                Section {
+                    Button(ApproachPresentation.title, systemImage: "book") { onAction(.openApproach) }
+                        .disabled(!state.canOpenApproach)
+                }
+            }
         } label: {
             Label("More options", systemImage: "ellipsis")
         }

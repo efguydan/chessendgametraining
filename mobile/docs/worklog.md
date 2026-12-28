@@ -2,6 +2,15 @@
 
 One short entry per merged pull request, newest first.
 
+## How to approach it (December 2026)
+
+- **Landed:** 32 of the 132 subcategories say how to approach them. 19 have a short lesson with a goal, a plan in three steps, the typical mistake and an example to step through. 13 lead to the classic lessons that fit, with a sentence where they fit only in part. A row above the positions opens it, and so does the last entry of the practice menu, on top of the running game.
+- **Decisions:** the other subcategories are nearly all composed studies, each with a trick of its own, so they have no lesson and no row. The page never opens by itself. The owner read and approved every text. No lesson says how many moves a win takes. While a page covers a game, premoves and finishing an easy win wait.
+- **Also:** a double tap on "Play position 1" could start Solve, so the tools rest for a moment when a game comes up. The note about AI has other words now: the owner wanted it to begin with the moves being checked by the engine. So Stockfish checked all 379 moves that the lessons rely on, and CI wants its answer for each. It agrees on 374. The other five are draws in "The wrong bishop", which the tablebase proves.
+- **Follow-ups:** 13 more texts, if players use these. A remark after a game that says where the win was lost.
+- **Review:** in three parts. A second reader corrected nine of the eleven texts before the owner read them. In the core and the content, nothing serious. In the app, swiping back from the middle of a page to a game froze the navigation, and the game was lost: fixed.
+- **Verified:** the content's check, 6,000 random games with a covered board, pictures before and after on three devices, and app tests on iOS 27.2 and 26.5. The owner tried it on an iPhone. Not verified: VoiceOver by ear, iOS 17, and an open iPhone Duo.
+
 ## Version 0.0.3 (December 2026)
 
 - **Landed:** the version is 0.0.3, and testers read what is new in it and what to try.
