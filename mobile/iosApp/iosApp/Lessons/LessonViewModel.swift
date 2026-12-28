@@ -26,6 +26,7 @@ final class LessonViewModel: ObservableObject {
             otherNames: LessonPresentation.otherNames(of: lesson),
             paragraphs: lesson.paragraphs,
             mistake: LessonPresentation.mistake(of: lesson),
+            aiNote: LessonPresentation.aiNote,
             board: BoardContent(position: lesson.start, sprites: []),
             strip: [],
             notes: notes,
