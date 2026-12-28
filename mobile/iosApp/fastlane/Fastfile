@@ -184,12 +184,7 @@ platform :ios do
   desc "Sends the build of our version that was tested on TestFlight to Apple's review for the App Store. Asks first, and releases nothing"
   lane :submit do
     account = sign_in(owner_settings)
-    page = store_page(account)
-    if page.settled
-      UI.success("#{page.settled} There is nothing to send.")
-      next
-    end
-    stop_for(checkout.submission_problems(VERSION) + page.problems)
+    page = page_to_submit(account) or next
     look_for_what_apple_refuses(account)
     show(page)
     name = "#{VERSION} (#{page.build})"
@@ -197,6 +192,10 @@ platform :ios do
       UI.important("Nothing was sent.")
       next
     end
+    # The question can be open for long, and the page can change meanwhile. What is sent has to be what was shown.
+    now = page_to_submit(account) or next
+    changed = (now.ready + now.remarks) - (page.ready + page.remarks)
+    UI.user_error!("Nothing was sent, because this changed while the question was open:\n#{list(changed)}\nRun submit again.") if changed.any?
 
     begin
       # This only gives the version its build and submits it. The page stays as it is, so StorePage has looked before
@@ -206,25 +205,26 @@ platform :ios do
         skip_binary_upload: true, skip_app_version_update: true, skip_metadata: true, skip_screenshots: true,
         submit_for_review: true, run_precheck_before_submit: false
       )
-      wait = 6
     rescue StandardError, Interrupt => e
       UI.error(e.message.empty? ? e.class.to_s : e.message)
-      wait = 0
     end
-    # Apple has the last word, whatever fastlane said. Its answer can come some seconds later.
-    page = store_page(account)
-    wait.times do
-      break if page.settled
-
-      sleep(10)
-      page = store_page(account)
+    # Whatever fastlane said: an answer can get lost on the way, after Apple has taken the version.
+    UI.message("Asking Apple whether it has the version. This can take a minute.")
+    page = wait_for_review(account)
+    unless page
+      UI.user_error!(<<~TEXT)
+        Apple does not show #{name} in its review. If there was an error, it is above.
+        The version may have been sent all the same. Look under App Review in App Store Connect before you run submit again.
+          • If it is there, all is well.
+          • If there is only a draft, send it there, or delete it and run submit again.
+      TEXT
     end
-    unless page.settled
-      # Such as a draft that is left over.
-      now = page.problems.any? ? "Before you run submit again:\n#{list(page.problems)}" : "Run submit again when that is solved."
-      UI.user_error!("#{name} is not in Apple's review. The reason is above. #{now}")
+    UI.success("#{page.settled} Apple writes an email with the result.")
+    if page.by_hand?
+      UI.success("After that, the version waits for you to release it, on its page in App Store Connect.")
+    else
+      UI.important("But Apple would release it by itself, or in phases. Change that now, on the version's page in App Store Connect.")
     end
-    UI.success("#{page.settled} Apple writes an email with the result. The version waits for you to release it, on its page in App Store Connect.")
   end
 end
 
@@ -304,6 +304,35 @@ def store_page(account)
   StorePage.new(StoreReader.new(account[:app], version: VERSION).facts, version: VERSION, folder: FOLDER)
 rescue StoreReader::Problem => e
   UI.user_error!("App Store Connect did not answer as expected about #{e.message}. Look again in some minutes: bundle exec fastlane store_status")
+end
+
+# Stops when something is in the way.
+#
+# @return [StorePage, nil] nothing when Apple has the version already
+def page_to_submit(account)
+  page = store_page(account)
+  if page.settled
+    UI.success("#{page.settled} There is nothing to send.")
+    return
+  end
+  stop_for(checkout.submission_problems(VERSION) + page.problems)
+  page
+end
+
+# Looks for a minute, because Apple's answer can be late, and goes on when one look fails.
+#
+# @return [StorePage, nil] nothing when Apple does not show the version in its review
+def wait_for_review(account)
+  7.times do |look|
+    sleep(10) if look.positive?
+    page = StorePage.new(StoreReader.new(account[:app], version: VERSION).version, version: VERSION, folder: FOLDER)
+    return page if page.settled
+  rescue StoreReader::Problem => e
+    UI.important("App Store Connect did not answer as expected about #{e.message}.")
+  end
+  nil
+rescue Interrupt
+  nil
 end
 
 # fastlane's own look at the page: addresses that do not answer, and words that Apple refuses. upload_to_app_store has

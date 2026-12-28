@@ -2,7 +2,7 @@
 #
 # Runs the real lanes store_status and submit, with fastlane's own code, in a small repository that is made here.
 # apple_stand_in.rb answers in the place of Apple, and a folder in the place of GitHub. Every id and the key are made up,
-# so this can never reach the real account. Needs the gems, so CI does not run it.
+# so this can never reach the real account. Needs the gems, but no Mac.
 require "fileutils"
 require "json"
 require "minitest/autorun"
@@ -21,6 +21,8 @@ class SubmitTest < Minitest::Test
     @folder = File.realpath(Dir.mktmpdir)
     @app = File.join(@folder, "repository", "mobile", "iosApp")
     @log = File.join(@folder, "log")
+    # Linux has none, and these lanes build nothing.
+    @tools = File.dirname(write("tools/xcode-select", "#!/bin/sh\necho /none\n", mode: 0o700))
     make_settings
     make_repository
   end
@@ -32,7 +34,7 @@ class SubmitTest < Minitest::Test
   def test_yes_sends_the_tested_build_and_nothing_else
     output, status = submit(answer: "y")
     assert status.success?, output
-    assert_match(/1\.0\.0 is waiting for Apple's review/, output)
+    assert_match(/1\.0\.0 is waiting for Apple's review.*waits for you to release it/m, output)
     assert_equal ["PATCH /v1/appStoreVersions/version", "POST /v1/reviewSubmissions", "POST /v1/reviewSubmissionItems", "PATCH /v1/reviewSubmissions/submission"],
                  changes.map { |line| line.split(" ", 3).first(2).join(" ") }
     assert_includes changes.first, '"id":"build-3"'
@@ -71,8 +73,56 @@ class SubmitTest < Minitest::Test
 
   def test_one_missing_thing_is_enough
     { { release: "AFTER_APPROVAL" } => /by itself/, { phased: true } => /in phases/, { price: "0.99" } => /not free/, { offered: %w[DEU GBR USA VNM] } => /Vietnam/,
-      { builds: [{ number: "3", testing: "READY_FOR_BETA_TESTING" }] } => /no tester/,
+      { builds: [{ number: "3", testing: "READY_FOR_BETA_TESTING" }] } => /no tester/, { team: "OTHERTEAM1" } => /belongs to another team/,
       { submission: { state: "UNRESOLVED_ISSUES", items: 1 } } => /objections/ }.each { |change, words| assert_match words, assert_refused(**change) }
+  end
+
+  # The tag is that of the newest upload. Build 3 is fine, but its source is another.
+  def test_an_older_build_does_not_go_out_under_the_tag_of_the_newest
+    older = { number: "3" }
+    { "4 is not ready" => { builds: [{ number: "4", processingState: "PROCESSING" }, older] },
+      "4 was refused" => { builds: [{ number: "4", processingState: "INVALID" }, older] },
+      "4 has expired" => { builds: [{ number: "4", expired: true }, older] },
+      "4 never became a build" => { uploads: { "4" => "FAILED" } } }.each do |name, world|
+      assert_match(/1\.0\.0 \(4\) cannot be sent: .* so \(3\) will not do/, assert_refused(**world), name)
+    end
+    assert_match(/has 2 of 1\.0\.0: 4, 3\. The tag is that of the newest, \(4\)/, assert_refused(builds: [{ number: "4" }, older]))
+  end
+
+  def test_an_answer_that_fails_stops_before_the_question
+    { "endUserLicenseAgreement" => "the licence", "buildUploads" => "the builds", "reviewSubmissions" => "the submissions" }.each do |path, part|
+      assert_includes assert_refused(broken: path), "did not answer as expected about #{part}"
+    end
+  end
+
+  def test_a_change_while_the_question_is_open_stops
+    { { release: "AFTER_APPROVAL" } => /by itself/, { price: "0.99" } => /not free/, { builds: [{ number: "4" }] } => /this changed while.*1\.0\.0 \(4\)/m,
+      { state: "IN_REVIEW" } => /nothing to send/ }.each do |change, words|
+      output, = submit(answer: "y", meanwhile: change)
+      assert_includes output, QUESTION
+      assert_match words, output
+      assert_empty changes
+    end
+  end
+
+  def test_a_submission_is_found_however_the_answer_comes
+    output, status = submit(answer: "y", lost: true, late: 3)
+    assert status.success?, output
+    assert_match(/connection is gone.*waiting for Apple's review/m, output)
+  end
+
+  def test_nobody_is_told_that_it_was_not_sent_when_that_is_not_known
+    output, status = submit(answer: "y", afterwards: { broken: "appStoreVersions" })
+    refute status.success?, output
+    assert_match(/did not answer as expected about the versions/, output)
+    assert_match(/may have been sent all the same\. Look under App Review/, output)
+  end
+
+  def test_the_end_is_true_about_the_release
+    output, status = submit(answer: "y", afterwards: { release: "AFTER_APPROVAL" })
+    assert status.success?, output
+    assert_match(/would release it by itself/, output)
+    refute_match(/waits for you/, output)
   end
 
   # upload_to_app_store would send it all the same.
@@ -84,7 +134,7 @@ class SubmitTest < Minitest::Test
     output, status = submit(answer: "y", refusal: "App Privacy is not published.")
     refute status.success?, output
     assert_match(/App Privacy is not published/, output)
-    assert_match(/1\.0\.0 \(3\) is not in Apple's review.*in a draft that was not sent.*Send or delete it/m, output)
+    assert_match(/does not show 1\.0\.0 \(3\) in its review.*If there is only a draft/m, output)
   end
 
   # What the run before leaves behind.
@@ -115,9 +165,10 @@ class SubmitTest < Minitest::Test
 
   # In a terminal, because fastlane only asks in one. A question that nobody expects gets a no, so that no test waits.
   def run_lane(lane, answer: "n", **world)
-    # Without these, fastlane would think that it runs on a server and not ask.
+    # With the first two, fastlane would think that it runs on a server and not ask. Which it does, in CI.
     environment = { "CI" => nil, "GITHUB_ACTIONS" => nil, "ENDGAMES_RELEASE_SETTINGS" => @settings, "STAND_IN_LOG" => @log,
-                    "STAND_IN_CHANGES" => JSON.generate(world), "LC_ALL" => "en_US.UTF-8", "BUNDLE_GEMFILE" => File.expand_path("../Gemfile", FASTLANE) }
+                    "STAND_IN_CHANGES" => JSON.generate(world), "BUNDLE_GEMFILE" => File.expand_path("../Gemfile", FASTLANE),
+                    "PATH" => "#{@tools}:#{ENV.fetch('PATH')}", "LC_ALL" => "C.UTF-8" }
     output = +""
     reader, writer, process = PTY.spawn(environment, "bundle", "exec", "ruby", File.join(__dir__, "apple_stand_in.rb"), lane, chdir: @app)
     begin
@@ -166,11 +217,11 @@ class SubmitTest < Minitest::Test
     git("checkout", "--quiet", "1.0.0")
   end
 
-  def write(name, text)
+  def write(name, text, mode: 0o600)
     path = File.join(@folder, name)
     FileUtils.mkdir_p(File.dirname(path))
     File.write(path, text)
-    File.chmod(0o600, path)
+    File.chmod(mode, path)
     path
   end
 
