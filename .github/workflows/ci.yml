@@ -75,9 +75,11 @@ jobs:
           changed() {
             if [[ -n "$base" ]] && git diff --quiet "$base" HEAD -- "$@"; then echo false; else echo true; fi
           }
-          # Everything the release tools job reads. It lies in the app's folder, but the app does not read it.
+          # What the release tools job reads. It lies in the app's folder, but the app does not read it.
           fastlane=(mobile/iosApp/{fastlane,Gemfile,Gemfile.lock,.bundle,.gitignore,.ruby-version})
-          release="$(changed "${fastlane[@]}" .github)"
+          # The pictures for the App Store show positions from these files, by these arguments.
+          pictures=(mobile/content/lessons.json code/src/static/checkmate.json mobile/iosApp/iosApp/App/LaunchOptions.swift)
+          release="$(changed "${fastlane[@]}" "${pictures[@]}" .github)"
           # Everything the core and macOS jobs read. Extend it when they read more.
           app="$(changed mobile ':(exclude)mobile/docs' ':(exclude)mobile/website' "${fastlane[@]/#/:(exclude)}" \
             'code/src/static/*.json' LICENSE .github)"

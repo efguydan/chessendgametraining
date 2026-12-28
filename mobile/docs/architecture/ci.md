@@ -16,7 +16,7 @@
 2. **Core:** the shared tests on the simulator, and the release framework links.
 3. **App:** it builds, and its tests pass on an iPhone simulator with the newest iOS that GitHub's image has.
 
-A job is skipped when nothing it reads has changed. A change to the website alone starts only the website job, and one to `mobile/iosApp/fastlane` only the release tools. A change to upstream's web app or to these documents starts none. The core and macOS jobs share one list of what they read. The lists are in the job "Find what changed". **All checks** always reports, so make it the only required check.
+A job is skipped when nothing it reads has changed. A change to the website alone starts only the website job, and one to `mobile/iosApp/fastlane` only the release tools, which also run when something changes that the [screenshots](release.md#the-screenshots) are made from. A change to upstream's web app or to these documents starts none. The core and macOS jobs share one list of what they read. The lists are in the job "Find what changed". **All checks** always reports, so make it the only required check.
 
 When tests fail, the log says which and why. The run has the reports as an artifact, named after the check that failed: `core-jvm-reports`, `engine-reports`, `core-ios-reports` or `app-reports`.
 

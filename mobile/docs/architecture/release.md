@@ -9,6 +9,7 @@ cd mobile/iosApp
 SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" bundle install   # once
 bundle exec fastlane check           # what is still missing. Does not talk to Apple
 bundle exec fastlane dry_run         # an unsigned release build. Does not talk to Apple
+bundle exec fastlane make_pictures   # make the screenshots, in simulators. Does not talk to Apple
 bundle exec fastlane account         # do the key, the team and the app belong together? Only reads
 bundle exec fastlane beta            # build, sign, upload to TestFlight, tag
 bundle exec fastlane testers         # send our version to Apple's review, then to testers from outside
@@ -69,11 +70,13 @@ When something fails at the end, the lane says what to do:
 | `metadata/review_information/notes.txt` | What App Review should know. The contact goes beside it, in `first_name.txt`, `last_name.txt`, `phone_number.txt` and `email_address.txt`, which git ignores |
 | `age_rating.json` | The answers about the content |
 | `licence_agreement.txt` | Our own licence text. fastlane cannot send it |
-| `screenshots/en-GB/` | The screenshots |
+| `screenshots/en-GB/` | [The screenshots](#the-screenshots) |
 
 Both store lanes first give the page the version from `Config.xcconfig`, which makes or renames it there. Then they show a preview, and ask before they send the rest. The preview leaves out the categories and the age rating. A version is never released by itself after its review. Every version after the first also needs `metadata/en-GB/release_notes.txt`.
 
-The screenshots come in three sets of six, as PNG or JPEG without an alpha channel, upright or sideways:
+## The screenshots
+
+They come in three sets of six, as PNG or JPEG without an alpha channel, upright or sideways:
 
 | Set | Size upright, in pixels | Simulator |
 | --- | --- | --- |
@@ -82,9 +85,22 @@ The screenshots come in three sets of six, as PNG or JPEG without an alpha chann
 | `ipad` | 2064 x 2752 | iPad Pro 13-inch (M5) |
 
 - Names are like `iphone-large-02-lessons.png`. fastlane tells the devices apart by the size of a picture, and shows them in the order of their names.
-- **From April 2027 a fourth set is required,** for the iPhone Duo. [Apple asks for it](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications) from every app built with the iOS 27.1 SDK or later, and ours is. The outer display has 1398 x 2034 pixels upright, and the inner one 2007 x 2853. fastlane takes these sizes, but `StorePictures` does not know them yet.
+- **From April 2027 a fourth set is required,** for the iPhone Duo. [Apple asks for it](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications) from every app built with the iOS 27.1 SDK or later, and ours is. The outer display has 1398 x 2034 pixels upright, and the inner one 2007 x 2853. fastlane takes these sizes, but `StorePictures` and `make_pictures` do not know them yet. The comment at `DEVICES` in `picture_list.rb` says what is missing.
 - [Apple's page](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications) names the medium iPhone as the required one, but its table lets the large one stand in. With both we are right either way, and one layout fits both. Smaller devices get a scaled copy.
+
+`bundle exec fastlane make_pictures` makes all of them, in about 8 minutes, or longer when the app is built for the first time, and replaces the old ones once it has every new one. Everything on the way is in `build/pictures`, where git does not see it. Its parts are in `fastlane/pictures`:
+
+| File | What it does |
+| --- | --- |
+| `picture_list.rb` | What the pictures show: headlines, positions, moves, devices and the layout's measures. Change a picture here |
+| `picture_maker.rb` | Builds a debug app, makes one simulator after the other, starts the app for each screen and takes it |
+| `layout.swift` | Draws the headline, and the screen below it, with Core Graphics and the app's font. No alpha channel |
+
+- **Nothing is left to chance.** The app gets its position and every move of both sides as launch arguments, and starts with no progress. It writes a file when the screen is ready, and the script then waits until nothing has moved on it for five seconds. A second run shows the same, unless the app, Xcode or the simulator's system has changed. Not always to the last bit: the system's glass can come out a few shades lighter or darker, which nobody sees. So commit only pictures that have really changed.
+- **The status bar** shows 9:41 and a full battery, whatever the Mac is set to. The iPad also shows a date, Tuesday 9 January.
+- **The simulators** have the newest iOS 27 on the Mac. They are called "Endgames pictures" and are deleted afterwards. A run that was stopped leaves one behind, and the next run deletes it.
+- **The pictures are in git,** so that a pull request shows them. Look at every one before committing. They are public.
 
 ## Tests
 
-`ruby fastlane/tests/checks_test.rb`, from `mobile/iosApp`, covers the settings, the variables, the search for Xcode, the tag, the signature, the store texts and the screenshots, and that nothing private is in git. Ids and pictures are made up, and a folder stands in for GitHub. It needs no gems and no Mac, and [CI](ci.md) runs it on Linux. Nothing checks whether the texts are true, so read them again when the app changes.
+`ruby fastlane/tests/checks_test.rb`, from `mobile/iosApp`, covers the settings, the variables, the search for Xcode, the tag, the signature, the store texts and the screenshots, and that nothing private is in git. It also compares the list of the screenshots with the lessons, the mate puzzles and the app's launch arguments. Ids and pictures are made up, and a folder stands in for GitHub. It needs no gems and no Mac, and [CI](ci.md) runs it on Linux. Nothing checks whether the texts are true, so read them again when the app changes.
