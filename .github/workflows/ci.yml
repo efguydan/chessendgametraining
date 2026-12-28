@@ -154,13 +154,21 @@ jobs:
       - name: Run the shared tests
         working-directory: mobile
         run: ./gradlew --init-script ../.github/gradle/test-logging.init.gradle.kts :sharedLogic:jvmTest
-      - name: Check the corrections of the positions
-        # Also after a failed test, so that one failure does not hide the other.
+      # These also run after a failed test, so that one failure does not hide another.
+      - name: Install python-chess for the checks of the content
         if: ${{ !cancelled() }}
-        # With python-chess, the script also plays through the lines of the engine.
         run: |
           python3 -m venv "$RUNNER_TEMP/content"
           "$RUNNER_TEMP/content/bin/pip" install --require-hashes --only-binary :all: -r mobile/content/requirements.txt
+      # The app tells its players that the moves in the lessons are checked by computer.
+      - name: Check the lessons
+        if: ${{ !cancelled() }}
+        run: |
+          "$RUNNER_TEMP/content/bin/python" mobile/content/check/check.py --offline
+      # With python-chess, the script also plays through the lines of the engine.
+      - name: Check the corrections of the positions
+        if: ${{ !cancelled() }}
+        run: |
           "$RUNNER_TEMP/content/bin/python" mobile/content/corrections/check.py --offline
       - name: Upload the test reports
         if: failure()

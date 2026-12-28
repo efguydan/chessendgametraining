@@ -1348,6 +1348,10 @@ def main_lines():
             small = chess.popcount(b.occupied) <= 7
             if small and b.turn == side and k["move"] not in keepers(b):
                 bad(w, f"{k['move']} throws away the {goal}")
+            if not small and b.turn == side:
+                b.push(m); kept = goal == "win" and proven(b, side, 4); b.pop()
+                if not kept:
+                    bad(w, f"{k['move']} is not proven to keep the {goal}")
             if small and b.turn != side and goal == "win" and dtm(b) is not None:
                 left = {x[1]: x[4] for x in query(b)["moves"]}
                 longest = max(abs(d or 0) for s, d in left.items() if s != LASTS_LONGER.get((l["id"], k["move"])))

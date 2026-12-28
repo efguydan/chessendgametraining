@@ -155,7 +155,7 @@ private struct LessonSteps: View {
     }
 }
 
-/// The explanation, the typical mistake and the positions.
+/// The explanation, the typical mistake, the note about AI and the positions.
 private struct LessonText: View {
     let state: LessonScreenState
     let onAction: (LessonAction) -> Void
@@ -171,6 +171,7 @@ private struct LessonText: View {
                 Text(paragraph).textStyle(.body).lineSpacing(4).foregroundStyle(palette.ink)
             }
             MistakeCard(mistake: state.mistake)
+            AINote(words: state.aiNote)
             positions
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -223,20 +224,10 @@ private struct MistakeCard: View {
 
     @Environment(\.palette) private var palette
     @Environment(\.legibilityWeight) private var legibilityWeight
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        // Very large text needs the width.
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.small))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Spacing.medium))
         let start = Text(mistake.start).font(TextStyle.strongBody.font(isBold: legibilityWeight == .bold))
-        layout {
-            Image(systemName: "exclamationmark.triangle")
-                .textStyle(.sectionTitle)
-                .fontWeight(.semibold)
-                .foregroundStyle(palette.missed)
-                .accessibilityHidden(true)
+        TextBesideIcon(systemImage: "exclamationmark.triangle", color: palette.missed) {
             Text("\(start)\(mistake.rest)")
                 .textStyle(.body)
                 .lineSpacing(3)
