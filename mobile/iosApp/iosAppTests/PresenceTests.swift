@@ -4,37 +4,34 @@ import Testing
 
 /// When a game counts as covered by another screen, so that no premove is played unseen.
 struct PresenceTests {
-    /// The steps of a transition, as a navigation bar's controller takes them.
-    @Test func aScreenIsCoveredUntilTheWayBackHasEnded() throws {
+    @Test func aScreenIsCoveredUntilTheWayBackHasEnded() async throws {
         var covered: [Bool] = []
         let screen = UIHostingController(rootView: Color.clear.onCover { covered.append($0) })
+        let navigation = UINavigationController(rootViewController: screen)
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 300, height: 600))
-        let parent = UIViewController()
-        window.rootViewController = parent
+        window.rootViewController = navigation
         window.isHidden = false
         defer { window.isHidden = true }
-        parent.addChild(screen)
-        screen.view.frame = parent.view.bounds
-        parent.view.addSubview(screen.view)
-        screen.didMove(toParent: parent)
-        window.layoutIfNeeded()
-        func change(toVisible isVisible: Bool, isComplete: Bool = true) {
-            screen.beginAppearanceTransition(isVisible, animated: true)
-            window.layoutIfNeeded()
-            if isComplete { screen.endAppearanceTransition() }
-            window.layoutIfNeeded()
+        /// Lets a transition begin. It cannot end before the test waits for something.
+        func begin() {
+            for _ in 1...3 { window.layoutIfNeeded() }
         }
+        begin()
+        try await eventually("the screen shows") { screen.viewIfLoaded?.window != nil && !navigation.isBusy }
         #expect(covered.isEmpty)
-        change(toVisible: false, isComplete: false)
+
+        navigation.pushViewController(UIViewController(), animated: true)
+        begin()
         #expect(covered == [true], "at the start of the way out")
-        screen.endAppearanceTransition()
+        try await eventually("the other screen shows") { !navigation.isBusy }
 
-        change(toVisible: true, isComplete: false)
-        #expect(covered == [true], "the player only looks, or is on the way")
-        change(toVisible: false)
-        #expect(covered == [true])
-
-        change(toVisible: true)
-        #expect(covered == [true, false])
+        navigation.popViewController(animated: true)
+        begin()
+        #expect(covered == [true], "the player may only pull the other screen aside to look")
+        try await eventually("the way back ends") { covered == [true, false] }
     }
+}
+
+private extension UINavigationController {
+    var isBusy: Bool { transitionCoordinator != nil }
 }

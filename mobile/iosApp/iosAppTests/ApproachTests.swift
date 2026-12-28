@@ -287,8 +287,8 @@ struct ApproachTests {
             let before = (sounds: feedback.cues, words: feedback.announcements)
 
             engine.searches[0].completion.found(move: "g7g5")
-            // Longer than the reply shows before a premove.
-            try await Task.sleep(for: .milliseconds(800))
+            // Longer than the reply takes and then shows before a premove.
+            try await Task.sleep(for: .seconds(2))
             let fen = services.graph.positionCatalog.position(at: id).fen
             #expect(services.graph.progressRepository.progress.value.attempt(at: fen) == nil)
             #expect(feedback.cues == before.sounds, "nothing sounds while the page shows")
