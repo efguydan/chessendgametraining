@@ -8,14 +8,15 @@ Get the [iOS app](ios-app.md) to TestFlight, and later to the App Store, with on
 
 - The lanes for TestFlight and for the store page are ready. [Release](../architecture/release.md) describes them. Their checks and the unsigned release build are tried.
 - The app has its record in App Store Connect since 27 December 2026, so the name is ours. `account` confirms that the key, the team and the app belong together.
-- Version 0.0.1 was uploaded on 27 December 2026, still built with Xcode 26. Signing, the upload and the tag worked. The store page is not tried. From 0.0.2 on we build with Xcode 27.
-- The website is online.
+- Version 0.0.1 was uploaded on 27 December 2026, still built with Xcode 26. Signing, the upload and the tag worked. From 0.0.2 on we build with Xcode 27. The store page is not tried.
+- Apple approved 0.0.2 for testers from outside on 28 December 2026. They can join with the public link.
+- The website is online, with a page for testers.
 - The screenshots are made from the app by `make_pictures`, and are in the repository. [Release](../architecture/release.md#the-screenshots) says how. Make them again from the version that goes to the App Store.
 
 ## Stages
 
 1. **Prototype.** Done.
-2. **Owner's setup,** the first part of the list below. Done, apart from the group for TestFlight, which needs a build.
+2. **Owner's setup,** the first part of the list below. Done. The groups for testers inside and outside have builds since 28 December 2026.
 3. **Internal TestFlight,** from version 0.0.1 on, one version for each upload: `beta`, then the app on a real iPhone. No review by Apple. Look at iCloud between two devices, and at a crash report with readable names.
 4. **Store page:** website online, the screenshots, and the second part of the list.
 5. **App Store candidate:** when the app has everything version 1 should have, a pull request raises `MARKETING_VERSION` to 1.0.0. `beta` uploads it, and it is tested on TestFlight like any other build. Then `store_texts` and `store_pictures` give the page its version.
@@ -23,11 +24,11 @@ Get the [iOS app](ios-app.md) to TestFlight, and later to the App Store, with on
 
 ### Testers from outside
 
-They are possible after stage 3, and join with a public link that is on [the website](../architecture/website.md#the-ios-beta). The owner does this in App Store Connect, by [Apple's guide](https://developer.apple.com/help/app-store-connect/test-a-beta-version/invite-external-testers/):
+They can join since 28 December 2026, with a public link that is on [the website](../architecture/website.md#the-ios-beta). For a new version only the lane `testers` is needed. The owner set up the rest once in App Store Connect, by [Apple's guide](https://developer.apple.com/help/app-store-connect/test-a-beta-version/invite-external-testers/):
 
 1. **TestFlight** > Test Information: a description, an email address for feedback, and a contact for the review. Testers can see the feedback address in TestFlight. It is typed in there, and stays out of this repository.
 2. **TestFlight** > **+** next to External Testing: a group. `bundle exec fastlane testers` adds the uploaded version to it and submits it. The group has to be named "External Testing". Apple reviews the build first. Every upload of ours is a new version, so expect a review for each one.
-3. In the group, **Create Public Link**, open to anyone. It goes into `mobile/website/public/iosbeta.html`, in place of the placeholder. The website's test fails until then, so merge that page only afterwards.
+3. In the group, **Create Public Link**, open to anyone. It is in `mobile/website/public/iosbeta.html`. If it ever changes, change it there.
 
 The privacy policy has a part about TestFlight, in the app from the version after 0.0.1 on. So give testers from outside a later one, and keep what the policy promises:
 
