@@ -7,8 +7,16 @@ import Foundation
 /// - `-position <category>.<subcategory>.<index>`: opens a position from the catalogue, counting from 0.
 /// - `-category <category>`, `-screen lessons` and `-screen settings`: open another screen.
 /// - `-lesson <id>`: opens a lesson, such as `-lesson lucena`. With `-lesson lucena.1`, its second position.
-/// - `-puzzle <moves>`: opens a random mate puzzle.
+/// - `-puzzle <moves>`: opens a random mate puzzle, or the one with `-fen <fen>`.
 /// - `-fen <fen>` and `-goal win|draw`: opens any position.
+/// - `-moves "e2e4 e7e5"`: plays these moves of both sides on the practice screen. Then the opponent plays as usual, but
+///   without the tablebase.
+/// - `-hint <move>`: asks for a hint after the moves, and this move is the answer.
+/// - `-queue "g1f3 f1c4"`: queues these premoves after the moves. The opponent then thinks for ever.
+///   These three keep nothing unless `-storage <folder>` is there. That folder then keeps the result, and that the
+///   tablebase is off.
+/// - `-report <file>`: writes "done" into the file once the screen shows and all of this has happened, or else what went
+///   wrong.
 /// - `-theme`, `-mode`, `-pieces`: change the look, such as `-theme green -mode light -pieces classic`.
 /// - `-movesToMate on|off`, `-tablebase on|off`, `-premoves on|off`, `-easyWins ask|solve|playOn`: change settings.
 /// - `-sound on|off`: plays sounds or not. Turn them off for trial runs, which play through the Mac's speakers.
@@ -30,9 +38,21 @@ struct LaunchOptions {
     }
 
     var storageDirectory: URL? {
-        guard let storage = values["storage"] else { return nil }
+        // Moves that the player did not make must not reach their progress, or turn off their tablebase.
+        guard let storage = values["storage"] ?? (playsByItself ? "temporary" : nil) else { return nil }
         guard storage == "temporary" else { return URL(filePath: storage, directoryHint: .isDirectory) }
         return .temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+    }
+
+    /// `nil` when nothing is to be played or reported.
+    ///
+    /// - Parameter patience: How long one step may take.
+    func rehearsal(patience: Duration = .seconds(30)) -> Rehearsal? {
+        guard playsByItself || values["report"] != nil else { return nil }
+        return Rehearsal(
+            moves: list("moves"), hint: values["hint"], premoves: list("queue"),
+            report: values["report"].map { URL(filePath: $0, directoryHint: .notDirectory) }, patience: patience
+        )
     }
 
     func path(in graph: any AppGraph) -> [Route] {
@@ -54,12 +74,11 @@ struct LaunchOptions {
     }
 
     private func start(in catalog: PositionCatalog) -> PracticeStart? {
-        if let fen = values["fen"] {
-            return .custom(fen: fen, goal: values["goal"] == "draw" ? .draw : .checkmate)
-        }
-        if let moves = values["puzzle"].flatMap(Int32.init), let fen = catalog.randomMatePuzzle(mateIn: moves) {
+        let fen = values["fen"]
+        if let moves = values["puzzle"].flatMap(Int32.init), let fen = fen ?? catalog.randomMatePuzzle(mateIn: moves) {
             return .matePuzzle(fen: fen, mateIn: Int(moves))
         }
+        if let fen { return .custom(fen: fen, goal: values["goal"] == "draw" ? .draw : .checkmate) }
         let path = values["position"]?.split(separator: ".").compactMap { Int32($0) } ?? []
         guard path.count == 3 else { return nil }
         return .position(PositionId(category: path[0], subcategory: path[1], index: path[2]))
@@ -72,7 +91,8 @@ struct LaunchOptions {
         let settings = repository.settings.value
         let old = settings.practice
         let practice = old.with(
-            useTablebase: isOn("tablebase"),
+            // It would reply in the place of the given moves.
+            useTablebase: services.rehearsal?.needsPractice == true ? false : isOn("tablebase"),
             trivialPositions: choice("easyWins", from: ["ask": .ask, "solve": .solve, "playOn": .playOn]),
             showsMovesToMate: isOn("movesToMate"),
             allowsPremoves: isOn("premoves")
@@ -89,6 +109,10 @@ struct LaunchOptions {
         )
         if appearance != look { repository.setAppearance(appearance) }
     }
+
+    private var playsByItself: Bool { ["moves", "hint", "queue"].contains { values[$0] != nil } }
+
+    private func list(_ key: String) -> [String] { values[key]?.split(separator: " ").map(String.init) ?? [] }
 
     private func isOn(_ key: String) -> Bool? { choice(key, from: ["on": true, "off": false]) }
 

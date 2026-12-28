@@ -7,14 +7,21 @@ final class AppServices {
     let lastPositions: LastPositions
     let feedback: any FeedbackPlaying
     let feedbackSettings: FeedbackSettings
+    /// What to play by itself, in a trial run.
+    let rehearsal: Rehearsal?
 
-    /// - Parameter storageDirectory: A folder of its own for tests and trial runs. Progress in it never reaches iCloud.
+    /// - Parameters:
+    ///   - storageDirectory: A folder of its own for tests and trial runs. Progress in it never reaches iCloud.
+    ///   - rehearsal: Moves to play by itself. The engine then replies as they say.
     init(
         engine: any PlatformEngine = StockfishAdapter(),
         feedback: (any FeedbackPlaying)? = nil,
         storageDirectory: URL? = nil,
+        rehearsal: Rehearsal? = nil,
         bundle: Bundle = .main
     ) throws {
+        let engine = rehearsal?.opponent(otherwise: engine) ?? engine
+        self.rehearsal = rehearsal
         let endgames = try Self.json("endgamedatabase", in: bundle)
         let matePuzzles = try Self.json("checkmate", in: bundle)
         let composers = try Self.json("composers", in: bundle)

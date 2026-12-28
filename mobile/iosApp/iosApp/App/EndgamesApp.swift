@@ -12,7 +12,7 @@ struct EndgamesApp: App {
             return
         }
         do {
-            let services = try AppServices(storageDirectory: options.storageDirectory)
+            let services = try AppServices(storageDirectory: options.storageDirectory, rehearsal: options.rehearsal())
             options.apply(to: services)
             self.services = services
         } catch {

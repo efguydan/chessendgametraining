@@ -3,7 +3,7 @@
 `mobile/iosApp` is a SwiftUI app for iPhone and iPad, iOS 17 or later. It draws the screens, plays sounds and haptics, and gives the shared code its chess engine. Rules, positions, game flow, settings and progress come from [the shared logic](shared-logic.md).
 
 ```txt
-App/            start, services, navigation, the Stockfish adapter, launch arguments
+App/            start, services, navigation, the Stockfish adapter, launch arguments and the moves they play
 DesignSystem/   Tokens, Components, Feedback (sounds and haptics), Fonts
 Board/          the chess board: drawing, touches, VoiceOver, pieces that keep their identity
 Home/           Home, a category and its grid of positions
@@ -110,7 +110,7 @@ Glass that comes and goes inside a `FloatingGroup` grows out of its neighbour, u
 
 - The screen stays on while the player thinks. After ten minutes without a touch or a move, the device locks as usual.
 - The tablebase request says nothing about the player. `PrivacyPolicy` describes what the app sends and keeps, so change the two together.
-- Debug builds take launch arguments, such as `-position 0.0.3 -storage temporary -sound off` or `-lesson lucena`. `LaunchOptions` lists them.
+- Debug builds take launch arguments, such as `-position 0.0.3 -storage temporary -sound off` or `-lesson lucena`. `LaunchOptions` lists them. They can also play moves, ask for a hint and queue premoves: `Rehearsal` does that on the first practice screen as if the player had made them, and answers in the place of the engine as the arguments say. Such a run keeps nothing unless it is given a folder. So [the screenshots](release.md#the-screenshots) come out the same each time.
 
 ## Tests
 

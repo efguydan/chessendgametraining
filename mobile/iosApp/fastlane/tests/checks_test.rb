@@ -5,6 +5,7 @@ require "minitest/autorun"
 require "tmpdir"
 require "zlib"
 %w[owner_settings foreign_variables release_xcode checkout built_app store_texts store_pictures].each { |file| require_relative "../checks/#{file}" }
+require_relative "../pictures/picture_maker"
 
 module Folders
   def setup
@@ -93,6 +94,13 @@ class OwnerSettingsTest < Minitest::Test
 end
 
 class ForeignVariablesTest < Minitest::Test
+  # owner_settings has the check in it.
+  def test_every_lane_looks_for_them
+    lanes = File.read(File.expand_path("../Fastfile", __dir__), encoding: "UTF-8").scan(/^  lane :(\w+) do$(.*?)^  end$/m)
+    assert_operator lanes.size, :>=, 8
+    lanes.each { |name, body| assert_match(/variable_problems|owner_settings/, body, name) }
+  end
+
   def test_a_usual_shell_is_fine
     assert_empty problems("PATH", "HOME", "DEVELOPER_DIR", "FASTLANE_SKIP_UPDATE_CHECK", "XCODE_VERSION")
   end
@@ -443,5 +451,93 @@ class StorePicturesTest < Minitest::Test
 
   def jpeg(width, height)
     "\xFF\xD8".b + "\xFF\xE0".b + [16].pack("n") + "JFIF".b.ljust(14, "\0") + "\xFF\xC0".b + [17, 8, height, width, 3].pack("nCnnC") + "\0".b * 9
+  end
+end
+
+# What the pictures show, against the files that the app itself is made from.
+class PictureListTest < Minitest::Test
+  REPOSITORY = File.expand_path("../../../..", __dir__)
+  LESSONS = JSON.parse(File.read(File.join(REPOSITORY, "mobile/content/lessons.json"), encoding: "UTF-8"))["lessons"].freeze
+  # The puzzles with mate in n are at n - 1.
+  PUZZLES = JSON.parse(File.read(File.join(REPOSITORY, "code/src/static/checkmate.json"), encoding: "UTF-8")).freeze
+
+  def test_the_pictures_are_what_the_check_expects
+    assert_equal StorePictures::SETS.transform_values(&:first), PictureList::DEVICES.to_h { |device| [device.set, device.size] }
+    assert_equal StorePictures::COUNT, PictureList::SCREENS.size
+    each_picture { |device, screen| assert_match StorePictures::NAME, PictureList.file_name(device, screen) }
+    assert_equal "iphone-large-02-lessons.png", PictureList.file_name(PictureList::DEVICES[0], PictureList::SCREENS[1])
+  end
+
+  def test_no_position_is_from_the_catalogue
+    each_picture do |device, screen|
+      given = PictureList.arguments(device, screen)
+      assert_equal 1, given.slice(:lesson, :puzzle).size, screen.name
+      if given[:lesson]
+        id, index = given[:lesson].split(".")
+        lesson = LESSONS.find { |known| known["id"] == id }
+        assert lesson&.dig("positions", index.to_i), given[:lesson]
+      else
+        assert_includes PUZZLES[given[:puzzle].to_i - 1], given[:fen]
+      end
+    end
+  end
+
+  def test_the_numbers_in_the_headlines_are_right
+    headlines = PictureList::SCREENS.map { |screen| screen.headline.join(" ") }
+    assert_includes headlines, "#{LESSONS.size} classic lessons"
+    assert_includes headlines, "Mate puzzles, 1 to #{PUZZLES.size} moves"
+  end
+
+  # Guidelines 2.3.7 and 2.3.10.
+  def test_the_headlines_have_nothing_that_apple_refuses
+    PictureList::SCREENS.each { |screen| refute_match(/free|price|best|#1|apple|iphone|ipad|android|lichess|chess\.com/i, screen.headline.join(" ")) }
+  end
+
+  def test_the_app_knows_every_argument
+    options = File.read(File.join(REPOSITORY, "mobile/iosApp/iosApp/App/LaunchOptions.swift"), encoding: "UTF-8")
+    each_picture do |device, screen|
+      PictureMaker.launch_arguments(device, screen, report: "/tmp/report").each_slice(2) { |name, _| assert_includes options, "`#{name} " }
+    end
+  end
+
+  private
+
+  def each_picture(&) = PictureList::DEVICES.product(PictureList::SCREENS).each(&)
+end
+
+class PictureMakerTest < Minitest::Test
+  def test_the_newest_system_that_has_the_device_is_taken
+    runtimes = [runtime("26.5", "iPad"), runtime("27.0", "iPad", "iPhone"), runtime("27.10", "iPad"), runtime("27.2", "iPad", "iPhone"),
+                runtime("27.3", "iPhone Duo"), runtime("28.0", "iPad")]
+    assert_equal ["type.iPad", "runtime.27.10"], ids(runtimes, "iPad")
+    assert_equal ["type.iPhone", "runtime.27.2"], ids(runtimes, "iPhone")
+    assert_nil ids(runtimes, "iPod")
+  end
+
+  def test_a_system_that_is_not_there_or_not_ios_is_passed_over
+    assert_nil ids([runtime("27.2", "iPad").merge("isAvailable" => false), runtime("27.2", "iPad").merge("name" => "tvOS 27.2")], "iPad")
+  end
+
+  def test_an_app_that_has_stopped_is_noticed
+    process = Process.spawn("true")
+    Process.wait(process)
+    refute PictureMaker.running?(process)
+    assert PictureMaker.running?(Process.pid)
+  end
+
+  def test_the_app_starts_with_no_progress_and_no_sound
+    device = PictureList::Device.new(arguments: {})
+    screen = PictureList::Screen.new(name: "hint", arguments: { lesson: "lucena.1", hint: "e1e4" })
+    assert_equal %w[-lesson lucena.1 -hint e1e4 -storage temporary -sound off -report /tmp/report],
+                 PictureMaker.launch_arguments(device, screen, report: "/tmp/report")
+  end
+
+  private
+
+  def ids(...) = PictureMaker.simulator_ids(...)
+
+  def runtime(version, *devices)
+    { "name" => "iOS #{version}", "version" => version, "identifier" => "runtime.#{version}", "isAvailable" => true,
+      "supportedDeviceTypes" => devices.map { |name| { "name" => name, "identifier" => "type.#{name}" } } }
   end
 end
