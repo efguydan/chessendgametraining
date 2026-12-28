@@ -81,6 +81,16 @@ struct PracticeArrangementTests {
         #expect(frames[4].maxY <= 562)
     }
 
+    /// The same phone with very large text. The board is as small as it gets, so nothing is gained by narrow lines.
+    @Test func largeTextKeepsTheWholeWidth() async throws {
+        let bar = EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 84)
+        let frames = try await frames(
+            in: CGSize(width: 382, height: 562), safeArea: bar, heights: [124, 0, 58, 40, 68]
+        )
+        #expect(frames.map(\.minX) == [16, 61, 12, 16, 16])
+        #expect(frames.map(\.width) == [350, 260, 358, 350, 350])
+    }
+
     /// iPhone 18 Pro and SE. On the second one the board is a little narrower than the screen.
     @Test(arguments: [(CGSize(width: 402, height: 724), 402.0), (CGSize(width: 375, height: 593), 369.0)])
     func otherPhonesKeepTheirMargins(viewport: CGSize, board: CGFloat) async throws {
@@ -89,21 +99,24 @@ struct PracticeArrangementTests {
         #expect(frames[1].width == board)
     }
 
-    /// Of the goal, the board, the move strip, the status and the tools, with the heights they have by default.
-    private func frames(in viewport: CGSize, safeArea: EdgeInsets = EdgeInsets()) async throws -> [CGRect] {
+    /// Of the goal, the board, the move strip, the status and the tools. They have their heights at the default size of
+    /// text, unless there are others. The board takes its height from the layout.
+    private func frames(
+        in viewport: CGSize, safeArea: EdgeInsets = EdgeInsets(), heights: [CGFloat] = [50, 0, 54, 20, 60]
+    ) async throws -> [CGRect] {
         let space = UIView()
         let views = (0..<5).map { _ in UIView() }
         let window = UIWindow(frame: CGRect(origin: .zero, size: viewport))
         window.rootViewController = UIHostingController(
             rootView: PracticeLayout(viewport: viewport, safeArea: safeArea) {
-                ForEach(Array(zip(views, [50, 0, 54, 20, 60] as [CGFloat])), id: \.0) { Probe(view: $0, height: $1) }
+                ForEach(Array(zip(views, heights)), id: \.0) { Probe(view: $0, height: $1) }
             }
             .background { Probe(view: space, height: 0) }
         )
         window.isHidden = false
         defer { window.isHidden = true }
         window.layoutIfNeeded()
-        while views.contains(where: { $0.window == nil }) { try await Task.sleep(for: .milliseconds(20)) }
+        try await eventually("every part is in the window") { views.allSatisfy { $0.window != nil } }
         return views.map { $0.convert($0.bounds, to: space) }
     }
 

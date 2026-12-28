@@ -30,6 +30,9 @@ nonisolated struct PracticeLayout: Layout {
     /// What a phone keeps free for the status. Two lines need 40.
     var statusRoom: CGFloat = 40
 
+    /// Very large text does not make the board on a phone smaller than this.
+    private static let leastBoard: CGFloat = 260
+
     private struct Parts {
         let goal, board, strip, status, tools: LayoutSubview
 
@@ -88,11 +91,12 @@ nonisolated struct PracticeLayout: Layout {
             // Everything above the status is placed as if the status always filled its room, so the board stays
             // where it is whatever the status says.
             bars = strip + tools + Spacing.medium + Spacing.small
-            board = min(width, max(260, viewport.height - bars - goal - gap - statusRoom))
+            board = min(width, max(Self.leastBoard, viewport.height - bars - goal - gap - statusRoom))
         }
         measure()
-        if safeArea.hasBarAtOneSide {
-            // Everything is as wide as the board there, unless large text would then take more lines from the board.
+        if safeArea.hasBarAtOneSide, board > Self.leastBoard {
+            // Everything is as wide as the board there, unless large text would then take more lines from the board. A
+            // board that is as small as it gets has none to give, so the text keeps the whole width.
             let (widths, side) = ((barWidth, textWidth), board)
             (barWidth, textWidth) = (side, side)
             measure()
