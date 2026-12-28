@@ -2,6 +2,15 @@
 
 One short entry per merged pull request, newest first.
 
+## A note about AI in the lessons (December 2026)
+
+- **Landed:** each of the 26 classic lessons says below its typical mistake that it was written with AI, that the moves are checked by computer, and that the explanations may be wrong. A link leads to the page for reporting a mistake. CI now runs the check of the lessons, which keeps that sentence true.
+- **Decisions:** the owner wanted the note and approved its words. It stands at the end of the text, so that no lesson opens with a warning.
+- **Also:** links between paragraphs can be hit up to 12 points from their words, in the whole app. Only the words reacted before. The check also proves the first move of "The breakthrough", which has eight pieces.
+- **Follow-ups:** the App Store picture of a lesson on an iPad has to be made again, because the note shows in it.
+- **Review:** no mistake in the app. Fixed: links above text that can be selected were still hard to hit, and a test did not notice when a link was too low.
+- **Verified:** "The typical mistake" is the same to the pixel in 144 combinations, touches on the links in a simulator, and app tests on iOS 27.2 and 26.5. Not verified: a real device, and VoiceOver by ear.
+
 ## A choice of sounds (December 2026)
 
 - **Landed:** players choose one of four sets of sounds in Settings: Felt, Wood, Marimba and Plain, which has the sounds from before. A tap plays a move, a capture and a solved position. All sounds are CC0, and `make.py` in `Artwork/Sounds` makes the new ones again from their sources.
