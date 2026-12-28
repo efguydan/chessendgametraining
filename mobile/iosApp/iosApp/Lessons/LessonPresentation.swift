@@ -68,9 +68,9 @@ enum LessonPresentation {
         return LessonMistake(start: start, rest: String(text.dropFirst(start.count)))
     }
 
-    /// CI keeps this true, with `mobile/content/check/check.py`. It says "by computer" and not "with a
-    /// tablebase", because two positions have more pieces than the Lichess tablebase covers.
-    static let aiNote = "Written with AI. The moves are checked by computer, but the explanations may be wrong."
+    /// For classic and short lessons. The engine is Stockfish, the one that the player knows from the app. CI keeps the
+    /// first sentence true, with `mobile/content/check/check.py`.
+    static let aiNote = "The moves are checked by the engine. The explanations are written with AI and may be wrong."
     static let reportMistake = "Report a mistake"
 
     static func positions(of lesson: Lesson, progress: PlayerProgress) -> [LessonPositionSummary] {

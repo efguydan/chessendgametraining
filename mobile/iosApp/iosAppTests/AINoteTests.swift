@@ -11,7 +11,7 @@ struct AINoteTests {
 
     @Test func itsWordsAreTheOnesThatWereAgreed() {
         #expect(LessonPresentation.aiNote
-            == "Written with AI. The moves are checked by computer, but the explanations may be wrong.")
+            == "The moves are checked by the engine. The explanations are written with AI and may be wrong.")
         #expect(LessonPresentation.reportMistake == "Report a mistake")
     }
 
