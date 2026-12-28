@@ -36,6 +36,17 @@ struct LessonArrangementTests {
             #expect(sides.board == board)
             #expect(sides.column == column)
             #expect(board > LessonPageSizes(viewport: viewport).board)
+            // The text begins and ends with the board, as the controls do in practice.
+            #expect(sides.lessonTop == sides.boardTop)
+            #expect(sides.lessonTop + board + sides.lessonBottom(in: viewport.height) == viewport.height)
         }
+    }
+
+    /// An iPad mini on its side.
+    @Test func aWideColumnUsesTheWholeHeight() {
+        let viewport = CGSize(width: 1158, height: 650)
+        let sides = PracticeLayout.Sides(viewport: viewport)
+        #expect(sides.lessonTop == Spacing.medium)
+        #expect(sides.lessonBottom(in: viewport.height) == Spacing.extraLarge)
     }
 }

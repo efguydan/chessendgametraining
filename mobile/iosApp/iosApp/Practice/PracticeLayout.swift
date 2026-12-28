@@ -12,6 +12,10 @@ nonisolated enum PracticeArrangement: Equatable {
     init(_ size: CGSize) {
         self = if size.width > size.height { .wide } else if size.width >= 600 { .tall } else { .phone }
     }
+
+    /// Whether the board has the whole width to itself. A closed iPhone Duo is too low for that, so its board has the
+    /// same round corners as beside the controls.
+    func boardReachesEdges(safeArea: EdgeInsets) -> Bool { self == .phone && !safeArea.hasBarAtOneSide }
 }
 
 nonisolated extension EdgeInsets {

@@ -17,6 +17,18 @@ struct PracticeArrangementTests {
         #expect(PracticeArrangement(size) == expected)
     }
 
+    @Test func theBoardReachesTheEdgesOfAPhoneWithABarAtTheTop() {
+        let (upright, side) = (EdgeInsets(), EdgeInsets(top: 0, leading: 62, bottom: 0, trailing: 62))
+        #expect(PracticeArrangement.phone.boardReachesEdges(safeArea: upright))
+        #expect(!PracticeArrangement.wide.boardReachesEdges(safeArea: side))
+        #expect(!PracticeArrangement.tall.boardReachesEdges(safeArea: upright))
+        // A closed iPhone Duo.
+        for (leading, trailing) in [(84.0, 0.0), (0, 84)] {
+            let bar = EdgeInsets(top: 0, leading: leading, bottom: 0, trailing: trailing)
+            #expect(!PracticeArrangement.phone.boardReachesEdges(safeArea: bar))
+        }
+    }
+
     /// An open iPhone Duo on its side keeps 84 points for its bar. How much it keeps above and below may still differ.
     @Test(arguments: [575.0, 553.0]) func controlsBesideTheBoardHaveRoom(height: CGFloat) {
         let bar = EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 84)

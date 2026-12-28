@@ -75,10 +75,7 @@ private struct LessonColumns: View {
     var body: some View {
         // The line and its note stay in view where there is enough height for that.
         let keepsSteps = sides.isRoomy && !dynamicTypeSize.isAccessibilitySize
-        // A narrow column begins and ends with the board, as in practice. A wider one uses the whole height.
-        let isNarrow = sides.column < 300
-        let top = isNarrow ? sides.boardTop : sides.top
-        let bottom = isNarrow ? height - sides.boardTop - sides.board : sides.bottom
+        let top = sides.lessonTop
         HStack(alignment: .top, spacing: sides.margin) {
             LessonBoard(content: state.board)
                 .clipShape(.rect(cornerRadius: Radius.board))
@@ -94,7 +91,7 @@ private struct LessonColumns: View {
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     LessonMainButton(step: state.main, onAction: onAction)
-                        .padding(.bottom, bottom)
+                        .padding(.bottom, sides.lessonBottom(in: height))
                         .modifier(FadesWhatIsBehind())
                 }
                 .modifier(FadesAtTop(isOn: keepsSteps))

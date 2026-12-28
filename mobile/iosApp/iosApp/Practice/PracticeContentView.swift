@@ -23,7 +23,7 @@ struct PracticeContentView: View {
             let sides = arrangement == .wide ? PracticeLayout.Sides(viewport: size, safeArea: safeArea) : nil
             // A phone has no place of its own for the result, which comes up in a sheet.
             let usesSheet = arrangement == .phone
-            let reachesEdges = arrangement == .phone && !safeArea.hasBarAtOneSide
+            let reachesEdges = arrangement.boardReachesEdges(safeArea: safeArea)
             // The controls would stick out behind the panel.
             let givesWay = state.result != nil && !usesSheet
             ScrollView {

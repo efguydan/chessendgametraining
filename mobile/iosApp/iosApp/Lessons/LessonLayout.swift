@@ -17,6 +17,19 @@ nonisolated enum LessonArrangement: Equatable {
     }
 }
 
+/// Where the text of a lesson begins and ends beside its board. A narrow column does both with the board, as in
+/// practice. A wider one uses the whole height.
+nonisolated extension PracticeLayout.Sides {
+    private var endsWithBoard: Bool { column < 300 }
+
+    var lessonTop: CGFloat { endsWithBoard ? boardTop : top }
+
+    /// The space below the column.
+    func lessonBottom(in height: CGFloat) -> CGFloat {
+        endsWithBoard ? height - boardTop - board : bottom
+    }
+}
+
 /// How wide everything is in a lesson with one column.
 nonisolated struct LessonPageSizes {
     let isPhone: Bool
