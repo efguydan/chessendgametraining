@@ -4,6 +4,8 @@ struct LessonScreenState: Equatable {
     var otherNames: String?
     var paragraphs: [String]
     var mistake: LessonMistake
+    /// That the text was written with AI, and how far to trust it.
+    var aiNote: String
 
     var board: BoardContent
     /// The main line.

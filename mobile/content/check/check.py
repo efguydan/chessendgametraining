@@ -1007,6 +1007,10 @@ def main_lines():
             small = chess.popcount(b.occupied) <= 7
             if small and b.turn == side and k["move"] not in keepers(b):
                 bad(w, f"{k['move']} throws away the {goal}")
+            if not small and b.turn == side:
+                b.push(m); kept = goal == "win" and proven(b, side, 4); b.pop()
+                if not kept:
+                    bad(w, f"{k['move']} is not proven to keep the {goal}")
             if small and b.turn != side and goal == "win" and dtm(b) is not None:
                 b.push(m); d = dtm(b); b.pop()
                 if d is not None and dtm(b) - 1 - d > 8:

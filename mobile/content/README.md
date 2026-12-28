@@ -39,14 +39,16 @@ python3 -m venv .venv && .venv/bin/pip install -r ../requirements.txt
 .venv/bin/python check.py --offline
 ```
 
-It ends with "ALL CHECKS PASSED", or with a list of problems.
+It ends with "ALL CHECKS PASSED", or with a list of problems. With `--offline` it stops at the first position that is not in the cache yet, and prints only that one. After adding positions, run it once without `--offline` and commit the cache.
+
+CI runs it on every pull request that changes something it reads. A note in each lesson tells the player that the text was written with AI, that the moves are checked by computer, and that the explanations may be wrong. This check is what makes the second part true.
 
 ### What it proves
 
 With the answers of the Lichess tablebase:
 
 - The goal of every position and its `mateIn`. Two positions have eight pieces, too many for the tablebase. There a search proves the win down to seven.
-- In the main lines, every move of the player keeps the result.
+- In the main lines, every move of the player keeps the result. With eight pieces, the same search proves it.
 - Sentences quoted in `claims.json` with a check. The check proves a statement about positions and moves. That it says the same as the sentence was decided by hand.
 - The moves that a hint points to keep the result. Which moves those are was decided by hand too.
 

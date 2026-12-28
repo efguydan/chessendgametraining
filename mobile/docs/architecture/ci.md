@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | Website | Linux | [The website's test](website.md#test), which also compares its privacy page with the app's policy |
 | Release tools | Linux | The checks before a release, the texts for the App Store, the list of its screenshots, and the lanes `store_status` and `submit` with a stand-in for Apple. See [Release](release.md#tests) |
-| Shared core (JVM) | Linux | Shared tests on the JVM, and [the corrections of the positions](../../content/README.md#corrections) against the stored answers of the tablebase and of Stockfish |
+| Shared core (JVM) | Linux | Shared tests on the JVM. [The moves and many statements in the lessons](../../content/README.md#checking-the-lessons), and [the corrections of the positions](../../content/README.md#corrections), against the stored answers of the tablebase and of Stockfish |
 | macOS checks | macOS | See below |
 | All checks | Linux | Passes only if the others did |
 
@@ -52,7 +52,8 @@ GitHub runs that second workflow from the default branch only, so it works, and 
 ```bash
 python3 mobile/website/test_site.py
 (cd mobile/iosApp && ruby fastlane/tests/checks_test.rb && ruby fastlane/tests/submit_test.rb)   # the second one needs the gems
-python3 mobile/content/corrections/check.py --offline   # CI has python-chess from mobile/content/requirements.txt
+python3 mobile/content/check/check.py --offline         # needs python-chess from mobile/content/requirements.txt
+python3 mobile/content/corrections/check.py --offline   # plays through the engine's lines too if python-chess is there
 
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer   # if xcode-select points to an older Xcode
 
