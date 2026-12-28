@@ -88,7 +88,7 @@ Screens use tokens and components from `DesignSystem`, never raw colours, fonts 
 
 - **Tokens:** `Palette`, `TextStyle` (Figtree, growing with the player's text size), `Spacing`, `Radius`, `ControlSize` and `Motion`. [Animations](animations.md) explains the last one. Anything to tap is at least 44 points high.
 - **Themes:** Slate, Green, Plum and Terracotta, each with a dark and a light palette in `ThemePalettes.swift`. A theme colours the app and the board together. `RootView` puts the palette and the piece style in the environment. Tests check that text is readable in every theme, and that the marks of a lesson show on every square.
-- **Layouts** follow the space there is, not the device: `PracticeArrangement`, `HomeArrangement` and `LessonArrangement` choose one from the size. A lesson uses the sides of practice where its board is then no smaller. Elsewhere the board is above the text, and leaves room for the move strip and the note. The list of lessons has as many columns as fit. The names of a `SegmentedChoice` stand side by side, and in a column where one would be cut off or the text is very large.
+- **Layouts** follow the space there is, not the device: `PracticeArrangement`, `HomeArrangement` and `LessonArrangement` choose one from the size. A lesson uses the sides of practice where its board is then no smaller. Elsewhere the board is above the text, and leaves room for the move strip and the note. The list of lessons has as many columns as fit. The names of a `SegmentedChoice` stand side by side in equal widths. Where one would get much smaller than the others, the long ones get more of the width. Very large text puts them in a column.
 
 ### iPhone Duo
 

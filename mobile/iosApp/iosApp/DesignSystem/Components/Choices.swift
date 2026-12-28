@@ -41,7 +41,7 @@ struct SegmentedChoice<Value: Hashable>: View {
                 .textStyle(.action)
                 .foregroundStyle(isChosen ? palette.ink : palette.inkSecondary)
                 .lineLimit(1)
-                .minimumScaleFactor(SegmentLayout.smallestScale)
+                .minimumScaleFactor(0.7)
                 .padding(.horizontal, SegmentLayout.margin)
                 .frame(maxWidth: .infinity, minHeight: ControlSize.touch)
                 .background {
@@ -58,41 +58,56 @@ struct SegmentedChoice<Value: Hashable>: View {
     }
 }
 
-/// Choices side by side, or below each other where a name would be cut off.
+/// Choices side by side, in equal widths. Where one name would get much smaller than the others, long names get more of
+/// the width than short ones. Where that is not enough, the choices stand below each other.
 nonisolated struct SegmentLayout: Layout {
     /// Very large text needs the width.
     let isAlwaysColumn: Bool
 
-    /// Of a name, before it is cut off.
-    static let smallestScale: CGFloat = 0.7
     /// On both sides of a name.
     static let margin = Spacing.tight
     private static let spacing = Spacing.tight
+    /// What a name has to keep of its size. Less looks like a mistake beside the others.
+    private static let smallestScale: CGFloat = 0.85
 
     /// - Parameter names: How wide each name is at its full size.
-    static func fitsInRow(_ names: [CGFloat], width: CGFloat) -> Bool {
+    /// - Returns: How wide the choices are side by side, or `nil` when there is no room for that.
+    static func widths(_ names: [CGFloat], in width: CGFloat) -> [CGFloat]? {
         let count = CGFloat(names.count)
-        let segment = (width - (count - 1) * spacing) / count
-        return names.allSatisfy { $0 * smallestScale + 2 * margin <= segment }
+        /// For the names alone.
+        let room = width - (count - 1) * spacing - count * 2 * margin
+        if names.allSatisfy({ $0 * smallestScale <= room / count }) {
+            return names.map { _ in room / count + 2 * margin }
+        }
+        let needed = names.reduce(0, +)
+        guard needed * smallestScale <= room else { return nil }
+        let spare = max(0, room - needed) / count
+        return names.map { $0 * min(1, room / needed) + spare + 2 * margin }
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let stack = stack(for: subviews, width: proposal.width)
-        var cache = stack.makeCache(subviews: subviews)
-        return stack.sizeThatFits(proposal: proposal, subviews: subviews, cache: &cache)
+        let ideal = subviews.map { $0.sizeThatFits(.unspecified).width }.reduce(0, +)
+        let width = proposal.width ?? ideal + CGFloat(subviews.count - 1) * Self.spacing
+        return CGSize(width: width, height: frames(of: subviews, width: width).map(\.maxY).max() ?? 0)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let stack = stack(for: subviews, width: bounds.width)
-        var cache = stack.makeCache(subviews: subviews)
-        stack.placeSubviews(in: bounds, proposal: proposal, subviews: subviews, cache: &cache)
+        for (subview, frame) in zip(subviews, frames(of: subviews, width: bounds.width)) {
+            let origin = CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY)
+            subview.place(at: origin, proposal: ProposedViewSize(frame.size))
+        }
     }
 
-    private func stack(for subviews: Subviews, width: CGFloat?) -> AnyLayout {
+    private func frames(of subviews: Subviews, width: CGFloat) -> [CGRect] {
         let names = subviews.map { $0.sizeThatFits(.unspecified).width - 2 * Self.margin }
-        let isRow = !isAlwaysColumn && Self.fitsInRow(names, width: width ?? .infinity)
-        return isRow
-            ? AnyLayout(HStackLayout(spacing: Self.spacing)) : AnyLayout(VStackLayout(spacing: Self.spacing))
+        let widths = isAlwaysColumn ? nil : Self.widths(names, in: width)
+        var next = CGPoint.zero
+        return subviews.indices.map { index in
+            let width = widths?[index] ?? width
+            let height = subviews[index].sizeThatFits(ProposedViewSize(width: width, height: nil)).height
+            defer { if widths == nil { next.y += height + Self.spacing } else { next.x += width + Self.spacing } }
+            return CGRect(origin: next, size: CGSize(width: width, height: height))
+        }
     }
 }
 
