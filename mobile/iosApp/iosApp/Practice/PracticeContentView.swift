@@ -9,7 +9,7 @@ struct PracticeContentView: View {
     @State private var contentHeight: CGFloat = 0
     @State private var isTouchingBoard = false
     @State private var remembersAnswer = false
-    @State private var isSheetUp = false
+    @State private var sheet = ResultSheetPosition()
     /// When the player chose what to do after a game.
     @State private var leftResultAt: ContinuousClock.Instant?
     @Environment(\.palette) private var palette
@@ -45,7 +45,7 @@ struct PracticeContentView: View {
                         onStep: { onAction(.step($0)) }, onRemove: { onAction(.removeMove($0)) },
                         onRemovePremove: { onAction(.removePremove($0)) }
                     )
-                    .modifier(HiddenByResult(isHidden: givesWay))
+                    .modifier(HiddenByResult(isHidden: givesWay, sheet: sheet))
                     StatusView(
                         status: state.status, isAsking: state.isAskingToFinish,
                         alignment: arrangement == .tall ? .leading : .center, remembersAnswer: $remembersAnswer
@@ -73,7 +73,7 @@ struct PracticeContentView: View {
                 .animation(Motion.sheet, value: state.result)
             }
             .resultSheet(
-                usesSheet ? state.result : nil, isUp: $isSheetUp, hasNext: state.hasNext,
+                usesSheet ? state.result : nil, position: sheet, hasNext: state.hasNext,
                 bottomInset: safeArea.bottom, onAction: leaveResult, onClose: { onAction(.closeResult) }
             )
         }
@@ -85,7 +85,7 @@ struct PracticeContentView: View {
         .barTitle(state.title, subtitle: state.subtitle)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                PracticeMenu(state: state, isBehindSheet: isSheetUp, onAction: onAction)
+                PracticeMenu(state: state, isBehindSheet: sheet.isUp, onAction: onAction)
             }
         }
     }
@@ -124,11 +124,18 @@ private struct ResultPlace: ViewModifier {
 
 private struct HiddenByResult: ViewModifier {
     let isHidden: Bool
+    /// Also hides the view while this lies over a part of it. Half a row of moves tells nothing.
+    var sheet: ResultSheetPosition?
+
+    @State private var bottom: CGFloat = 0
 
     func body(content: Content) -> some View {
+        let isHidden = isHidden || sheet?.covers(bottom) == true
         content
             .opacity(isHidden ? 0 : 1)
             .animation(Motion.change, value: isHidden)
+            .accessibilityHidden(isHidden)
+            .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).maxY }) { bottom = $0 }
     }
 }
 

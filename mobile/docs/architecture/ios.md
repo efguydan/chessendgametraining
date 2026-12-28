@@ -56,6 +56,7 @@ The sheet does not dim the board, so the screen behind it stays in use. The syst
 - **Leaving.** The sheet belongs to the window and not to the screen. It goes when the player leaves the screen, and does not come up while they are swiping back.
 - **Sharing.** `ShareLink` cannot present anything while the sheet is up. The menu then shares through `UIApplication.share`, which presents from the sheet.
 - **VoiceOver** reads only the sheet while it is up, and starts at its title.
+- **The row of moves** is hidden for as long as the sheet lies over a part of it, which it does on every phone held upright. `ResultSheetPosition` follows the upper edge of the sheet, also under a finger, and `HiddenByResult` compares it with the lower edge of the row. So the row comes back while the sheet is pulled below it, and as soon as it is certain that the sheet goes. In a tall, narrow window on an iPad the sheet does not reach the row, which then stays.
 
 After the result, `wayOn` in the state says where the main button leads. The tools show it in the place of Hint for as long as the shown position is over. The view model remembers how each line of the attempt ended, because the store forgets it when the player steps away. After a choice in the result or on that button, the tools ignore taps for a moment, because a double tap could ask for a hint.
 
