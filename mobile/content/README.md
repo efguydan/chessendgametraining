@@ -46,7 +46,7 @@ An entry has one or two of `area`, `squares` and `arrows`, never all three. Entr
 
 ## Checking the lessons
 
-Run `check/check.py` after every change to the lessons or the approaches. It needs Python 3 and [python-chess](https://python-chess.readthedocs.io).
+Run `check/check.py` after every change to the lessons or the approaches, and after merging changes to upstream's files. It needs Python 3 and [python-chess](https://python-chess.readthedocs.io).
 
 ```bash
 cd mobile/content/check
@@ -70,7 +70,7 @@ With the answers of the Lichess tablebase:
 
 Without the tablebase:
 
-- The marks agree with the position at each of their steps. An area is the square of the pawn, what a rook holds of its rank or file, or whatever else the lesson speaks of. A piece can go where an arrow leads, and `spoken` or the note on that step names where it ends. In "The square of the pawn", the arrow shows exactly when the king can step in.
+- The marks agree with the position at each of their steps. An area is the square of the pawn, what a rook holds of its rank or file, or whatever else the lesson speaks of. A piece can go where an arrow leads, and `spoken` or the note on that step names where it ends. In a short lesson a move in the note is enough, such as Qf2 for f2. In "The square of the pawn", the arrow shows exactly when the king can step in.
 - The squares, ranks and files in `spoken` are the marked ones, and pieces stand where it puts them. An entry without `spoken` has a note at each of its steps.
 - Every subcategory in `approaches.json` is in upstream's file, and every lesson in `lessons.json`. The texts keep to their form and length, and no example is in the catalogue, among the mate puzzles or in a lesson. For this it compares all their forms: with the colours swapped, mirrored, and without pawns also turned.
 
@@ -79,6 +79,8 @@ Without the tablebase:
 ### What it does not prove
 
 Most sentences explain, advise or tell history, and no check covers them. They were read by hand, and so were the titles, the wording of the hints and the rest of `spoken`. That an arrow is the one worth showing was decided by hand too. Claims of the kind `fact` or `advice` belong here: a `fact` names where a statement comes from, and an `advice` only says that somebody read it. `--manual` lists all of it but `spoken`. After changing a text, read what the list says about it.
+
+A claim about a note is not tied to the step of that note. When a note moves to another step, or its claim has the position of another one, nothing complains.
 
 For the short lessons that is most of the plans: whether they are good advice, and whether a mistake is typical. Some of their sentences say "usually" or "mostly". Their `fact` has the numbers, which programs counted in December 2026 that are not in this repository.
 

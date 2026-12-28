@@ -659,7 +659,9 @@ def is_light(s):
 
 
 def escape(b, square, n):
-    """A move after which the other side cannot win by taking the piece on the square, or any piece, within n moves."""
+    """What saves the piece on the square, or every piece: a move after which the other side cannot win by taking it within n moves."""
+    if not any(b.legal_moves):
+        return "the end of the game"
     for m in list(b.legal_moves):
         b.push(m)
         good = [b.parse_san(s) for s in keepers(b)] if result(b) == "win" else []
@@ -765,9 +767,11 @@ def claim(where, c):
     elif kind == "falls":                          # whatever the other side does, the piece on the square, or "any" one, can be taken within so many moves
         saved = escape(board_of(c[1]), None if c[2] == "any" else chess.parse_square(c[2]), c[3] if len(c) > 3 else 1)
         if saved:
-            bad(where, f"{c[1]}: nothing falls on {c[2]} after {saved}")
+            bad(where, f"{c[1]}: what should fall ({c[2]}) is saved by {saved}")
     elif kind == "queens":                         # whatever the other side does, a pawn queens and wins
         b = board_of(c[1])
+        if not any(b.legal_moves):
+            bad(where, f"{c[1]}: no pawn queens, because the game is over")
         for m in list(b.legal_moves):
             b.push(m)
             if result(b) != "win" or not any("=Q" in s for s in keepers(b)):
@@ -994,9 +998,9 @@ def malformed(m):
         return "blank words"
 
 
-def named_squares(text):
-    """Also the ones where a move ends, such as f2 in Qf2."""
-    return re.findall(r"\b(?:[KQRBN][a-h]?[1-8]?x?)?([a-h][1-8])\b", text)
+def named_squares(lesson, text):
+    """In a short lesson also the ones where a move ends, such as f2 in Qf2. The classic lessons name the square itself."""
+    return re.findall(r"\b(?:[KQRBN][a-h]?[1-8]?x?)?([a-h][1-8])\b" if lesson in SHORT else SQUARE, text)
 
 
 def marks():
@@ -1031,7 +1035,7 @@ def marks():
             for r in arrows:
                 if not can_go(b, r, played, l["text"]):
                     bad(w, f"no piece can go {names(r)}")
-                if chess.square_name(r[-1]) not in named_squares(f"{note} {text}"):
+                if chess.square_name(r[-1]) not in named_squares(l["id"], f"{note} {text}"):
                     bad(w, f"neither the note nor `spoken` names the end of {names(r)}")
             if l["id"] == "square-of-the-pawn":    # the arrow and its sentence show exactly when the king can step in
                 k = b.king(WHITE)
