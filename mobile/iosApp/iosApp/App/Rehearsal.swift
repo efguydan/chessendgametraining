@@ -127,7 +127,7 @@ nonisolated private final class RehearsedEngine: PlatformEngine {
     }
 
     func search(
-        fen: String, moves: [String], depth: Int32, milliseconds: Int32, completion: SearchCompletion
+        fen: String, moves: [String], depth: Int32, enough: Int32, milliseconds: Int32, completion: SearchCompletion
     ) -> any SearchHandle {
         if moves.count < line.count, line.starts(with: moves) {
             // Without a score, so the app says nothing about the position.
@@ -135,7 +135,7 @@ nonisolated private final class RehearsedEngine: PlatformEngine {
             return Silence()
         }
         return other?.search(
-            fen: fen, moves: moves, depth: depth, milliseconds: milliseconds, completion: completion
+            fen: fen, moves: moves, depth: depth, enough: enough, milliseconds: milliseconds, completion: completion
         ) ?? Silence()
     }
 }
