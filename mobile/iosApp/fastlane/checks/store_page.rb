@@ -39,8 +39,11 @@ class StorePage
   AGE = "FOUR_PLUS"
   # Both ask for a licence for games.
   NOT_OFFERED = { "CHN" => "China mainland", "VNM" => "Vietnam" }.freeze
-  # What Apple reports for a country where the app is offered and still cannot be had.
-  BLOCKED = /\A(BRAZIL|CANNOT|ICP|MISSING|TRADER|UNVERIFIED)_/
+  # Why the app cannot be had in a country, in Apple's words. Not CANNOT_SELL alone, which every country says until the
+  # first release: https://developer.apple.com/forums/thread/840074
+  BLOCKED = /\A(BRAZIL|CANNOT_SELL|ICP|MISSING|TRADER_STATUS|UNVERIFIED)_/
+  # Those that no switch of the owner's changes.
+  CLOSED = /\A(BRAZIL_|CANNOT_SELL_|ICP_|MISSING_GRN|UNVERIFIED_GRN)/
   HELP = "https://developer.apple.com/help/app-store-connect"
   # What Apple's API does not tell.
   BY_HAND = [
@@ -240,21 +243,28 @@ class StorePage
     all_but = "all but #{NOT_OFFERED.values.join(' and ')}"
     return missing("Countries", "not chosen. Pricing and Availability > Set Up Availability: #{all_but}.") unless @facts[:countries]
 
-    all = @facts[:countries][:list].map { |country| country[:id] }
+    all = countries.map { |country| country[:id] }
+    unknown = NOT_OFFERED.reject { |id, _| all.include?(id) }.values
+    return missing("Countries", "Apple's list is not complete: #{unknown.join(' and ')} not in it. Try again, or look under Pricing and Availability.") if unknown.any?
+
     found = []
     found << "offered in #{NOT_OFFERED.slice(*offered).values.join(' and ')}, where a game needs a licence" if NOT_OFFERED.keys.intersect?(offered)
-    left_out = all - offered - NOT_OFFERED.keys
+    left_out = all - offered - NOT_OFFERED.keys - closed
     found << "not offered in #{left_out.size > 10 ? "#{left_out.size} others" : left_out.join(', ')}" if left_out.any?
+    found << "not offered anywhere" if offered.empty? && left_out.empty?
     return missing("Countries", "#{found.join(', and ')}. Change it under Pricing and Availability.") if found.any?
 
     later = @facts[:countries][:new] ? "Countries that Apple adds later are in" : "Countries that Apple adds later are not in"
-    fine("Countries", "#{offered.size} of #{all.size}, #{all_but}. #{later}")
+    fine("Countries", "#{offered.size} of #{all.size}, #{all_but}#{" and #{closed.join(', ')}" if closed.any?}. #{later}")
   end
 
-  def offered = (@facts.dig(:countries, :list) || []).select { |country| country[:on] }.map { |country| country[:id] }
+  def countries = @facts.dig(:countries, :list) || []
+  def offered = countries.select { |country| country[:on] }.map { |country| country[:id] }
+  # Where the app is off, and Apple has a reason of its own for that.
+  def closed = countries.select { |country| !country[:on] && country[:statuses].grep(CLOSED).any? }.map { |country| country[:id] } - NOT_OFFERED.keys
 
   def blocked_row
-    found = (@facts.dig(:countries, :list) || []).select { |country| country[:on] }.flat_map { |country| country[:statuses].grep(BLOCKED) }.tally
+    found = countries.select { |country| offered.include?(country[:id]) || closed.include?(country[:id]) }.flat_map { |country| country[:statuses].grep(BLOCKED) }.tally
     return if found.empty?
 
     reports = found.map { |status, count| "\"#{status.downcase.tr('_', ' ')}\" for #{count}" }.join(", ")
@@ -270,6 +280,8 @@ class StorePage
     ours, placeholder = split_licence(plain("licence_agreement.txt"))
     theirs, contact = split_licence(licence[:text])
     return missing("Licence", "our own, but without your contact at its end. #{where}") if contact.empty? || contact == placeholder
+
+    return missing("Licence", "our own, but whether it is for all countries shows only when those for the app are chosen.") if offered.empty?
 
     without = offered - licence[:countries]
     return missing("Licence", "our own, but not for #{without.size} of the countries. #{where}") if without.any?

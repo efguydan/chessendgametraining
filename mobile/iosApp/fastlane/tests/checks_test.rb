@@ -608,8 +608,30 @@ class StorePageTest < Minitest::Test
     assert_problem(/not free/, prices: [0.0, 0.99])
     assert_problem(/offered in Vietnam, where a game needs a licence/, countries: offer("DEU", "GBR", "USA", "VNM"))
     assert_problem(/not offered in DEU/, countries: offer("GBR", "USA"))
-    statuses = %w[TRADER_STATUS_NOT_PROVIDED AVAILABLE_FOR_SALE_UNRELEASED_APP]
+    # What every country says until the first release.
+    assert_empty page(countries: offer("DEU", "GBR", "USA", statuses: %w[CANNOT_SELL AVAILABLE_FOR_SALE_UNRELEASED_APP])).remarks
+    statuses = %w[CANNOT_SELL TRADER_STATUS_NOT_PROVIDED AVAILABLE_FOR_SALE_UNRELEASED_APP]
     assert_remark(/Apple reports "trader status not provided" for 3\./, countries: offer("DEU", "GBR", "USA", statuses: statuses))
+  end
+
+  def test_a_list_of_countries_that_is_not_whole_is_refused
+    assert_match(/not complete: China mainland and Vietnam not in it/, page(countries: { new: false, list: [] }).problems.first)
+    assert_problem(/not complete: Vietnam not in it/, countries: { new: false, list: offer("DEU", "GBR", "USA")[:list].reject { |country| country[:id] == "VNM" } })
+    nowhere = page(countries: offer).problems
+    assert_match(/not offered in DEU, GBR, USA/, nowhere.first)
+    assert_match(/Licence: .*only when those for the app are chosen/, nowhere.last)
+    assert_match(/not offered anywhere/, page(countries: { new: false, list: offer[:list].select { |country| %w[CHN VNM].include?(country[:id]) } }).problems.first)
+  end
+
+  # Otherwise nothing could ever be sent.
+  def test_a_country_that_apple_keeps_closed_stops_nothing
+    closed = lambda do |status|
+      { new: false, list: offer("GBR", "USA")[:list].map { |country| country[:id] == "DEU" ? country.merge(statuses: ["CANNOT_SELL", status]) : country } }
+    end
+    assert_remark(/"cannot sell casino" for 1/, countries: closed.call("CANNOT_SELL_CASINO"))
+    assert_match(/2 of 5, all but China mainland and Vietnam and DEU/, page(countries: closed.call("CANNOT_SELL_CASINO")).ready.join)
+    # Says nothing by itself, or is for the owner to solve.
+    %w[AVAILABLE_FOR_SALE_UNRELEASED_APP TRADER_STATUS_NOT_PROVIDED MISSING_RATING].each { |status| assert_problem(/not offered in DEU/, countries: closed.call(status)) }
   end
 
   def test_the_licence_needs_the_contact_and_every_country
