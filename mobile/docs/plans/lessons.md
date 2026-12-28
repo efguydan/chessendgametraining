@@ -6,6 +6,8 @@ Teach the classic endgames, not only test them. A lesson explains one idea, show
 
 There are 26 lessons with 103 positions, in four groups: pawn endings, rook endings, queen endings, and bishops and knights.
 
+Besides them, [short lessons](#how-to-approach-it) say how to approach the positions of a subcategory in the catalogue.
+
 ## Current state
 
 - The text and the positions are finished and checked against the Lichess tablebase.
@@ -27,10 +29,25 @@ There are 26 lessons with 103 positions, in four groups: pawn endings, rook endi
 
 The marks on the board came after stage 2: in the content file, its checker, the shared code and the app.
 
+## How to approach it
+
+A player who opens a subcategory such as "Rook vs Bishop" gets 63 positions and no word on what to do. A page called "How to approach it" says that: the goal, a plan in three steps, the typical mistake and an example on the board.
+
+- **What there is.** 11 short lessons serve 19 subcategories. For 13 others classic lessons fit already, so there the page only leads to them. The other 100 have nothing yet.
+- **Where it shows.** A row above the positions of the subcategory, and an entry in the menu during a game. The game goes on underneath.
+- **Pawn endings** have a checklist instead of a plan: three questions, each with the lessons that answer it. No single plan fits eight subcategories.
+- **It is not a lesson to finish.** It has no positions, no progress, and no place in the list of lessons. Its main button plays the first position that is not solved.
+
+Stages:
+
+1. The content with its check, and the shared code: what a subcategory has, the next position to play, and premoves that wait while the page covers a game. Done.
+2. SwiftUI: the row, the page, the entry in the menu, and the way back.
+
 ## Testing
 
 - Content: `check.py` compares goals, main lines, hints and many statements in the text with the tablebase, offline. It also compares the marks with the position: what an area or a square shows, whether a piece can go where an arrow leads, and the squares, lines and pieces in their words. It is run by hand after a change. The rest of the text is read by hand, and so are the rest of those words and the choice of the arrows. See [its README](../../content/README.md).
 - Shared logic: the bundled file loads, main lines are legal, progress counts, every branch of what comes next, and files with mistakes are refused.
+- The short lessons are checked by the same script. It also compares their examples with every position of the app, and wants a check for every sentence of a note that names a move or a square.
 - App: view models and wording, as for the other screens. For the marks also their geometry from both sides of the board, their contrast in every theme, and a picture of the board with all three.
 
 ## Tradeoffs
@@ -56,4 +73,8 @@ The marks on the board came after stage 2: in the content file, its checker, the
 - **Every mark is true.** An outline is what the rook really holds, and in "The square of the pawn" the arrow shows exactly when the king can step in. The checker works areas and squares out again from the position. For an arrow it checks that a piece can go there and that the text names where it ends. That it is the one worth showing was decided by hand.
 - **Marks have one colour in each theme,** the same in dark and light. It is none of the colours for the last move, a check, a hint or a premove.
 - **Lessons are identified by a string id,** so they can be renamed and moved. Positions are identified by their lesson and their place in it.
+- **Short lessons were written with AI and read by the owner,** who approved every text, and the page says so. A tablebase has checked the moves, but not the advice.
+- **They do not say how many moves a win can take,** which is up to 40. The owner decided that.
+- **At most 100 words** for the goal, the plan and the mistake, so that nobody has to scroll far before playing.
+- **Links to classic lessons have a sentence** where the lesson fits only in part, so that nobody looks there for what it does not have.
 - **The file is our own,** so the reader refuses anything it does not expect. For upstream's files it ignores unknown fields.
