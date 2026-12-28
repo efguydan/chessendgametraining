@@ -136,7 +136,9 @@ sf_status sf_search(sf_engine*         handle,
             result->score = info.score.get<Score::Tablebase>().win ? 20000 : -20000;
         else
             result->score = info.score.get<Score::InternalUnits>().value;
-        if (info.depth >= depth && comparable(*result) >= enough)
+        // Not when any score will do: `limits.depth` ends that search. Stopping it here would count as breaking it off,
+        // and then Stockfish distrusts a mated score and goes back to the move before.
+        if (enough != SF_ANY_SCORE && info.depth >= depth && comparable(*result) >= enough)
             engine.stop();
     });
     engine.set_on_bestmove([&](std::string_view move, std::string_view) {

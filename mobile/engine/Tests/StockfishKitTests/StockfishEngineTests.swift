@@ -67,6 +67,18 @@ import Testing
         #expect(plain == withScore)
     }
 
+    /// Stockfish distrusts a mated score when the search is broken off, and goes back to the move before. So a search
+    /// that only has a depth has to end by itself. Broken off, this one gives Ke4 and no mate.
+    @Test func aLosingSideKeepsItsLastResult() async throws {
+        // Another position first, so that this one begins with a new game.
+        _ = try await Self.engine.search(fen: longSearch, depth: 1, milliseconds: 1000)
+        let found = try await Self.engine.search(
+            fen: "8/8/8/8/3k4/8/3QK3/8 b - - 0 1", depth: 15, milliseconds: 60_000
+        )
+        #expect(found.move == "d4e5")
+        #expect(found.score == .mate(-11))
+    }
+
     @Test func aMateCanBeAskedForInANumberOfMoves() async throws {
         // It is mate in 8, and the engine sees longer ones first.
         let found = try await Self.engine.search(
