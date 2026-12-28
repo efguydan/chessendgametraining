@@ -14,6 +14,11 @@ nonisolated enum PracticeArrangement: Equatable {
     }
 }
 
+nonisolated extension EdgeInsets {
+    /// An iPhone Duo has its bar at one side, closed or on its side. Other iPhones have the same space on both.
+    var hasBarAtOneSide: Bool { (leading > 0) != (trailing > 0) }
+}
+
 /// Places the goal, board, move strip, status and tools, in that order.
 ///
 /// One layout covers every arrangement, so the views keep their identity and move smoothly when the device turns.
@@ -71,19 +76,34 @@ nonisolated struct PracticeLayout: Layout {
 
     private func phone(_ parts: Parts) -> Plan {
         let width = viewport.width
-        let barWidth = width - 2 * Spacing.medium
-        let textWidth = width - 2 * Spacing.large
-        let goal = height(parts.goal, width: textWidth)
-        let strip = height(parts.strip, width: barWidth)
+        var barWidth = width - 2 * Spacing.medium
+        var textWidth = width - 2 * Spacing.large
+        // A closed iPhone Duo is too low for a board from edge to edge, so the goal keeps away from its corners.
+        let gap = safeArea.hasBarAtOneSide ? Spacing.small : 0
+        var goal: CGFloat = 0, strip: CGFloat = 0, tools: CGFloat = 0, bars: CGFloat = 0, board: CGFloat = 0
+        func measure() {
+            goal = height(parts.goal, width: textWidth)
+            strip = height(parts.strip, width: barWidth)
+            tools = height(parts.tools, width: textWidth)
+            // Everything above the status is placed as if the status always filled its room, so the board stays
+            // where it is whatever the status says.
+            bars = strip + tools + Spacing.medium + Spacing.small
+            board = min(width, max(260, viewport.height - bars - goal - gap - statusRoom))
+        }
+        measure()
+        if safeArea.hasBarAtOneSide {
+            // Everything is as wide as the board there, unless large text would then take more lines from the board.
+            let (widths, side) = ((barWidth, textWidth), board)
+            (barWidth, textWidth) = (side, side)
+            measure()
+            if board < side {
+                (barWidth, textWidth) = widths
+                measure()
+            }
+        }
         let status = height(parts.status, width: textWidth)
-        let tools = height(parts.tools, width: textWidth)
-
-        // Everything above the status is placed as if the status always filled its room, so the board stays
-        // where it is whatever the status says.
-        let bars = strip + tools + Spacing.medium + Spacing.small
-        let board = min(width, max(260, viewport.height - bars - goal - statusRoom))
-        let aroundGoal = max(0, viewport.height - bars - board - goal - statusRoom) * 0.42
-        let left = viewport.height - bars - board - goal - aroundGoal
+        let aroundGoal = max(0, viewport.height - bars - board - goal - gap - statusRoom) * 0.42
+        let left = viewport.height - bars - board - goal - gap - aroundGoal
         // A longer status first takes the space under the tools.
         let below = min(Spacing.small, max(0, Spacing.small + left - status))
 
@@ -94,7 +114,7 @@ nonisolated struct PracticeLayout: Layout {
             plan.frames.append((view, CGRect(x: (viewport.width - width) / 2, y: y, width: width, height: height)))
             y += height + below
         }
-        add(parts.goal, width: textWidth, height: goal, above: aroundGoal / 2, below: aroundGoal / 2)
+        add(parts.goal, width: textWidth, height: goal, above: aroundGoal / 2, below: aroundGoal / 2 + gap)
         add(parts.board, width: board, height: board)
         add(parts.strip, width: barWidth, height: strip, above: Spacing.medium)
         add(parts.status, width: textWidth, height: max(status, left))

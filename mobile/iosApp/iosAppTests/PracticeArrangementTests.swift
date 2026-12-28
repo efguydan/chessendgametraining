@@ -66,4 +66,49 @@ struct PracticeArrangementTests {
         #expect(sides.boardX == 0)
         #expect(sides.columnX + sides.column == viewport.width)
     }
+
+    /// A closed and upright iPhone Duo, with its bar on either side.
+    @Test(arguments: [(84.0, 0.0), (0.0, 84.0)])
+    func everythingIsAsWideAsABoardThatReachesNoEdge(leading: CGFloat, trailing: CGFloat) {
+        let bar = EdgeInsets(top: 0, leading: leading, bottom: 0, trailing: trailing)
+        let frames = frames(in: CGSize(width: 382, height: 562), safeArea: bar)
+        for frame in frames {
+            #expect(frame.minX == 26)
+            #expect(frame.width == 330)
+        }
+        #expect(frames[1].height == 330)
+        #expect(frames[1].minY == frames[0].maxY + Spacing.small)
+        #expect(frames[4].maxY <= 562)
+    }
+
+    /// iPhone 18 Pro and SE. On the second one the board is a little narrower than the screen.
+    @Test(arguments: [(CGSize(width: 402, height: 724), 402.0), (CGSize(width: 375, height: 593), 369.0)])
+    func otherPhonesKeepTheirMargins(viewport: CGSize, board: CGFloat) {
+        let frames = frames(in: viewport)
+        #expect(frames.map(\.minX) == [16, (viewport.width - board) / 2, 12, 16, 16])
+        #expect(frames[1].width == board)
+    }
+
+    /// Of the goal, the board, the move strip, the status and the tools, with the heights they have by default.
+    private func frames(in viewport: CGSize, safeArea: EdgeInsets = EdgeInsets()) -> [CGRect] {
+        let views = (0..<5).map { _ in UIView() }
+        let layout = PracticeLayout(viewport: viewport, safeArea: safeArea) {
+            ForEach(Array(zip(views, [50, 0, 54, 20, 60] as [CGFloat])), id: \.0) { view, height in
+                Probe(view: view).frame(minHeight: height)
+            }
+        }
+        let host = UIHostingController(rootView: layout.ignoresSafeArea())
+        host.view.frame = CGRect(origin: .zero, size: viewport)
+        host.view.layoutIfNeeded()
+        return views.map { $0.convert($0.bounds, to: host.view) }
+    }
+
+    private struct Probe: UIViewRepresentable {
+        let view: UIView
+        func makeUIView(context: Context) -> UIView { view }
+        func updateUIView(_ view: UIView, context: Context) {}
+        func sizeThatFits(_ proposal: ProposedViewSize, uiView: UIView, context: Context) -> CGSize? {
+            CGSize(width: proposal.width ?? 0, height: proposal.height ?? 0)
+        }
+    }
 }
