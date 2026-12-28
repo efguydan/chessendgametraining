@@ -17,7 +17,7 @@ class Checkout
   def problems
     found = []
     found << "Releases come from #{BRANCHES.join(' or ')}, and this is #{branch.empty? ? 'no branch' : branch}." unless BRANCHES.include?(branch)
-    found << "There are changes that are not committed. A release is exactly what is in a commit." unless git("status", "--porcelain").empty?
+    found += uncommitted_problems
     # Also files that git ignores.
     strays = git("ls-files", "--others", "--", @app).lines(chomp: true).reject { |file| file.end_with?(".DS_Store") }
     found + strays.map { |file| "#{file} is not in git but would be in the app." }
@@ -59,12 +59,35 @@ class Checkout
     "it was stopped (#{e.class})"
   end
 
+  # Whether this is the public source of a version that was uploaded before, as the App Store needs it: the commit with
+  # its tag, in master, and nothing else.
+  def submission_problems(tag)
+    # A tag with a message of its own has the commit in a second line.
+    there, error = try("ls-remote", "origin", "refs/tags/#{tag}", "refs/tags/#{tag}^{}")
+    return ["git could not ask GitHub for the tag #{tag}: #{error}"] if error
+    return uncommitted_problems + ["GitHub has no tag #{tag}. Only a version that beta has uploaded can go to the App Store."] if there.empty?
+
+    tagged = there.lines.last.split.first
+    found = uncommitted_problems
+    found << "This is not the commit of #{tag}. Run: git fetch --tags && git checkout #{tag}" if git("rev-parse", "HEAD") != tagged
+    _, error = try("fetch", "--quiet", "origin", "master")
+    return found + ["git could not get master from GitHub: #{error}"] if error
+
+    # Also fails when git does not know the commit, which is then not in master either.
+    _, error = try("merge-base", "--is-ancestor", tagged, "FETCH_HEAD")
+    error ? found + ["#{tag} is not in master on GitHub. Merge develop into master first, with a merge commit."] : found
+  end
+
   # What push_tag does, for a person to type. It works however far push_tag came.
   def tag_command(tag) = "git #{push(tag).join(' ')}"
 
   private
 
   def branch = git("branch", "--show-current")
+
+  def uncommitted_problems
+    git("status", "--porcelain").empty? ? [] : ["There are changes that are not committed. A release is exactly what is in a commit."]
+  end
 
   def push(tag, *options) = ["push", *options, "origin", "#{commit}:refs/tags/#{tag}"]
 

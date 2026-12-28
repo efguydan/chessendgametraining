@@ -262,7 +262,54 @@ class CheckoutTest < Minitest::Test
     assert_equal @checkout.commit, run_git("rev-parse", "refs/tags/#{TAG}", at: @github)
   end
 
+  def test_a_tag_in_master_can_go_to_the_app_store
+    publish(TAG, "develop:master")
+    assert_empty @checkout.submission_problems(TAG)
+    run_git("checkout", "--quiet", "--detach")
+    assert_empty @checkout.submission_problems(TAG)
+    write("repository/new.txt", "")
+    assert_match(/\AThere are changes that are not committed[^\n]*\z/, @checkout.submission_problems(TAG).join("\n"))
+  end
+
+  def test_a_tag_with_a_message_counts_as_its_commit
+    run_git("tag", "--no-sign", "--annotate", "--message", "The first", TAG)
+    publish(TAG, "develop:master")
+    assert_empty @checkout.submission_problems(TAG)
+  end
+
+  def test_a_version_without_a_public_tag_is_not_submitted
+    run_git("push", "--quiet", "origin", "develop:master")
+    run_git("tag", "--no-sign", TAG)
+    assert_match(/GitHub has no tag 0\.0\.1/, @checkout.submission_problems(TAG).join)
+  end
+
+  def test_a_tag_that_is_not_in_master_is_not_submitted
+    run_git("push", "--quiet", "origin", "develop:master")
+    commit
+    publish("develop:refs/tags/#{TAG}")
+    assert_match(/\A0\.0\.1 is not in master on GitHub[^\n]*\z/, @checkout.submission_problems(TAG).join("\n"))
+    # The merge is only on this Mac.
+    run_git("branch", "master", "develop")
+    assert_equal 1, @checkout.submission_problems(TAG).size
+  end
+
+  def test_another_commit_than_that_of_the_tag_is_not_submitted
+    publish("develop:refs/tags/#{TAG}", "develop:master")
+    commit
+    assert_match(/\AThis is not the commit of 0\.0\.1.*git checkout 0\.0\.1\z/, @checkout.submission_problems(TAG).join("\n"))
+  end
+
+  def test_nothing_is_submitted_without_github
+    FileUtils.rm_rf(@github)
+    assert_match(/could not ask GitHub/, @checkout.submission_problems(TAG).join)
+  end
+
   private
+
+  def publish(*what)
+    run_git("tag", "--no-sign", TAG) if what.include?(TAG) && run_git("tag", "--list", TAG).empty?
+    run_git("push", "--quiet", "origin", *what)
+  end
 
   def checkout = Checkout.new(@repository, app: File.join(@repository, "app"))
 
