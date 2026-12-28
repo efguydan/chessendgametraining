@@ -76,11 +76,14 @@ Each stage ends in something that can be run and reviewed.
 
 ## iPhone Duo
 
-Built with Xcode 27, the app fills the outer display, and the system puts the buttons of the bar at the side. In December 2026 we looked at it closed, in the simulator, and in a resized window as large as the inner display. We have not seen it open or half folded, because only Device Hub can open a simulator with iOS 27.2. Xcode 27.3 also has `XCUIHinge` for UI tests, which that simulator does not support. Home, the lists, practice and the result work closed and upright, and at the size of the inner display. It gets a design of its own in 0.0.3. Known so far:
+The owner approved a design for it on 28 December 2026, for version 0.0.3. It uses the layouts that iPads and phones on their side have already, with as few special cases as possible.
 
-- **Closed and on its side:** the board of a lesson is very small, and the main button covers its note. In practice, the button that clears a premove has no room for its words.
-- **The inner display on its side:** the names of two categories on Home are cut off.
-- Half folded, the fold may go through the board or the controls.
+1. **The layouts for both displays** are built. [What the app does on each](../architecture/ios.md#iphone-duo).
+2. **The fold** comes next. Half folded, the board stays on one side of it. Like a book, the board ends at the fold and the controls start after it. Like a laptop, the board stands above the fold, and the controls stay where they are below it. The board gets smaller for that, but it does not jump. iOS 27.1 tells where the fold is, only while the phone is half folded, as a `ReservedRegion`.
+
+Practice keeps a menu of its own behind the three dots. Apple asks for its `ToolbarOverflowMenu` there, but on other iPhones and iPads its button has black dots instead of the theme's colour, and VoiceOver says "More" instead of "More options".
+
+We have not seen the app on an open or half-folded phone, because only Device Hub can open and fold a simulator with iOS 27.2. Xcode 27.3 also has `XCUIHinge` for UI tests, which that simulator does not support. Somebody should fold the app in Device Hub before the second part is released.
 
 ## Open questions
 
