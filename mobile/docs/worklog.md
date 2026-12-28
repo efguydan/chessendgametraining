@@ -2,6 +2,14 @@
 
 One short entry per merged pull request, newest first.
 
+## A choice of sounds (December 2026)
+
+- **Landed:** players choose one of four sets of sounds in Settings: Felt, Wood, Marimba and Plain, which has the sounds from before. A tap plays a move, a capture and a solved position. All sounds are CC0, and `make.py` in `Artwork/Sounds` makes the new ones again from their sources.
+- **Decisions:** Felt is the default, also for people who have the app already. The choice stays on the device, like the switches for sounds and haptics. Requests now go to the player directly and not through the main thread, so a move sounds a little sooner.
+- **Follow-ups:** the half-folded iPhone Duo comes after version 0.0.3, by the owner's decision.
+- **Review:** no serious mistake. Fixed: the launch argument for the set also worked in a release build, and no test noticed a sound that starts in the middle.
+- **Verified:** random requests with muted players, each source and its licence, and Settings before and after on five devices. App tests on iOS 27.2 and 26.5. Not verified: anything by ear, a real iPhone, the silent switch, and other music.
+
 ## The copyright line (December 2026)
 
 - **Landed:** the store page names the owner and contributors in its copyright line. Older entries here say less about how reviews are done.
