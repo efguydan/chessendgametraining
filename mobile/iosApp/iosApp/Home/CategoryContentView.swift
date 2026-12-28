@@ -6,6 +6,7 @@ struct CategoryContentView: View {
     let state: CategoryScreenState
     let onAction: (CategoryAction) -> Void
     let onOpen: (PositionCell.ID) -> Void
+    let onOpenApproach: () -> Void
 
     @Environment(\.palette) private var palette
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -16,11 +17,13 @@ struct CategoryContentView: View {
             ZStack {
                 if isWide {
                     SubcategoryColumns(
-                        state: state, listWidth: min(380, proxy.size.width * 0.4), onAction: onAction, onOpen: onOpen
+                        state: state, listWidth: min(380, proxy.size.width * 0.4), onAction: onAction, onOpen: onOpen,
+                        onOpenApproach: onOpenApproach
                     )
                     .transition(.opacity)
                 } else {
-                    SubcategoryList(state: state, onAction: onAction, onOpen: onOpen).transition(.opacity)
+                    SubcategoryList(state: state, onAction: onAction, onOpen: onOpen, onOpenApproach: onOpenApproach)
+                        .transition(.opacity)
                 }
             }
             .animation(Motion.change, value: isWide)
@@ -39,6 +42,7 @@ private struct SubcategoryList: View {
     let state: CategoryScreenState
     let onAction: (CategoryAction) -> Void
     let onOpen: (PositionCell.ID) -> Void
+    let onOpenApproach: () -> Void
 
     @Environment(\.palette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -67,15 +71,14 @@ private struct SubcategoryList: View {
                 // Moves as one when others open and close. Otherwise the count fades to its new place by itself.
                 .geometryGroup()
             if isOpen {
-                PositionGrid(cells: state.cells, onOpen: onOpen)
-                    .padding(.top, Spacing.tight)
-                    .padding(.horizontal, Spacing.medium)
-                    .padding(.bottom, 14)
-                    // Titles move past where the grids are, so one is gone before that and the next comes after.
-                    .transition(.asymmetric(
-                        insertion: .opacity.animation(Motion.change.delay(0.12)),
-                        removal: .opacity.animation(Motion.press)
-                    ))
+                VStack(spacing: Spacing.small) {
+                    if let approach = state.approach { ApproachRow(approach: approach, action: onOpenApproach) }
+                    PositionGrid(cells: state.cells, onOpen: onOpen)
+                }
+                .padding(.top, Spacing.tight)
+                .padding(.horizontal, Spacing.medium)
+                .padding(.bottom, 14)
+                .transition(.opening)
             }
         }
         .background(palette.card.opacity(isOpen ? 1 : 0))
@@ -105,6 +108,7 @@ private struct SubcategoryColumns: View {
     let listWidth: CGFloat
     let onAction: (CategoryAction) -> Void
     let onOpen: (PositionCell.ID) -> Void
+    let onOpenApproach: () -> Void
 
     @Environment(\.palette) private var palette
 
@@ -132,10 +136,13 @@ private struct SubcategoryColumns: View {
             ZStack {
                 ScrollViewReader { scroll in
                     ScrollView {
-                        PositionGrid(cells: state.cells, cellSize: 58, onOpen: onOpen)
-                            .padding(Spacing.large)
-                            .background(palette.card, in: .rect(cornerRadius: Radius.largeCard))
-                            .padding(.vertical, Spacing.medium)
+                        VStack(spacing: Spacing.small) {
+                            if let approach = state.approach { ApproachRow(approach: approach, action: onOpenApproach) }
+                            PositionGrid(cells: state.cells, cellSize: 58, onOpen: onOpen)
+                        }
+                        .padding(Spacing.large)
+                        .background(palette.card, in: .rect(cornerRadius: Radius.largeCard))
+                        .padding(.vertical, Spacing.medium)
                     }
                     .modifier(FollowsLastOpened(state: state, scroll: scroll))
                 }
@@ -184,6 +191,20 @@ private struct ScrollsOnceLaidOut: ViewModifier {
         content.onGeometryChange(for: Bool.self, of: { $0.size.height > 0 }) { hasSize in
             if hasSize { Task { scroll() } }
         }
+    }
+}
+
+/// Leads to what the app says about the positions below it.
+private struct ApproachRow: View {
+    let approach: ApproachRowSummary
+    let action: () -> Void
+
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        LinkRow(title: ApproachPresentation.title, detail: approach.detail, action: action)
+            .background(palette.inset, in: .rect(cornerRadius: Radius.tile))
+            .accessibilityLabel(ApproachPresentation.spoken(approach))
     }
 }
 
