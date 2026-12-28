@@ -69,9 +69,9 @@ struct PracticeArrangementTests {
 
     /// A closed and upright iPhone Duo, with its bar on either side.
     @Test(arguments: [(84.0, 0.0), (0.0, 84.0)])
-    func everythingIsAsWideAsABoardThatReachesNoEdge(leading: CGFloat, trailing: CGFloat) {
+    func everythingIsAsWideAsABoardThatReachesNoEdge(leading: CGFloat, trailing: CGFloat) async throws {
         let bar = EdgeInsets(top: 0, leading: leading, bottom: 0, trailing: trailing)
-        let frames = frames(in: CGSize(width: 382, height: 562), safeArea: bar)
+        let frames = try await frames(in: CGSize(width: 382, height: 562), safeArea: bar)
         for frame in frames {
             #expect(frame.minX == 26)
             #expect(frame.width == 330)
@@ -83,32 +83,39 @@ struct PracticeArrangementTests {
 
     /// iPhone 18 Pro and SE. On the second one the board is a little narrower than the screen.
     @Test(arguments: [(CGSize(width: 402, height: 724), 402.0), (CGSize(width: 375, height: 593), 369.0)])
-    func otherPhonesKeepTheirMargins(viewport: CGSize, board: CGFloat) {
-        let frames = frames(in: viewport)
+    func otherPhonesKeepTheirMargins(viewport: CGSize, board: CGFloat) async throws {
+        let frames = try await frames(in: viewport)
         #expect(frames.map(\.minX) == [16, (viewport.width - board) / 2, 12, 16, 16])
         #expect(frames[1].width == board)
     }
 
     /// Of the goal, the board, the move strip, the status and the tools, with the heights they have by default.
-    private func frames(in viewport: CGSize, safeArea: EdgeInsets = EdgeInsets()) -> [CGRect] {
+    private func frames(in viewport: CGSize, safeArea: EdgeInsets = EdgeInsets()) async throws -> [CGRect] {
+        let space = UIView()
         let views = (0..<5).map { _ in UIView() }
-        let layout = PracticeLayout(viewport: viewport, safeArea: safeArea) {
-            ForEach(Array(zip(views, [50, 0, 54, 20, 60] as [CGFloat])), id: \.0) { view, height in
-                Probe(view: view).frame(minHeight: height)
+        let window = UIWindow(frame: CGRect(origin: .zero, size: viewport))
+        window.rootViewController = UIHostingController(
+            rootView: PracticeLayout(viewport: viewport, safeArea: safeArea) {
+                ForEach(Array(zip(views, [50, 0, 54, 20, 60] as [CGFloat])), id: \.0) { Probe(view: $0, height: $1) }
             }
-        }
-        let host = UIHostingController(rootView: layout.ignoresSafeArea())
-        host.view.frame = CGRect(origin: .zero, size: viewport)
-        host.view.layoutIfNeeded()
-        return views.map { $0.convert($0.bounds, to: host.view) }
+            .background { Probe(view: space, height: 0) }
+        )
+        window.isHidden = false
+        defer { window.isHidden = true }
+        window.layoutIfNeeded()
+        while views.contains(where: { $0.window == nil }) { try await Task.sleep(for: .milliseconds(20)) }
+        return views.map { $0.convert($0.bounds, to: space) }
     }
 
+    /// Takes the space it is offered, and otherwise has a height of its own.
     private struct Probe: UIViewRepresentable {
         let view: UIView
+        let height: CGFloat
+
         func makeUIView(context: Context) -> UIView { view }
         func updateUIView(_ view: UIView, context: Context) {}
         func sizeThatFits(_ proposal: ProposedViewSize, uiView: UIView, context: Context) -> CGSize? {
-            CGSize(width: proposal.width ?? 0, height: proposal.height ?? 0)
+            proposal.replacingUnspecifiedDimensions(by: CGSize(width: 0, height: height))
         }
     }
 }
