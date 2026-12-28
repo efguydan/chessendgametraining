@@ -81,6 +81,8 @@ The owner approved a design for it on 28 December 2026, for version 0.0.3. It us
 1. **The layouts for both displays** are built. [What the app does on each](../architecture/ios.md#iphone-duo).
 2. **The fold** comes next. Half folded, the board stays on one side of it. Like a book, the board ends at the fold and the controls start after it. Like a laptop, the board stands above the fold, and the controls stay where they are below it. The board gets smaller for that, but it does not jump. iOS 27.1 tells where the fold is, only while the phone is half folded, as a `ReservedRegion`.
 
+The layouts follow the space and not the device, so windows on an iPad change as well. In one that is up to 925 points wide and at least 500 high, the controls beside the board were too narrow. The board makes room for them: it has 352 points instead of 397 in a window 640 wide, 387 instead of 436 at 704, and 448 instead of 496 at 800.
+
 Practice keeps a menu of its own behind the three dots. Apple asks for its `ToolbarOverflowMenu` there, but on other iPhones and iPads its button has black dots instead of the theme's colour, and VoiceOver says "More" instead of "More options".
 
 We have not seen the app on an open or half-folded phone, because only Device Hub can open and fold a simulator with iOS 27.2. Xcode 27.3 also has `XCUIHinge` for UI tests, which that simulator does not support. Somebody should fold the app in Device Hub before the second part is released.

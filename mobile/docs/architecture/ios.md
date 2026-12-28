@@ -103,8 +103,10 @@ The system puts its bar, with Back and the menu, at one side of the display, exc
 
 The last two are measured in a window of that size, with the bar where Apple says it is, and not on the open phone. The rules hold if a little more is kept above and below.
 
-- **The fold** of the open phone is in the middle of the display. With the sizes above it lies within 3 points of an edge between two files or two ranks.
-- **The row of tools** gives its main button at least 124 points where it can. Restart and Solve get narrower for that, down to 64. Below 110 the words of the main button take two lines, without an icon.
+- **The fold** of the open phone is in the middle of the display, and with the sizes above it is close to an edge between two squares. On its side it lies 1 point from the edge between the last two files, because [the bar is always at the right there](https://developer.apple.com/documentation/technologyoverviews/adjusting-bar-behavior-on-iphone-duo). Upright it lies 3.4 points from an edge between two ranks in practice, and 6.5 in a lesson, whose board is larger.
+- **The controls beside a board** keep 280 points as long as the board has 0.55 of the width. That also holds in windows on an iPad that are at least 500 high. The board has 352 points in one that is 640 wide, 387 at 704 and 448 at 800, and the controls 216, 245 and 280. From 925 on, the board has up to 0.62 of the width. A lower window has a margin of 12 points on both sides.
+- **The row of tools** gives its main button at least 124 points where it can. Restart and Solve get narrower for that, down to 64. Many iPhones are 320 points wide with Display Zoom, and have such a row too: upright, Restart and Solve have 74 points there instead of the usual 92, and the main button has 124. In a very small window all three are the same.
+- **The words of the main button** shrink to 0.7 of their size to stay on one line. Where that would still cut them off, they take two lines, without the icon. The row does not get higher for it, so the board stays where it is.
 - **Seeing it:** `simctl` shows the closed display. For the open one, `xcrun devicectl device appResize start --device <id> --preferred-size 951x669` puts the running app into a window of that size, on an iPhone simulator with iOS 27.2, and `simctl io <id> screenshot --display=Resizable` takes the picture. Its bar stays at the top. Only Device Hub, which comes with Xcode 27, opens and folds the phone itself.
 
 ### Liquid Glass
