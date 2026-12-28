@@ -91,11 +91,12 @@ struct PracticeTools: View {
 }
 
 /// Two tools of the same width, and the main button in the rest of the row. Where that is little, the tools give up
-/// width first, because their words are short.
+/// width first, because their words are short. In a very small window all three are the same.
 nonisolated struct ToolRow: Layout {
     /// An iPhone SE on its side, with iOS 18, has just enough for all three.
     static func toolWidth(in width: CGFloat) -> CGFloat {
-        min(92, max(64, (width - 2 * Spacing.small - 124) / 2))
+        let rest = width - 2 * Spacing.small
+        return min(92, max((rest - 124) / 2, min(64, rest / 3)))
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
