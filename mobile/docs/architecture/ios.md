@@ -103,7 +103,7 @@ The system puts its bar, with Back and the menu, at one side of the display, exc
 The last two are measured in a window of that size, with the bar where Apple says it is, and not on the open phone. The rules hold if a little more is kept above and below.
 
 - **The fold** of the open phone is in the middle of the display. With the sizes above it lies within 3 points of an edge between two files or two ranks.
-- **The row of tools** gives its main button at least 132 points where it can. Restart and Solve get narrower for that, down to 64. Below 110 the words of the main button take two lines, without an icon.
+- **The row of tools** gives its main button at least 124 points where it can. Restart and Solve get narrower for that, down to 64. Below 110 the words of the main button take two lines, without an icon.
 - **Seeing it:** `simctl` shows the closed display. For the open one, `xcrun devicectl device appResize start --device <id> --preferred-size 951x669` puts the running app into a window of that size, on an iPhone simulator with iOS 27.2, and `simctl io <id> screenshot --display=Resizable` takes the picture. Its bar stays at the top. Only Device Hub, which comes with Xcode 27, opens and folds the phone itself.
 
 ### Liquid Glass

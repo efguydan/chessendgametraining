@@ -6,8 +6,8 @@ import Testing
 
 /// Views whose size decides whether the player can read them.
 struct PracticeControlsTests {
-    /// A row of tools on a closed iPhone Duo on its side, on an open one, and on an iPhone SE.
-    @Test(arguments: [(232, 64, 88), (280, 66, 132), (343, 92, 143), (560, 92, 360)] as [(CGFloat, CGFloat, CGFloat)])
+    /// A row of tools on an iPhone Duo on its side, closed and open, and on an iPhone SE, on its side and upright.
+    @Test(arguments: [(232, 64, 88), (280, 70, 124), (324, 92, 124), (343, 92, 143)] as [(CGFloat, CGFloat, CGFloat)])
     func theMainButtonHasRoom(row: CGFloat, tool: CGFloat, main: CGFloat) throws {
         #expect(ToolRow.toolWidth(in: row) == tool)
         #expect(row - 2 * (tool + Spacing.small) == main)

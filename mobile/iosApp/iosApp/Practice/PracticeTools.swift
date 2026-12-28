@@ -93,8 +93,9 @@ struct PracticeTools: View {
 /// Two tools of the same width, and the main button in the rest of the row. Where that is little, the tools give up
 /// width first, because their words are short.
 nonisolated struct ToolRow: Layout {
+    /// An iPhone SE on its side, with iOS 18, has just enough for all three.
     static func toolWidth(in width: CGFloat) -> CGFloat {
-        min(92, max(64, (width - 2 * Spacing.small - 132) / 2))
+        min(92, max(64, (width - 2 * Spacing.small - 124) / 2))
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
