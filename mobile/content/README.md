@@ -3,6 +3,7 @@
 Our own files that ship with the app:
 
 - `lessons.json` holds the text and positions of the lessons. The [plan](../docs/plans/lessons.md) says what lessons are.
+- `approaches.json` says how to approach the positions of a subcategory. See [Approaches](#approaches).
 - `composers.json` says who composed the positions of the catalogue. See [Composers](#composers).
 - `corrections.json` hides the positions of the catalogue that cannot be solved, and corrects some others. See [Corrections](#corrections).
 
@@ -29,9 +30,23 @@ Our own files that ship with the app:
 
 An entry has one or two of `area`, `squares` and `arrows`, never all three. Entries follow the line and do not overlap.
 
+## Approaches
+
+`approaches.json` has something to say about 32 of the catalogue's 132 subcategories. The app shows nothing for the others. It is a file of its own because it needs both the catalogue and the lessons, and they do not need it.
+
+- `shortLessons`, texts of our own. One text can serve several subcategories.
+  - `id` is for the check. No classic lesson may have the same.
+  - `goal`, a `plan` of three steps, and `mistake`, which starts with "The typical mistake is". Not counting "The typical mistake", they have at most 100 words together.
+  - `questions` take the place of `plan` when the text is a checklist. Each has a `text`, and the classic `lessons` that answer it.
+  - `example`: whoever is to move in the `fen` has the `goal`. `line` and `marks` are written as in the lessons, and there is nothing to say at the start, so marks on step 0 always need `spoken`. A line has at most 11 half-moves. The position is not one that the app has already, not even mirrored or turned.
+  - `classicLessons`: `lessons` to read on, with a `note` on what they help with. Most have none.
+- `classicLessons`: the subcategories that need no text, because classic `lessons` cover them. A `note` says where they help only in part.
+
+**Subcategories** go by the names in upstream's file, which has no ids, below the name of their category: `{"Queen": ["Queen vs Bishop", "Queen vs Knight"]}`. None is there twice. When an upstream merge renames or removes one, the shared tests and the check fail, and an app built from it would not start. Then change the name here.
+
 ## Checking the lessons
 
-Run `check/check.py` after every change. It needs Python 3 and [python-chess](https://python-chess.readthedocs.io).
+Run `check/check.py` after every change to the lessons or the approaches. It needs Python 3 and [python-chess](https://python-chess.readthedocs.io).
 
 ```bash
 cd mobile/content/check
@@ -49,17 +64,21 @@ With the answers of the Lichess tablebase:
 - In the main lines, every move of the player keeps the result.
 - Sentences quoted in `claims.json` with a check. The check proves a statement about positions and moves. That it says the same as the sentence was decided by hand.
 - The moves that a hint points to keep the result. Which moves those are was decided by hand too.
+- In the examples of the short lessons, the goal, the player's moves and the quoted sentences, as above. Every sentence of a note there that names a move or a square needs a check.
 
 Without the tablebase:
 
 - The marks agree with the position at each of their steps. An area is the square of the pawn, what a rook holds of its rank or file, or whatever else the lesson speaks of. A piece can go where an arrow leads, and `spoken` or the note on that step names where it ends. In "The square of the pawn", the arrow shows exactly when the king can step in.
 - The squares, ranks and files in `spoken` are the marked ones, and pieces stand where it puts them. An entry without `spoken` has a note at each of its steps.
+- Every subcategory in `approaches.json` is in upstream's file, and every lesson in `lessons.json`. The texts keep to their form and length, and no example is in the catalogue, among the mate puzzles or in a lesson. For this it compares all their forms: with the colours swapped, mirrored, and without pawns also turned.
 
 `MARKED` in `check.py` says for each lesson what its area or squares must be. A lesson whose marks show something new needs a new rule there.
 
 ### What it does not prove
 
 Most sentences explain, advise or tell history, and no check covers them. They were read by hand, and so were the titles, the wording of the hints and the rest of `spoken`. That an arrow is the one worth showing was decided by hand too. Claims of the kind `fact` or `advice` belong here: a `fact` names where a statement comes from, and an `advice` only says that somebody read it. `--manual` lists all of it but `spoken`. After changing a text, read what the list says about it.
+
+For the short lessons that is most of the plans: whether they are good advice, and whether a mistake is typical. Some of their sentences say "usually" or "mostly". Their `fact` has the numbers, which programs counted in December 2026 that are not in this repository.
 
 ### More
 
