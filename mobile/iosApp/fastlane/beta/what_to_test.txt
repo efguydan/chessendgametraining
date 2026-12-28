@@ -1,1 +1,8 @@
-Try a lesson and play its positions, then a few positions from the catalogue and a mate puzzle. Tell us what is unclear, looks wrong or does not work.
+New in this version: better hints, four sets of sounds, and layouts for the iPhone Duo.
+
+Please try:
+• Settings > Sound set: listen to all four, and play a few moves with your favourite.
+• Hints and Solve, above all in positions with many pieces. Tell us when a hint looks wrong or takes long.
+• A lesson and its positions, and a mate puzzle.
+
+Tell us what is unclear, looks wrong or does not work.

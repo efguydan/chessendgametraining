@@ -2,6 +2,12 @@
 
 One short entry per merged pull request, newest first.
 
+## Version 0.0.3 (December 2026)
+
+- **Landed:** the version is 0.0.3, and testers read what is new in it and what to try.
+- **Deviations, follow-ups:** none.
+- **Verified:** the tests of the release tools, and an unsigned release build with Xcode 27. A small change, so without a review of its own.
+
 ## A note about AI in the lessons (December 2026)
 
 - **Landed:** each of the 26 classic lessons says below its typical mistake that it was written with AI, that the moves are checked by computer, and that the explanations may be wrong. A link leads to the page for reporting a mistake. CI now runs the check of the lessons, which keeps that sentence true.
