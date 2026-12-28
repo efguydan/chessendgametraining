@@ -43,6 +43,7 @@ struct RootView: View {
         .softScrollEdges()
         .appearance(model.appearance)
         .task { await model.observe(beforeChange: fadeToNewAppearance) }
+        .onAppear { services.rehearsal?.start() }
     }
 
     /// Ignores a second tap on a screen that is already being covered, or that has just been replaced.
