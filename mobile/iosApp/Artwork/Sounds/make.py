@@ -57,11 +57,14 @@ RECORDINGS = {
 def fetch(folder):
     for url, checksum in RECORDINGS.items():
         path = os.path.join(folder, url.split("/")[-1])
-        if not os.path.exists(path):
-            with urllib.request.urlopen(urllib.parse.quote(url, safe=":/")) as answer, open(path, "wb") as file:
-                file.write(answer.read())
-        with open(path, "rb") as file:
-            assert hashlib.sha256(file.read()).hexdigest() == checksum, f"{path} is another recording"
+        is_new = not os.path.exists(path)
+        with urllib.request.urlopen(urllib.parse.quote(url, safe=":/")) if is_new else open(path, "rb") as source:
+            recording = source.read()
+        if hashlib.sha256(recording).hexdigest() != checksum:
+            sys.exit(f"{url if is_new else path} is not the recording that the sounds were made from")
+        if is_new:
+            with open(path, "wb") as file:
+                file.write(recording)
 
 
 def read(path):
