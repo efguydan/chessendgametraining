@@ -55,6 +55,7 @@ Each stage ends in something that can be run and reviewed.
 - Liquid Glass on iOS 26 and later also for our own controls that float above content: the move strip, action buttons and the result. The board, cards, tiles and settings rows stay solid. iOS 17 to 25 gets solid versions of the same controls.
 - Premoves, approved on 26 December 2026 and on by default, with a switch in Settings. While the opponent thinks, the player can queue several moves. The first plays after the reply if it is legal, and otherwise all are cleared with a reason. While any are queued, the Hint button clears them. A premove may go to a square with a piece of the player's own, to recapture there. Stepping back and Solve interrupt the opponent and clear premoves.
 - The result of a game, changed on 27 December 2026: on a phone held upright it is the system's sheet, at the height of its content and without dimming, so the board never moves. One line of text replaces the bars that compare the moves. Swiping it down leaves the final position on the board, and "Review moves" goes back to the start. Where the game is over, the main button then offers what the result offered, in the place of Hint. In landscape and on an iPad, the result keeps its place beside or below the board, with the bars. Since 28 December 2026 the row of moves, the status and the tools are hidden for as long as the sheet lies over a part of them, because half of them is no use.
+- Four sets of sounds, chosen by the owner on 28 December 2026: Felt, Wood, Marimba and Plain, which has the sounds the app had until then. Felt is the default, also for people who have the app already. An update therefore changes their sounds unless they choose Plain. A tap in Settings plays a sample. See [Sounds](../architecture/ios.md#sounds).
 - Moves to mate are hidden by default, because the number can give the answer away. A setting shows them.
 - "Report a problem" opens the repository's GitHub issues page.
 - Upstream's owner allows the app. We asked about the App Store and the name in [a public issue](https://github.com/supertorpe/chessendgametraining/issues/102). They answered that they have no problem with that, as long as the About page links to their project. The link is right under "Based on Chess Endgame Training".
@@ -72,14 +73,14 @@ Each stage ends in something that can be run and reviewed.
 ## Checks on a real iPhone
 
 - Done on 26 December 2026: dragging is smooth, swipe back feels normal, and Settings sees iCloud.
-- To do: listen to the sounds and feel the vibrations, sync between two devices, play a game with VoiceOver, and time some hints on the oldest iPhone at hand without a connection. In `7N/7p/p3P3/8/1P5k/8/6K1/3b4 w - - 0 1` one should take about 2 seconds or less.
+- To do: listen to the four sets of sounds, also in silent mode, with music and with VoiceOver, and feel the vibrations, sync between two devices, play a game with VoiceOver, and time some hints on the oldest iPhone at hand without a connection. In `7N/7p/p3P3/8/1P5k/8/6K1/3b4 w - - 0 1` one should take about 2 seconds or less.
 
 ## iPhone Duo
 
-The owner approved a design for it on 28 December 2026, for version 0.0.3. It uses the layouts that iPads and phones on their side have already, with as few special cases as possible.
+The owner approved a design for it on 28 December 2026. Version 0.0.3 has its first part, and the half-folded phone comes after that version. It uses the layouts that iPads and phones on their side have already, with as few special cases as possible.
 
 1. **The layouts for both displays** are built. [What the app does on each](../architecture/ios.md#iphone-duo).
-2. **The fold** comes next. Half folded, the board stays on one side of it. Like a book, the board ends at the fold and the controls start after it. Like a laptop, the board stands above the fold, and the controls stay where they are below it. The board gets smaller for that, but it does not jump. iOS 27.1 tells where the fold is, only while the phone is half folded, as a `ReservedRegion`.
+2. **The fold** comes after version 0.0.3, as the owner decided on 28 December 2026. Half folded, the board stays on one side of it. Like a book, the board ends at the fold and the controls start after it. Like a laptop, the board stands above the fold, and the controls stay where they are below it. The board gets smaller for that, but it does not jump. iOS 27.1 tells where the fold is, only while the phone is half folded, as a `ReservedRegion`.
 
 The layouts follow the space and not the device, so windows on an iPad change as well. In one that is up to 925 points wide and at least 500 high, the controls beside the board were too narrow. The board makes room for them: it has 352 points instead of 397 in a window 640 wide, 387 instead of 436 at 704, and 448 instead of 496 at 800.
 
