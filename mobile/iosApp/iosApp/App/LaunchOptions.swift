@@ -13,6 +13,8 @@ import Foundation
 ///   without the tablebase.
 /// - `-hint <move>`: asks for a hint after the moves, and this move is the answer.
 /// - `-queue "g1f3 f1c4"`: queues these premoves after the moves. The opponent then thinks for ever.
+///   These three keep nothing unless `-storage <folder>` is there. That folder then keeps the result, and that the
+///   tablebase is off.
 /// - `-report <file>`: writes "done" into the file once the screen shows and all of this has happened, or else what went
 ///   wrong.
 /// - `-theme`, `-mode`, `-pieces`: change the look, such as `-theme green -mode light -pieces classic`.
@@ -36,7 +38,8 @@ struct LaunchOptions {
     }
 
     var storageDirectory: URL? {
-        guard let storage = values["storage"] else { return nil }
+        // Moves that the player did not make must not reach their progress, or turn off their tablebase.
+        guard let storage = values["storage"] ?? (playsByItself ? "temporary" : nil) else { return nil }
         guard storage == "temporary" else { return URL(filePath: storage, directoryHint: .isDirectory) }
         return .temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
     }
@@ -45,7 +48,7 @@ struct LaunchOptions {
     ///
     /// - Parameter patience: How long one step may take.
     func rehearsal(patience: Duration = .seconds(30)) -> Rehearsal? {
-        guard ["moves", "hint", "queue", "report"].contains(where: { values[$0] != nil }) else { return nil }
+        guard playsByItself || values["report"] != nil else { return nil }
         return Rehearsal(
             moves: list("moves"), hint: values["hint"], premoves: list("queue"),
             report: values["report"].map { URL(filePath: $0, directoryHint: .notDirectory) }, patience: patience
@@ -106,6 +109,8 @@ struct LaunchOptions {
         )
         if appearance != look { repository.setAppearance(appearance) }
     }
+
+    private var playsByItself: Bool { ["moves", "hint", "queue"].contains { values[$0] != nil } }
 
     private func list(_ key: String) -> [String] { values[key]?.split(separator: " ").map(String.init) ?? [] }
 

@@ -123,6 +123,16 @@ struct RehearsalTests {
         #expect(LaunchOptions(arguments: ["-lesson", "lucena"]).rehearsal() == nil)
     }
 
+    @Test func theyNeverReachThePlayersOwnProgress() {
+        func directory(_ arguments: String...) -> URL? { LaunchOptions(arguments: arguments).storageDirectory }
+        #expect(directory("-lesson", "lucena.1") == nil)
+        for arguments in [["-moves", "f7e6"], ["-hint", "d5f4"], ["-queue", "e6d5"]] {
+            let folder = LaunchOptions(arguments: arguments).storageDirectory
+            #expect(folder?.path().hasPrefix(URL.temporaryDirectory.path()) == true)
+        }
+        #expect(directory("-moves", "f7e6", "-storage", "/tmp/trial")?.path() == "/tmp/trial/")
+    }
+
     @Test func theTablebaseDoesNotReplyInTheirPlace() throws {
         let options = LaunchOptions(arguments: ["-moves", "a5a6 d2b4", "-tablebase", "on"])
         let services = try AppServices.forTesting(engine: engine, rehearsal: options.rehearsal())
