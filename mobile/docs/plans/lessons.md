@@ -8,7 +8,7 @@ There are 26 lessons with 103 positions, in four groups: pawn endings, rook endi
 
 ## Current state
 
-- The text and the positions are finished and checked against the Lichess tablebase.
+- The text and the positions are finished. The goals and moves, and many statements in the text, are checked by computer.
 - The shared code is done (stage 1), and so are the screens (stage 2).
 - What is left is VoiceOver and a walkthrough on a real iPhone (stage 3).
 
@@ -25,22 +25,24 @@ There are 26 lessons with 103 positions, in four groups: pawn endings, rook endi
 2. SwiftUI: Home card, list, lesson, practice inside a lesson, results.
 3. VoiceOver and a walkthrough on a real iPhone.
 
-The marks on the board came after stage 2: in the content file, its checker, the shared code and the app.
+The marks on the board came after stage 2: in the content file, its checker, the shared code and the app. So did the note about AI, in the app and in CI.
 
 ## Testing
 
-- Content: `check.py` compares goals, main lines, hints and many statements in the text with the tablebase, offline. It also compares the marks with the position: what an area or a square shows, whether a piece can go where an arrow leads, and the squares, lines and pieces in their words. It is run by hand after a change. The rest of the text is read by hand, and so are the rest of those words and the choice of the arrows. See [its README](../../content/README.md).
+- Content: `check.py` compares goals, main lines, hints and many statements in the text with the tablebase, offline. It also compares the marks with the position: what an area or a square shows, whether a piece can go where an arrow leads, and the squares, lines and pieces in their words. CI runs it, so run it after a change. The rest of the text is read by hand, and so are the rest of those words and the choice of the arrows. See [its README](../../content/README.md).
 - Shared logic: the bundled file loads, main lines are legal, progress counts, every branch of what comes next, and files with mistakes are refused.
-- App: view models and wording, as for the other screens. For the marks also their geometry from both sides of the board, their contrast in every theme, and a picture of the board with all three.
+- App: view models and wording, as for the other screens. The note about AI is in every lesson and in both arrangements, and its link is high enough to touch. For the marks also their geometry from both sides of the board, their contrast in every theme, and a picture of the board with all three.
 
 ## Tradeoffs
 
 - The text is only in English, like the app.
 - The main lines are written in the file and not worked out by the app, so they can show the instructive defence instead of the longest one.
-- CI does not run the content check. It needs Python, and the content changes rarely.
+- The content check only covers what somebody has turned into a check. Most sentences explain, advise or tell history, and are only read by hand.
 
 ## Decisions
 
+- **Each lesson says that its text was written with AI** and may be wrong: "Written with AI. The moves are checked by computer, but the explanations may be wrong." The note stands after the typical mistake, where the text ends, and "Report a mistake" below it opens the same page as "Report a problem" in About. The list of lessons and practice do not have it.
+- **"By computer" and not "with a tablebase",** because the tablebase does not cover the two positions with eight pieces, where a search proves the win. CI runs the content check, so the sentence stays true.
 - **Progress stays keyed by FEN,** next to the results of the main catalogue. iCloud sync, reset and the stored format do not change. A position that is in both places shares its result.
 - **A lesson is finished when every position is solved.** There is nothing else to finish, and no lesson is locked.
 - **What comes next** after a success is the next unsolved position of the lesson, then earlier ones. When none is left, it is the next unfinished lesson, around to the first ones, or none when all are finished.
