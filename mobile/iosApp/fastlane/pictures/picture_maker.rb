@@ -68,15 +68,17 @@ class PictureMaker
 
   def finished = File.join(@work, "finished")
 
-  def products = File.join(@work, "derived", "Build", "Products", "Debug-iphonesimulator")
+  def derived = File.join(@work, "derived")
 
   # A debug build, because release builds ignore the arguments. The core and the engine have no simulator build for
   # other Macs than those with Apple's chips.
   def build
     @say.call("Building the app")
+    # Swift modules from another Xcode are not always built again, so this starts clean, like a release.
+    FileUtils.rm_rf([derived, File.join(@app_folder, "..", "sharedLogic", "build")])
     run_command("xcodebuild", "build", "-quiet", "-project", File.join(@app_folder, "iosApp.xcodeproj"), "-scheme", "iosApp",
                 "-configuration", "Debug", "-destination", "generic/platform=iOS Simulator",
-                "-derivedDataPath", File.join(@work, "derived"), "ARCHS=arm64", "CODE_SIGNING_ALLOWED=NO")
+                "-derivedDataPath", derived, "ARCHS=arm64", "CODE_SIGNING_ALLOWED=NO")
   end
 
   def take(device)
@@ -100,7 +102,7 @@ class PictureMaker
     id = simctl("create", SIMULATOR, type, runtime).strip
     begin
       set_up(id)
-      simctl("install", id, File.join(products, "Endgames.app"))
+      simctl("install", id, File.join(derived, "Build", "Products", "Debug-iphonesimulator", "Endgames.app"))
       yield id
     ensure
       delete(id)

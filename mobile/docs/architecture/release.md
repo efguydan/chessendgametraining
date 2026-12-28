@@ -88,7 +88,7 @@ They come in three sets of six, as PNG or JPEG without an alpha channel, upright
 - **From April 2027 a fourth set is required,** for the iPhone Duo. [Apple asks for it](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications) from every app built with the iOS 27.1 SDK or later, and ours is. The outer display has 1398 x 2034 pixels upright, and the inner one 2007 x 2853. fastlane takes these sizes, but `StorePictures` and `make_pictures` do not know them yet. The comment at `DEVICES` in `picture_list.rb` says what is missing.
 - [Apple's page](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications) names the medium iPhone as the required one, but its table lets the large one stand in. With both we are right either way, and one layout fits both. Smaller devices get a scaled copy.
 
-`bundle exec fastlane make_pictures` makes all of them, in about 8 minutes, or longer when the app is built for the first time, and replaces the old ones once it has every new one. Everything on the way is in `build/pictures`, where git does not see it. Its parts are in `fastlane/pictures`:
+`bundle exec fastlane make_pictures` makes all of them, in 6 to 8 minutes, or longer when the app is built for the first time, and replaces the old ones once it has every new one. Everything on the way is in `build/pictures`, where git does not see it. Its parts are in `fastlane/pictures`:
 
 | File | What it does |
 | --- | --- |

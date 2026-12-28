@@ -8,7 +8,7 @@ module PictureList
   # In the order of the store page. The first three show in search results.
   #
   # The positions are from our lessons or among the mate puzzles, which are GPL. Every move is fixed, so that the
-  # pictures come out the same each time. The opponent's are those that the app really answered with.
+  # pictures come out the same each time. The hint and the opponent's moves are those that the app gave by itself.
   SCREENS = [
     Screen.new(name: "practise", headline: ["Practise chess", "endgames"],
                arguments: { lesson: "opposite-bishops-fortress.3", moves: "a5a6 d2b4" }),
