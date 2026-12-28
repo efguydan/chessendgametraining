@@ -29,6 +29,7 @@ struct PracticeScreen: View {
                     // Until the app is active it is still opening, and the player cannot follow a move.
                     if phase != .inactive { model.send(.setAway(phase == .background)) }
                 }
+                .onCover { model.send(.setCovered($0)) }
             } else {
                 cannotOpen
             }

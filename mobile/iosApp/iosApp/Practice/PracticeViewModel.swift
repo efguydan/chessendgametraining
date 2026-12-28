@@ -151,6 +151,7 @@ final class PracticeViewModel {
         case .clearPremoves: removePremoves(PracticeUiAction.ClearPremoves.shared)
         case .holdPremoves(let isHeld): game.store.onAction(PracticeUiAction.HoldPremoves(isHeld: isHeld))
         case .setAway(let isAway): game.store.onAction(PracticeUiAction.SetAway(isAway: isAway))
+        case .setCovered(let isCovered): game.store.onAction(PracticeUiAction.SetCovered(isCovered: isCovered))
         case .answerFinish(let accepted, let remember):
             if remember { rememberEasyWins(accepted ? .solve : .playOn) }
             tell(PracticeUiAction.AnswerTrivialSolve(isAccepted: accepted))

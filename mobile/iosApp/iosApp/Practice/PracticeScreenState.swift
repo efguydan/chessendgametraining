@@ -196,6 +196,8 @@ enum PracticeAction {
     case holdPremoves(Bool)
     /// The player went to another app, or came back.
     case setAway(Bool)
+    /// Another screen lies over the game, or is gone again.
+    case setCovered(Bool)
     case answerFinish(accepted: Bool, remember: Bool)
 
     case setManual(Bool)
