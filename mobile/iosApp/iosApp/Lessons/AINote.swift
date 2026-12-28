@@ -4,8 +4,6 @@ import SwiftUI
 struct AINote: View {
     /// Also how far to trust the text, because pages differ in what is checked.
     let words: String
-    /// Makes the link at least as high as anything to tap, also with the smallest text.
-    static let reachOfLink: CGFloat = 15
     @Environment(\.palette) private var palette
 
     var body: some View {
@@ -15,7 +13,7 @@ struct AINote: View {
                     .textStyle(.note)
                     .lineSpacing(3)
                     .foregroundStyle(palette.inkSecondary)
-                TextLink(LessonPresentation.reportMistake, destination: AppInfo.issues, reach: Self.reachOfLink)
+                link
             }
             .fixedSize(horizontal: false, vertical: true)
         }
@@ -23,6 +21,9 @@ struct AINote: View {
         .padding(.horizontal, RowMetrics.margin)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
+
+    /// Its reach makes it at least as high as anything to tap, also with the smallest text.
+    var link: TextLink { TextLink(LessonPresentation.reportMistake, destination: AppInfo.issues, reach: 15) }
 }
 
 /// A text with an icon at its start. Below each other, such texts begin at the same place, whatever their icons.

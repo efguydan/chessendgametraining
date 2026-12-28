@@ -31,7 +31,7 @@ The marks on the board came after stage 2: in the content file, its checker, the
 
 - Content: `check.py` compares goals, main lines, hints and many statements in the text with the tablebase, offline. It also compares the marks with the position: what an area or a square shows, whether a piece can go where an arrow leads, and the squares, lines and pieces in their words. CI runs it, so run it after a change. The rest of the text is read by hand, and so are the rest of those words and the choice of the arrows. See [its README](../../content/README.md).
 - Shared logic: the bundled file loads, main lines are legal, progress counts, every branch of what comes next, and files with mistakes are refused.
-- App: view models and wording, as for the other screens. The note about AI is in every lesson and in both arrangements, and its link is high enough to touch. For the marks also their geometry from both sides of the board, their contrast in every theme, and a picture of the board with all three.
+- App: view models and wording, as for the other screens. The note about AI is in every lesson and in both arrangements, and the label of its link is high enough to touch. Where touches on the link really count is checked by hand. For the marks also their geometry from both sides of the board, their contrast in every theme, and a picture of the board with all three.
 
 ## Tradeoffs
 

@@ -16,17 +16,22 @@ struct TextLink: View {
     }
 
     var body: some View {
-        Link(destination: destination) {
-            Text(title)
-                .textStyle(.label)
-                .underline()
-                .foregroundStyle(palette.accent)
-                .multilineTextAlignment(.leading)
-                // Touches outside of the label do not count, whatever its content shape. So the label is larger than
-                // the words, and what is around the link does not notice.
-                .padding(reach)
-                .contentShape(.rect)
-        }
-        .padding(-reach)
+        Link(destination: destination) { label }
+            // What is around the link does not notice that the label is larger than the words.
+            .padding(-reach)
+            // A paragraph below it would take the touches, if its text can be selected.
+            .zIndex(1)
+    }
+
+    /// What reacts to a finger. Touches outside of the label do not count, whatever its content shape, so it is larger
+    /// than the words.
+    var label: some View {
+        Text(title)
+            .textStyle(.label)
+            .underline()
+            .foregroundStyle(palette.accent)
+            .multilineTextAlignment(.leading)
+            .padding(reach)
+            .contentShape(.rect)
     }
 }
