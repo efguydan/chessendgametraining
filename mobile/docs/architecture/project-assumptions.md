@@ -13,7 +13,7 @@ What the code takes for granted today. Update this list in the same change that 
 - At the start, the player learns from the board and the status when they can take en passant. It reaches 2 positions of the catalogue, 15 mate puzzles and no lesson. *Checked by `PracticeStoreTest`, `PositionCatalogTest` and `PracticeViewModelTests`.*
 - As in the original app, stepping back after a failed attempt and then winning counts as solved.
 - Asking the opponent to reply is not help. Moving for the opponent is.
-- A premove is an ordinary move, and not help. It is never played while the player is in another app, or while another screen covers the board. *Checked by `PracticeStorePremoveTest`, and that the app says when by `PresenceTests`.*
+- A premove is an ordinary move, and not help. It is never played while the player is in another app, or while another screen covers the board. *Checked by `PracticeStorePremoveTest`. `PresenceTests` checks when a screen counts as covered, and by hand we checked that practice passes it on.*
 - Every answer that is legal after some reply could have been queued before it. *Checked by `PremoveTest`.*
 - Moves to mate are hidden unless the player turns them on. The shared code always reports them, and the app hides them.
 - The theme sets the board colours too. There is no separate board setting.

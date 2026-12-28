@@ -12,26 +12,53 @@ struct PresenceTests {
         window.rootViewController = navigation
         window.isHidden = false
         defer { window.isHidden = true }
-        /// Lets a transition begin. It cannot end before the test waits for something.
-        func begin() {
-            for _ in 1...3 { window.layoutIfNeeded() }
-        }
-        begin()
+        window.beginTransition()
         try await eventually("the screen shows") { screen.viewIfLoaded?.window != nil && !navigation.isBusy }
         #expect(covered.isEmpty)
 
         navigation.pushViewController(UIViewController(), animated: true)
-        begin()
+        window.beginTransition()
         #expect(covered == [true], "at the start of the way out")
         try await eventually("the other screen shows") { !navigation.isBusy }
 
         navigation.popViewController(animated: true)
-        begin()
+        window.beginTransition()
         #expect(covered == [true], "the player may only pull the other screen aside to look")
         try await eventually("the way back ends") { covered == [true, false] }
+    }
+
+    /// A game allows no swipe back from the middle of the board. The screen on top of it does.
+    @Test func theSwipeThatLeadsBackToAGameIsNotTurnedOffHalfway() async throws {
+        guard #available(iOS 26, *) else { return }
+        let game = UIHostingController(rootView: Color.clear.pieceDragsWinOverSwipingBack { _, _ in false })
+        let navigation = UINavigationController(rootViewController: game)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 300, height: 600))
+        window.rootViewController = navigation
+        window.isHidden = false
+        defer { window.isHidden = true }
+        var works: Bool? { navigation.interactiveContentPopGestureRecognizer?.isEnabled }
+        window.beginTransition()
+        try await eventually("off on the game") { works == false }
+
+        navigation.pushViewController(UIViewController(), animated: true)
+        window.beginTransition()
+        try await eventually("the other screen shows") { !navigation.isBusy }
+        #expect(works == true)
+
+        navigation.popViewController(animated: true)
+        window.beginTransition()
+        #expect(works == true, "it may be this very swipe")
+        try await eventually("off again") { works == false }
     }
 }
 
 private extension UINavigationController {
     var isBusy: Bool { transitionCoordinator != nil }
+}
+
+private extension UIWindow {
+    /// Lets a transition begin. It cannot end before the test waits for something.
+    func beginTransition() {
+        for _ in 1...3 { layoutIfNeeded() }
+    }
 }

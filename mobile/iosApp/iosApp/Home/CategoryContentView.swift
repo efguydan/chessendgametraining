@@ -205,6 +205,8 @@ private struct ApproachRow: View {
         LinkRow(title: ApproachPresentation.title, detail: approach.detail, action: action)
             .background(palette.inset, in: .rect(cornerRadius: Radius.tile))
             .accessibilityLabel(ApproachPresentation.spoken(approach))
+            // Voice Control listens for the words that show.
+            .accessibilityInputLabels([ApproachPresentation.title])
     }
 }
 
