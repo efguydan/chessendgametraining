@@ -56,11 +56,13 @@ extension AppServices {
     /// - Parameter solved: Positions that are solved already, by the id of their lesson.
     static func forTesting(
         engine: any PlatformEngine, feedback: any FeedbackPlaying = RecordingFeedback(), movesToMate: Bool = false,
-        searchSeconds: Int32 = 10, searchDepth: Int32 = 20, solving solved: [String: [Int]] = [:]
+        searchSeconds: Int32 = 10, searchDepth: Int32 = 20, solving solved: [String: [Int]] = [:],
+        rehearsal: Rehearsal? = nil
     ) throws -> AppServices {
         func make(in directory: URL) throws -> AppServices {
             try AppServices(
-                engine: engine, feedback: feedback, storageDirectory: directory, bundle: Bundle(for: AppServices.self)
+                engine: engine, feedback: feedback, storageDirectory: directory, rehearsal: rehearsal,
+                bundle: Bundle(for: AppServices.self)
             )
         }
         func newDirectory() -> URL {

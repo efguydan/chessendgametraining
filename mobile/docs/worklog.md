@@ -2,6 +2,14 @@
 
 One short entry per merged pull request, newest first.
 
+## Screenshots for the App Store (December 2026)
+
+- **Landed:** `make_pictures` makes all 18 screenshots from the running app with one command: six each for the medium and the large iPhone and for the iPad, dark. They are in the repository, and `store_pictures` can upload them. Debug builds got launch arguments that play moves, ask for a hint and queue premoves, and such a run keeps nothing in the player's progress.
+- **Decisions:** the positions come from our lessons and mate puzzles, so nothing in a screenshot is made up. The files are not the same to the last bit after each run, because the system's glass is not, so only pictures that have really changed are committed.
+- **Follow-ups:** on the large iPhone the result covers only half of the row of moves, in the app as well as in its third picture. The iPhone Duo needs a set of its own from April 2027, once its layout is built.
+- **Review (Opus, xhigh):** nothing reaches a released app. Fixed: this lane did not look for foreign variables as the others do, and a crash at the wrong moment would have put the Home Screen into a picture.
+- **Verified:** three full runs, each picture against the approved design, and the hint and the mate with the live tablebase. The files were read with fastlane's own loader. App tests on iOS 27.2 and 26.5. Not verified: the upload itself.
+
 ## Sending a build to testers from outside (December 2026)
 
 - **Landed:** the lane `testers` sends the uploaded build of our version to Apple's review, with what to test and a note for the reviewer, and gives it to the group with the public link. Apple reviews every new version, so this follows each `beta`.

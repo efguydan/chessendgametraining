@@ -9,7 +9,8 @@ Get the [iOS app](ios-app.md) to TestFlight, and later to the App Store, with on
 - The lanes for TestFlight and for the store page are ready. [Release](../architecture/release.md) describes them. Their checks and the unsigned release build are tried.
 - The app has its record in App Store Connect since 27 December 2026, so the name is ours. `account` confirms that the key, the team and the app belong together.
 - Version 0.0.1 was uploaded on 27 December 2026, still built with Xcode 26. Signing, the upload and the tag worked. The store page is not tried. From 0.0.2 on we build with Xcode 27.
-- The website is online. The screenshots are designed, but not made from the finished app.
+- The website is online.
+- The screenshots are made from the app by `make_pictures`, and are in the repository. [Release](../architecture/release.md#the-screenshots) says how. Make them again from the version that goes to the App Store.
 
 ## Stages
 
@@ -55,22 +56,14 @@ Before the App Store:
 
 ## Screenshots
 
-Six for each device, all in dark: practise, lessons, play it out to the end, hint, mate puzzles, premoves. The first three matter most, because search results show them. [Release](../architecture/release.md#the-store-page) has the sizes and the names.
+Six for each device, all in dark: practise, lessons, play it out to the end, hint, mate puzzles, premoves. The first three matter most, because search results show them. [Release](../architecture/release.md#the-screenshots) has the sizes and the names.
 
 - **What they show,** by [guideline 2.3.3](https://developer.apple.com/help/app-review/guideline-reference/2-3-3-screenshots): more than half of each set has to show the app in use on that device. Text around it is fine if it does not crowd out the app. The pictures have to match the version that is submitted.
 - **What they must not have,** by guidelines 2.3.7 to 2.3.10: prices, names of other apps, other platforms, awards or claims nobody can check, or anything we have no right to use. Apple may read "free" as a price, so leave it out. If a device is drawn around the picture, use [Apple's own frames](https://developer.apple.com/app-store/marketing/guidelines/), unchanged.
 
-**Taking them: a small script of our own, not fastlane's `snapshot`.** `snapshot` needs a target with UI tests, and `xcodebuild test` can hang on the owner's Mac (see [CI](../architecture/ci.md#when-xcodebuild-test-hangs)). Its strength is many languages, and we have one. The app already opens any screen with the launch arguments in `LaunchOptions.swift`. For each of the three simulators, one after the other, the script:
+**They are taken by a small script of our own, not by fastlane's `snapshot`.** `snapshot` needs a target with UI tests, and `xcodebuild test` can hang on the owner's Mac (see [CI](../architecture/ci.md#when-xcodebuild-test-hangs)). Its strength is many languages, and we have one. The app opens any screen, and plays any moves, with the launch arguments in `LaunchOptions.swift`. The layout is drawn with Swift, because it comes with Xcode and reads the app's own font.
 
-1. installs a debug build, because release builds ignore the arguments,
-2. sets the status bar with `simctl status_bar <device> override`: 9:41, full signal, full battery,
-3. starts the app with `-storage temporary -sound off` and the screen to show,
-4. takes the picture with `simctl io <device> screenshot --mask=ignored`,
-5. puts it into its layout, and saves it in the exact size without an alpha channel.
-
-For the iPhone Duo, step 4 needs to know which display to take. Device Hub, which comes with Xcode 27, opens and closes that simulator. Xcode 27.3 also has `XCUIHinge` for UI tests, but a simulator with iOS 27.2 does not support it.
-
-The arguments open a screen, but play no moves. `-fen` gives a position from the middle of a game. The script waits for two things: the drawings in the lessons, and an argument that shows premoves.
+**The iPhone Duo is still missing.** The script needs three things for it: a layout for each display that we show, a way to open and close the simulator, and to know which display `simctl io` takes. Device Hub, which comes with Xcode 27, opens and closes that simulator. Xcode 27.3 also has `XCUIHinge` for UI tests, but a simulator with iOS 27.2 does not support it.
 
 ## Decisions
 

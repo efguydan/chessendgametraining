@@ -23,6 +23,7 @@ What the code takes for granted today. Update this list in the same change that 
 - TestFlight handles testers' data as Apple described it on 27 December 2026: what it shares, how long it keeps it, and that testers who join with a public link stay without a name. The privacy policy says so. Nothing checks this.
 - A build on TestFlight runs for up to 90 days. The beta page says so. Nothing checks this.
 - The texts for the App Store describe what the app does, and `age_rating.json` is right about its content. Nothing checks this. Their lengths are *checked by `checks_test.rb`.*
+- The screenshots for the App Store show the app as it is. They only change when `make_pictures` runs, so run it before each version that goes to the App Store, and look at them. Their positions are from lessons or mate puzzles, and the numbers in their headlines are right. *Those two are checked by `checks_test.rb`.*
 - The app has no App Store ID yet, so About has no row to rate it. Set `AppInfo.appStoreID` once it does.
 
 ## Positions
