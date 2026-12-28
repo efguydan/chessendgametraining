@@ -6,20 +6,26 @@ struct LessonContentView: View {
     let onAction: (LessonAction) -> Void
 
     @Environment(\.palette) private var palette
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         GeometryReader { proxy in
-            // In a window that is nearly square, the text beside the board would be too narrow to read.
-            let isWide = PracticeArrangement(proxy.size) == .wide
-                && PracticeLayout.Sides(viewport: proxy.size).column >= 300
+            let safeArea = proxy.safeAreaInsets
+            let arrangement = LessonArrangement(proxy.size, safeArea: safeArea, textSize: dynamicTypeSize)
             ZStack {
-                if isWide {
-                    LessonColumns(state: state, viewport: proxy.size, onAction: onAction).transition(.opacity)
-                } else {
-                    LessonPage(state: state, viewport: proxy.size, onAction: onAction).transition(.opacity)
+                switch arrangement {
+                case .columns:
+                    LessonColumns(
+                        state: state, sides: .init(viewport: proxy.size, safeArea: safeArea),
+                        height: proxy.size.height, onAction: onAction
+                    )
+                    .transition(.opacity)
+                case .page:
+                    LessonPage(state: state, sizes: .init(viewport: proxy.size), onAction: onAction)
+                        .transition(.opacity)
                 }
             }
-            .animation(Motion.change, value: isWide)
+            .animation(Motion.change, value: arrangement)
         }
         .background(palette.surround.ignoresSafeArea())
         .barTitle(state.title)
@@ -29,36 +35,29 @@ struct LessonContentView: View {
 /// Everything below each other, in one column that is narrow enough to read.
 private struct LessonPage: View {
     let state: LessonScreenState
-    let viewport: CGSize
+    let sizes: LessonPageSizes
     let onAction: (LessonAction) -> Void
 
     var body: some View {
-        // On an iPad the column has its own width, and the board rounded corners as in practice.
-        let isPhone = PracticeArrangement(viewport) == .phone
-        let width = isPhone ? viewport.width : min(600, viewport.width - 2 * Spacing.large)
-        // The line, its note and the button need 216 below the board. A low window gets a smaller board for that.
-        let room = viewport.height - 216
-        let fillsWidth = isPhone && room >= width
-        let board = fillsWidth ? width : min(width, max(160, room - Spacing.medium))
         ScrollView {
             VStack(spacing: 0) {
                 LessonBoard(content: state.board)
-                    .clipShape(.rect(cornerRadius: fillsWidth ? 0 : Radius.board))
-                    .frame(width: board, height: board)
-                    .padding(.top, fillsWidth ? 0 : Spacing.medium)
+                    .clipShape(.rect(cornerRadius: sizes.fillsWidth ? 0 : Radius.board))
+                    .frame(width: sizes.board, height: sizes.board)
+                    .padding(.top, sizes.fillsWidth ? 0 : Spacing.medium)
                 LessonSteps(state: state, onAction: onAction)
                     .padding(.top, Spacing.medium)
-                    .padding(.horizontal, isPhone ? Spacing.medium : 0)
+                    .padding(.horizontal, sizes.isPhone ? Spacing.medium : 0)
                 LessonText(state: state, onAction: onAction)
-                    .padding(.horizontal, isPhone ? Spacing.large : 0)
+                    .padding(.horizontal, sizes.isPhone ? Spacing.large : 0)
             }
-            .frame(width: width)
+            .frame(width: sizes.width)
             .frame(maxWidth: .infinity)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             LessonMainButton(step: state.main, onAction: onAction)
                 .padding(.bottom, Spacing.small)
-                .frame(width: isPhone ? width - 2 * Spacing.large : width)
+                .frame(width: sizes.isPhone ? sizes.width - 2 * Spacing.large : sizes.width)
                 .modifier(FadesWhatIsBehind())
         }
     }
@@ -67,31 +66,32 @@ private struct LessonPage: View {
 /// The board on one side, and everything else on the other.
 private struct LessonColumns: View {
     let state: LessonScreenState
-    let viewport: CGSize
+    let sides: PracticeLayout.Sides
+    let height: CGFloat
     let onAction: (LessonAction) -> Void
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        let sides = PracticeLayout.Sides(viewport: viewport)
         // The line and its note stay in view where there is enough height for that.
         let keepsSteps = sides.isRoomy && !dynamicTypeSize.isAccessibilitySize
+        let top = sides.lessonTop
         HStack(alignment: .top, spacing: sides.margin) {
             LessonBoard(content: state.board)
                 .clipShape(.rect(cornerRadius: Radius.board))
                 .frame(width: sides.board, height: sides.board)
-                .padding(.top, sides.top)
+                .padding(.top, top)
             VStack(spacing: 0) {
-                if keepsSteps { LessonSteps(state: state, onAction: onAction).padding(.top, sides.top) }
+                if keepsSteps { LessonSteps(state: state, onAction: onAction).padding(.top, top) }
                 ScrollView {
                     VStack(spacing: 0) {
-                        if !keepsSteps { LessonSteps(state: state, onAction: onAction).padding(.top, sides.top) }
+                        if !keepsSteps { LessonSteps(state: state, onAction: onAction).padding(.top, top) }
                         LessonText(state: state, onAction: onAction).padding(.top, keepsSteps ? Spacing.small : 0)
                     }
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     LessonMainButton(step: state.main, onAction: onAction)
-                        .padding(.bottom, sides.bottom)
+                        .padding(.bottom, sides.lessonBottom(in: height))
                         .modifier(FadesWhatIsBehind())
                 }
                 .modifier(FadesAtTop(isOn: keepsSteps))

@@ -2,6 +2,15 @@
 
 One short entry per merged pull request, newest first.
 
+## Layouts for the iPhone Duo, closed and open (December 2026)
+
+- **Landed:** on an iPhone Duo on its side, a lesson has its text beside a board that is twice as large as before when closed. Home shows everything at once when the phone is open, and the controls beside the board have enough room. Closed and upright, everything is as wide as the board. The main button takes two lines before its words are cut off.
+- **Decisions:** the rules are about space and name no device. So windows on an iPad change too: up to 925 points wide, the board gives the controls up to 49 points. Practice keeps its own menu, because Apple's looked different on other iPhones and iPads.
+- **What today's iPhones and iPads see:** the same as before, apart from the main button at larger text sizes, where "Random position" and others were cut off. With Display Zoom, that button is also wider.
+- **Follow-ups:** the half-folded phone, on a branch of its own. In very narrow windows on an iPad, "Clear 3 premoves" is still cut off.
+- **Review (Opus, xhigh):** the design held, and 411 of 412 pictures of full screens were the same as before. Fixed: very large text on a closed Duo, cut-off words in the main button, a main button that all but vanished in tiny windows, a board that gave up too much in windows, and tests that missed four of the rules.
+- **Verified:** pictures before and after on iPhone SE, 18 Pro, 18 Pro Max and iPad 11 at four text sizes, and app tests on iOS 27.2 and 26.5. The open phone was only seen as a window of that size. Not verified: a real device, iOS 17, and VoiceOver by ear.
+
 ## The result hides what it covers (December 2026)
 
 - **Landed:** on a phone held upright, the row of moves, the status and the buttons hide while the sheet with the result lies over a part of them. On the large iPhone, half of the row looked out above the sheet, which the screenshots had shown. They come back while the sheet is pulled down, and when it goes. The third screenshot of both iPhones is new. `make_pictures` waits longer before each one, because on a busy Mac the bar at the bottom could still be there.

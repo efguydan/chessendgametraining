@@ -41,12 +41,11 @@ struct PracticeTools: View {
 
     private var tools: some View {
         let isSolving = state.activity == .solving
-        return HStack(spacing: Spacing.small) {
+        return ToolRow {
             ToolButton(title: "Restart", systemImage: "arrow.counterclockwise") {
                 if state.losesMovesOnRestart { isConfirmingRestart = true } else { onAction(.restart) }
             }
             .disabled(!state.canRestart)
-            .frame(maxWidth: 92)
             .confirmationDialog("Start again?", isPresented: $isConfirmingRestart, titleVisibility: .visible) {
                 Button("Restart", role: .destructive) { onAction(.restart) }
             } message: {
@@ -57,7 +56,6 @@ struct PracticeTools: View {
                 onAction(isSolving ? .stop : .solve)
             }
             .disabled(!state.canUseSolve)
-            .frame(maxWidth: 92)
 
             ZStack {
                 if !state.premoves.isEmpty {
@@ -89,5 +87,41 @@ struct PracticeTools: View {
             onAction(.clearPremoves)
         }
         .appearsInPlace()
+    }
+}
+
+/// Two tools of the same width, and the main button in the rest of the row. Where that is little, the tools give up
+/// width first, because their words are short. In a very small window all three are the same.
+nonisolated struct ToolRow: Layout {
+    /// An iPhone SE on its side, with iOS 18, has just enough for all three.
+    static func toolWidth(in width: CGFloat) -> CGFloat {
+        let rest = width - 2 * Spacing.small
+        return min(92, max((rest - 124) / 2, min(64, rest / 3)))
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.replacingUnspecifiedDimensions(by: CGSize(width: 350, height: 0)).width
+        // The main button does not count. Two lines in it shrink instead, or else the board would have to, whenever the
+        // button changes its words.
+        let heights = zip(subviews, widths(in: width)).dropLast().map {
+            $0.sizeThatFits(ProposedViewSize(width: $1, height: proposal.height)).height
+        }
+        return CGSize(width: width, height: heights.max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX
+        for (view, width) in zip(subviews, widths(in: bounds.width)) {
+            view.place(
+                at: CGPoint(x: x, y: bounds.midY), anchor: .leading,
+                proposal: ProposedViewSize(width: width, height: bounds.height)
+            )
+            x += width + Spacing.small
+        }
+    }
+
+    private func widths(in width: CGFloat) -> [CGFloat] {
+        let tool = Self.toolWidth(in: width)
+        return [tool, tool, max(0, width - 2 * (tool + Spacing.small))]
     }
 }
