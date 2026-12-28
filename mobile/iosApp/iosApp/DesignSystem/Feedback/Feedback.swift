@@ -34,7 +34,8 @@ final class Feedback: FeedbackPlaying {
     init(settings: FeedbackSettings, sounds: SoundPlayer = SoundPlayer()) {
         self.settings = settings
         self.sounds = sounds
-        if settings.playsSounds { sounds.prepare(settings.soundSet) }
+        // Once the app runs. iOS can start it long before the player opens it, but only up to there.
+        Task { if settings.playsSounds { sounds.prepare(settings.soundSet) } }
     }
 
     func play(_ cue: FeedbackCue) {

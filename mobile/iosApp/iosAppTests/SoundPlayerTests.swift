@@ -81,15 +81,30 @@ struct SoundPlayerTests {
         #expect(room.events("stop").isEmpty)
     }
 
-    @Test func everythingIsReadyBeforeTheFirstSound() async throws {
-        let player = room.player()
-        player.prepare(.felt)
+    @Test func theChosenSetIsReadyBeforeTheFirstSound() async throws {
+        let settings = FeedbackSettings(defaults: nil)
+        settings.soundSet = .marimba
+        settings.playsHaptics = false
+        let feedback = Feedback(settings: settings, sounds: room.player())
         try await eventually("all are ready") { room.events("ready").count == 5 }
+        #expect(room.events("ready").allSatisfy { $0.hasPrefix("marimba-") })
         #expect(room.events("play").isEmpty)
-        player.play(.move, from: .felt)
-        try await eventually("the move sounds") { room.events("play") == ["felt-move"] }
-        // From the start, nothing was opened twice.
+        feedback.play(.move)
+        try await eventually("the move sounds") { room.events("play") == ["marimba-move"] }
+        // Nothing was opened twice.
         #expect(room.events("open").count == 5)
+    }
+
+    /// As in trial runs, which switch sounds off right after the start.
+    @Test func nothingIsOpenedWhileSoundsAreOff() async throws {
+        let settings = FeedbackSettings(defaults: nil)
+        settings.playsHaptics = false
+        let feedback = Feedback(settings: settings, sounds: room.player())
+        settings.playsSounds = false
+        feedback.play(.move)
+        feedback.playSample(of: .plain)
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(room.log.isEmpty)
     }
 
     /// Getting the other sounds ready takes longer than starting the one that the player waits for.
@@ -132,6 +147,14 @@ struct SoundPlayerTests {
         // In the order of the calls, so the first two would be here by now.
         try await eventually("the last one sounds") { !room.events("play").isEmpty }
         #expect(room.events("play") == ["marimba-solved"])
+    }
+
+    /// The first sound can come before anything is ready, when sounds were off at the start.
+    @Test func aSoundWaitsForNothingElse() async throws {
+        let player = room.player()
+        player.play(.solved, from: .felt)
+        try await eventually("all others are ready") { room.events("ready").count == 4 }
+        #expect(room.log.first { !$0.hasPrefix("open") } == "play felt-solved")
     }
 
     /// Silent when the device is, and mixed with the player's own music.
