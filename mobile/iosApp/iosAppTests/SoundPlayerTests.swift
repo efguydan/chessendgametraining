@@ -71,6 +71,19 @@ struct SoundPlayerTests {
         try await eventually("it is stopped") { room.events("stop").contains("marimba-solved") }
     }
 
+    /// A quick move comes while the one before still sounds.
+    @Test func aSoundStartsFromItsBeginningAgain() async throws {
+        let player = room.player()
+        player.play(.move, from: .felt)
+        player.play(.move, from: .felt)
+        player.playSample(of: .felt)
+        // Stops the move of the sample half way.
+        player.playSample(of: .felt)
+        try await eventually("all four have started") { room.events("play").count + room.events("resume").count == 4 }
+        #expect(room.events("stop") == ["felt-move"])
+        #expect(room.events("resume").isEmpty)
+    }
+
     /// Leaving Settings must not cut off a move on the board.
     @Test func onlyASampleIsStopped() async throws {
         let player = room.player()
@@ -161,7 +174,6 @@ struct SoundPlayerTests {
     @Test func theSessionIsAmbient() async throws {
         let session = AVAudioSession.sharedInstance()
         try session.setCategory(.playback)
-        room.player().prepare(.felt)
         let player = room.player()
         player.prepare(.felt)
         try await eventually("the sounds are opened") { !room.events("open").isEmpty }
@@ -264,7 +276,9 @@ private nonisolated final class QuietSound: Sound {
     }
 
     func play() -> Bool {
-        room.note("play", name)
+        // The real one goes on where it was, also after a stop.
+        room.note(currentTime == 0 ? "play" : "resume", name)
+        currentTime = 0.1
         isPlaying = true
         return true
     }
