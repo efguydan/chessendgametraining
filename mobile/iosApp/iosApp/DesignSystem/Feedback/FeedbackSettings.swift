@@ -27,7 +27,8 @@ final class FeedbackSettings {
         playsHaptics = defaults?.object(forKey: Self.hapticsKey) as? Bool ?? true
     }
 
+    // None may have the name of a launch argument, because `UserDefaults` reads those too, also in a release build.
     private static let soundsKey = "playsSounds"
-    private static let soundSetKey = "soundSet"
+    private static let soundSetKey = "chosenSoundSet"
     private static let hapticsKey = "playsHaptics"
 }

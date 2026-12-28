@@ -251,15 +251,28 @@ struct FeedbackSettingsTests {
         #expect(settings.soundSet == .felt)
         settings.playsSounds = true
         // So that a later version can still change the default.
-        #expect(defaults.object(forKey: "soundSet") == nil)
+        #expect(defaults.object(forKey: "chosenSoundSet") == nil)
 
         settings.soundSet = .plain
         #expect(FeedbackSettings(defaults: defaults).soundSet == .plain)
         settings.soundSet = .felt
-        #expect(defaults.string(forKey: "soundSet") == "felt")
-        defaults.set("harpsichord", forKey: "soundSet")
+        #expect(defaults.string(forKey: "chosenSoundSet") == "felt")
+        defaults.set("harpsichord", forKey: "chosenSoundSet")
         #expect(FeedbackSettings(defaults: defaults).soundSet == .felt)
-        #expect(defaults.string(forKey: "soundSet") == "harpsichord")
+        #expect(defaults.string(forKey: "chosenSoundSet") == "harpsichord")
+    }
+
+    /// The system puts them into `UserDefaults`, where a release build would find them.
+    @Test func launchArgumentsAreNoSavedChoice() throws {
+        let name = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        defaults.setVolatileDomain(["sound": "NO", "soundSet": "wood"], forName: UserDefaults.argumentDomain)
+        defer { defaults.removeVolatileDomain(forName: UserDefaults.argumentDomain) }
+        #expect(defaults.string(forKey: "soundSet") == "wood")
+
+        let settings = FeedbackSettings(defaults: defaults)
+        #expect(settings.playsSounds && settings.soundSet == .felt)
     }
 
     @Test func trialRunsCanBeSilent() throws {
