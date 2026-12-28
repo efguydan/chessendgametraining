@@ -13,7 +13,7 @@ What the code takes for granted today. Update this list in the same change that 
 - At the start, the player learns from the board and the status when they can take en passant. It reaches 2 positions of the catalogue, 15 mate puzzles and no lesson. *Checked by `PracticeStoreTest`, `PositionCatalogTest` and `PracticeViewModelTests`.*
 - As in the original app, stepping back after a failed attempt and then winning counts as solved.
 - Asking the opponent to reply is not help. Moving for the opponent is.
-- A premove is an ordinary move, and not help. It is never played while the player is in another app, or while another screen covers the board. *Checked by `PracticeStorePremoveTest`. The app has to say when the board is covered, and no screen covers it yet.*
+- A premove is an ordinary move, and not help. It is never played while the player is in another app, or while another screen covers the board. *Checked by `PracticeStorePremoveTest`, and that the app says when by `PresenceTests`.*
 - Every answer that is legal after some reply could have been queued before it. *Checked by `PremoveTest`.*
 - Moves to mate are hidden unless the player turns them on. The shared code always reports them, and the app hides them.
 - The theme sets the board colours too. There is no separate board setting.
@@ -51,7 +51,7 @@ What the code takes for granted today. Update this list in the same change that 
 - The rest of the text is right: explanations, advice, history, titles, and what a hint is taken to mean. The note in each lesson says that the explanations may be wrong. *Only read by hand. `check.py --manual` lists it.*
 - A position that is also in the main catalogue has the same FEN and the same goal there, so sharing its result is right. No lesson has a position twice. *Checked by `LessonCatalogTest`.*
 - The marks on the board of a main line agree with the position, and so do the squares, lines and pieces in their words. *Checked by `mobile/content/check`, which is run by CI.* The rest of their words is right, and each arrow is the one worth showing. *Only read by hand.*
-- Only the board at the top of a lesson has marks. *Checked by `LessonViewModelTests` and `LessonPresentationTests`.*
+- Only the board at the top of a lesson or a short lesson has marks. *Checked by `LessonViewModelTests` and `LessonPresentationTests`.*
 - The id of a lesson never changes.
 - The text on the typical mistake starts with "The typical mistake" or "The typical mistakes", which the iOS app sets in bold. *Checked by `LessonPresentationTests`.*
 
@@ -61,6 +61,8 @@ What the code takes for granted today. Update this list in the same change that 
 - The goals of the examples, the player's moves in them and the sentences that have a check agree with the tablebase. No example is a position that the app has. *Checked by `mobile/content/check`, which is run by CI.*
 - The plans are good advice, and the mistakes are typical. *Only read by hand.*
 - A short lesson is not one of the lessons that Home counts. It has no positions of its own, so reading it changes no progress.
+- Every checklist has three questions, as the row in the category says. *Checked by `ApproachTests`.*
+- Reading how to approach a position during a game is no help, and what Continue on Home offers stays the same. *Checked by `ApproachTests`.*
 
 ## Tablebase
 

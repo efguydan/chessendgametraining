@@ -41,14 +41,15 @@ A player who opens a subcategory such as "Rook vs Bishop" gets 63 positions and 
 Stages:
 
 1. The content with its check, and the shared code: what a subcategory has, the next position to play, and premoves that wait while the page covers a game. Done.
-2. SwiftUI: the row, the page, the entry in the menu, and the way back.
+2. SwiftUI: the row, the page, the entry in the menu, and the way back. Done.
+3. VoiceOver and a real iPhone, together with stage 3 of the lessons.
 
 ## Testing
 
 - Content: `check.py` compares goals, main lines, hints and many statements in the text with the tablebase, offline. It also compares the marks with the position: what an area or a square shows, whether a piece can go where an arrow leads, and the squares, lines and pieces in their words. CI runs it, so run it after a change. The rest of the text is read by hand, and so are the rest of those words and the choice of the arrows. See [its README](../../content/README.md).
 - Shared logic: the bundled file loads, main lines are legal, progress counts, every branch of what comes next, and files with mistakes are refused.
 - The short lessons are checked by the same script. It also compares their examples with every position of the app, and wants a check for every sentence of a note that names a move or a square.
-- App: view models and wording, as for the other screens. The note about AI is in every lesson and in both arrangements, and its link is high enough to touch. For the marks also their geometry from both sides of the board, their contrast in every theme, and a picture of the board with all three.
+- App: view models and wording, as for the other screens. For the short lessons also where each of the 132 subcategories leads, and that a game goes on after the page. The note about AI is in every lesson and in both arrangements, and its link is high enough to touch. For the marks also their geometry from both sides of the board, their contrast in every theme, and a picture of the board with all three.
 
 ## Tradeoffs
 
@@ -69,7 +70,7 @@ Stages:
 - **The sentence comes first in every attempt,** but only until the first move. After that, Hint shows a move at once, because the sentence is about the starting position. Going back to the start changes nothing about that, only Restart does.
 - **A draw is played to its end,** as in the main catalogue, and some of the 45 draws can take 50 moves or more.
 - **Practice stays in the lesson.** Next and Previous in its menu go through the lesson's positions, and there is no random position.
-- **"Next lesson" replaces the lesson,** so going back leads to the list. When all lessons are finished, the last result says so and leads to the list.
+- **"Next lesson" replaces the lesson,** so going back leads to the list, or to the category or the game that the first lesson was opened from. When all lessons are finished, the last result says so and leads to the list.
 - **Marks explain a step, they do not decorate it.** There are three: a dashed outline around an area, brackets in the corners of a square, and a thin arrow that may bend. A step has at most two kinds, and three lessons have none, because nothing there needs one.
 - **Marks belong to the board at the top of a lesson.** Practice never shows any, because there the player has to find the idea alone. Neither do the small boards in the list and the result, which have no room for them.
 - **Every mark is true.** An outline is what the rook really holds, and in "The square of the pawn" the arrow shows exactly when the king can step in. The checker works areas and squares out again from the position. For an arrow it checks that a piece can go there and that the text names where it ends. That it is the one worth showing was decided by hand.
@@ -79,4 +80,8 @@ Stages:
 - **They do not say how many moves a win can take,** which is up to 40. The owner decided that.
 - **At most 100 words** for the goal, the plan and the mistake, so that nobody has to scroll far before playing.
 - **Links to classic lessons have a sentence** where the lesson fits only in part, so that nobody looks there for what it does not have.
+- **The page opens whenever it has something to say or to choose from.** Only a single lesson without a sentence opens at once. The row and the entry in the menu lead to the same place, so nobody misses the sentence.
+- **Reading it during a game is no help.** The attempt stays clean, and the game waits as it was.
+- **The entry in the menu is dimmed while the app plays,** because its moves would run unseen.
+- **A row of the checklist shows its lessons in place,** and opening one leaves the others as they are, so nothing above the finger moves. All start closed, which keeps the page short.
 - **The file is our own,** so the reader refuses anything it does not expect. For upstream's files it ignores unknown fields.
