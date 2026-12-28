@@ -6,9 +6,10 @@ Get the [iOS app](ios-app.md) to TestFlight, and later to the App Store, with on
 
 ## Current state
 
-- The lanes for TestFlight and for the store page are ready. [Release](../architecture/release.md) describes them. Their checks and the unsigned release build are tried.
+- The lanes for TestFlight, for the store page and for the submission are ready. [Release](../architecture/release.md) describes them. Their checks and the unsigned release build are tried.
+- `store_status` says what App Store Connect has, and what is missing. On 28 December 2026 that was everything but the name and the build. `submit` is tried with a stand-in for Apple only.
 - The app has its record in App Store Connect since 27 December 2026, so the name is ours. `account` confirms that the key, the team and the app belong together.
-- Version 0.0.1 was uploaded on 27 December 2026, still built with Xcode 26. Signing, the upload and the tag worked. From 0.0.2 on we build with Xcode 27. The store page is not tried.
+- Version 0.0.1 was uploaded on 27 December 2026, still built with Xcode 26. Signing, the upload and the tag worked. From 0.0.2 on we build with Xcode 27. `store_texts` and `store_pictures` have not run yet.
 - Apple approved 0.0.2 for testers from outside on 28 December 2026. They can join with the public link.
 - The website is online, with a page for testers.
 - The screenshots are made from the app by `make_pictures`, and are in the repository. [Release](../architecture/release.md#the-screenshots) says how. Make them again from the version that goes to the App Store.
@@ -19,8 +20,8 @@ Get the [iOS app](ios-app.md) to TestFlight, and later to the App Store, with on
 2. **Owner's setup,** the first part of the list below. Done. The groups for testers inside and outside have builds since 28 December 2026.
 3. **Internal TestFlight,** from version 0.0.1 on, one version for each upload: `beta`, then the app on a real iPhone. No review by Apple. Look at iCloud between two devices, and at a crash report with readable names.
 4. **Store page:** website online, the screenshots, and the second part of the list.
-5. **App Store candidate:** when the app has everything version 1 should have, a pull request raises `MARKETING_VERSION` to 1.0.0. `beta` uploads it, and it is tested on TestFlight like any other build. Then `store_texts` and `store_pictures` give the page its version.
-6. **App Store:** a new lane submits that same build. It refuses one whose tag is not in `master`. If something has to be fixed first, the next one is 1.0.1. The owner releases it by hand once Apple approves.
+5. **App Store candidate:** when the app has everything version 1 should have, a pull request raises `MARKETING_VERSION` to 1.0.0. Set `AppInfo.appStoreID` before that, or the first version has no row in About to rate it: the app has its Apple ID since its record exists, under App Information. `beta` uploads it, and it is tested on TestFlight like any other build. Then `store_texts` and `store_pictures` give the page its version.
+6. **App Store:** `store_status` until nothing is missing, then `develop` into `master`, then [`submit`](../architecture/release.md#submitting) sends that same build. If something has to be fixed first, the next one is 1.0.1. The owner releases it by hand once Apple approves.
 
 ### Testers from outside
 
@@ -46,14 +47,16 @@ Before the first upload, in App Store Connect:
 4. **Apps** > **+** > New App: iOS, "Chess Endgames Training", English (U.K.), `me.efedaniel.chessendgames`, SKU `chess-endgames`, Full Access. This shows whether the name is free.
 5. In the app, **TestFlight** > **+** next to Internal Testing. Turn on automatic distribution, then invite yourself. Install TestFlight on the iPhone.
 
-Before the App Store:
+Before the App Store. `store_status` shows which of these are done, except 6, 7 and 13, which Apple's API does not tell:
 
 6. **Business** > Agreements > Compliance > Digital Services Act > Complete Compliance Requirements: trader or not.
 7. **App Privacy** > Get Started. Our answer is "No, we do not collect data from this app", then Publish.
 8. **App Information** > License Agreement > Edit: the text of `licence_agreement.txt` with name and contact, for all countries.
 9. **App Information** > Age Ratings: look at the result after `store_texts`. We expect 4+.
-10. **Pricing and Availability:** free, in every country except China mainland and Vietnam.
+10. **Pricing and Availability:** Add Pricing, 0.00. Then Set Up Availability > Specific Countries or Regions: all except China mainland and Vietnam.
 11. The contact for App Review: name, telephone number and email address, in the files that [Release](../architecture/release.md#the-store-page) names, or typed into App Store Connect.
+12. **App Information** > Content Rights: [Apple requires an answer](https://developer.apple.com/help/app-store-connect/reference/app-information/required-localizable-and-editable-properties). The app has content of others in it, such as Stockfish, the pieces and the positions, and their licences allow it. So ours is yes, with the rights to it.
+13. **App Information** > Digital Goods and Services in Your Apps: [some questions](https://developer.apple.com/help/app-store-connect/manage-app-information/complete-the-digital-goods-and-services-questionnaire), if they are there. If not, there is nothing to do. The answer for the EU cannot be changed for 12 months.
 
 ## Screenshots
 
@@ -85,6 +88,8 @@ Made by the owner on 27 December 2026. [ADR 0005](../adrs/0005-releases-with-fas
 
 ## Open questions
 
+- **Countries that Apple adds later.** The dialog for the countries has a box for them. With it, the app would also be offered where a game may need a licence.
+- **Digital goods,** if Apple asks: whether lessons and puzzles that cost nothing count as such. There is nothing to pay in the app either way.
 - **Contact details.** Apple's minimum terms ask for the developer's name, address, telephone number and email address in the licence. The support page should also lead to a real contact, and so far has only GitHub.
 - **Copyright line:** "2026 Chess Endgames Training contributors" for now, or the owner's name.
 - **Trader status in the EU.** A trader's address, telephone number and email address are shown there. Apple says that a hobbyist without commercial plans may not be one, but only the owner can answer.

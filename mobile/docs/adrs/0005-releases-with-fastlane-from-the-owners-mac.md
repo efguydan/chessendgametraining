@@ -10,7 +10,7 @@ One person releases one app. The repository is public. The Mac also has a work a
 
 ## Decision
 
-- **fastlane, but little of it.** It builds, uploads to TestFlight, and sends the store texts and screenshots. All of these are files in this repository, and our own checks run before anything is sent.
+- **fastlane, but little of it.** It builds, uploads to TestFlight, sends the store texts and screenshots, and submits the tested build. The texts and screenshots are files in this repository, and our own checks run before anything is sent.
 - **On the owner's Mac, by a command.** No tag and no merge starts a release.
 - **With the Xcode that the lanes name, now 27.** They find it by themselves, because the Mac may have an older one selected for other projects. CI follows once GitHub's machines are ready for it. [CI](../architecture/ci.md#xcode) says when.
 - **Signing with a team key for App Store Connect,** with the Admin role, because people [report](https://developer.apple.com/forums/thread/698117) that signing fails with a lesser one. Xcode makes the certificates and the profiles. [Apple keeps the certificate](https://developer.apple.com/help/account/certificates/cloud-managed-certificates) for the App Store. The one for development, which signs the archive before that, is in the Mac's keychain. The team id and the key are outside the repository.
