@@ -12,8 +12,15 @@ struct BrowseLayoutTests {
         (CGSize(width: 1180, height: 776), false, .wide),
         // Half of an iPad.
         (CGSize(width: 580, height: 776), false, .phone),
+        // An iPad mini on its side, which has the least height.
+        (CGSize(width: 1158, height: 650), false, .wide),
+        // An iPhone Duo on its side, closed and open.
+        (CGSize(width: 594, height: 350), false, .phone),
+        (CGSize(width: 867, height: 575), false, .wideAndLow),
+        (CGSize(width: 867, height: 553), false, .wideAndLow),
         // Very large text needs the width.
-        (CGSize(width: 1180, height: 776), true, .tall)
+        (CGSize(width: 1180, height: 776), true, .tall),
+        (CGSize(width: 867, height: 575), true, .tall)
     ])
     func homeFollowsTheSpace(size: CGSize, hasLargeText: Bool, expected: HomeArrangement) {
         #expect(HomeArrangement(size, hasLargeText: hasLargeText) == expected)

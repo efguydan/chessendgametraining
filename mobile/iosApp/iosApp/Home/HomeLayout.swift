@@ -10,20 +10,27 @@ nonisolated enum HomeArrangement: Equatable {
     case tall
     /// The next position beside the lessons and the categories.
     case wide
+    /// The same with the small cards of a phone, so that they are all in view. An open iPhone Duo on its side.
+    case wideAndLow
 
     init(_ size: CGSize, hasLargeText: Bool = false) {
         self = if size.width < 600 {
             .phone
         } else if size.height < 500 {
             .low
-        } else if size.width > size.height, size.width >= 900, !hasLargeText {
-            .wide
+        } else if size.width > size.height, size.width >= 800, !hasLargeText {
+            size.height < 600 ? .wideAndLow : .wide
         } else {
             .tall
         }
     }
 
     var margin: CGFloat { self == .phone || self == .low ? Spacing.large : 20 }
+
+    var hasTwoSides: Bool { self == .wide || self == .wideAndLow }
+
+    /// For the lessons and the categories.
+    var hasSmallCards: Bool { self == .phone || self == .low || self == .wideAndLow }
 
     var categoryColumns: Int { self == .low || self == .tall ? 4 : 2 }
 
@@ -34,7 +41,7 @@ nonisolated enum HomeArrangement: Equatable {
         switch self {
         case .phone, .low: 112
         case .tall: 260
-        case .wide: nil
+        case .wide, .wideAndLow: nil
         }
     }
 }
@@ -63,7 +70,7 @@ nonisolated struct HomeLayout: Layout {
             view.sizeThatFits(ProposedViewSize(width: width, height: nil)).height
         }
 
-        guard arrangement == .wide else {
+        guard arrangement.hasTwoSides else {
             var y: CGFloat = 0
             return subviews.enumerated().map { index, view in
                 let frame = CGRect(x: 0, y: y, width: width, height: height(view, width))

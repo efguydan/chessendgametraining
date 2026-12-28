@@ -82,7 +82,7 @@ private struct NextPositionCard: View {
     @Environment(\.palette) private var palette
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    private var isStacked: Bool { arrangement == .wide || dynamicTypeSize.isAccessibilitySize }
+    private var isStacked: Bool { arrangement.hasTwoSides || dynamicTypeSize.isAccessibilitySize }
 
     var body: some View {
         let layout = isStacked
@@ -130,7 +130,7 @@ private struct LessonsCard: View {
     @Environment(\.palette) private var palette
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    private var isSmall: Bool { arrangement == .phone || arrangement == .low }
+    private var isSmall: Bool { arrangement.hasSmallCards }
 
     var body: some View {
         // Very large text needs the width.
@@ -214,10 +214,10 @@ private struct CategoryCard: View {
                     VStack(alignment: .leading, spacing: 1) {
                         // Breaks after "and" where it has to break.
                         Text(category.name.replacingOccurrences(of: " and", with: "\u{a0}and"))
-                            .textStyle(arrangement == .phone || arrangement == .low ? .rowTitle : .sectionTitle)
+                            .textStyle(arrangement.hasSmallCards ? .rowTitle : .sectionTitle)
                             .foregroundStyle(palette.ink)
                         Text("\(category.solved) of \(category.total)")
-                            .textStyle(arrangement == .phone || arrangement == .low ? .caption : .detail)
+                            .textStyle(arrangement.hasSmallCards ? .caption : .detail)
                             .foregroundStyle(palette.inkSecondary)
                             .contentTransition(.opacity)
                             .animation(Motion.progress, value: category.solved)
@@ -242,7 +242,7 @@ private struct CategoryCard: View {
     private var tile: some View {
         let isPair = category.pieces.count > 1
         return switch arrangement {
-        case .phone, .low:
+        case .phone, .low, .wideAndLow:
             PieceTile(pieces: category.pieces, width: 54, height: 46, pieceSize: isPair ? 27 : 40)
         case .tall:
             PieceTile(pieces: category.pieces, width: nil, height: 88, pieceSize: isPair ? 66 : 76)
