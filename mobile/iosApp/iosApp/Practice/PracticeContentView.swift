@@ -50,12 +50,12 @@ struct PracticeContentView: View {
                         status: state.status, isAsking: state.isAskingToFinish,
                         alignment: arrangement == .tall ? .leading : .center, remembersAnswer: $remembersAnswer
                     ) { onAction(.requestReply) }
-                    .modifier(HiddenByResult(isHidden: givesWay))
+                    .modifier(HiddenByResult(isHidden: givesWay, sheet: sheet))
                     PracticeTools(
                         state: state, remembersAnswer: remembersAnswer, onAction: onAction, onWayOn: leaveResult
                     )
                     .allowsHitTesting(leftResultAt == nil && !state.awaitsChoice)
-                    .modifier(HiddenByResult(isHidden: givesWay))
+                    .modifier(HiddenByResult(isHidden: givesWay, sheet: sheet))
                 }
                 .onGeometryChange(for: CGFloat.self, of: \.size.height) { contentHeight = $0 }
             }
@@ -124,7 +124,7 @@ private struct ResultPlace: ViewModifier {
 
 private struct HiddenByResult: ViewModifier {
     let isHidden: Bool
-    /// Also hides the view while this lies over a part of it. Half a row of moves tells nothing.
+    /// Also hides the view while this lies over a part of it, because half of it would be no use.
     var sheet: ResultSheetPosition?
 
     @State private var bottom: CGFloat = 0
