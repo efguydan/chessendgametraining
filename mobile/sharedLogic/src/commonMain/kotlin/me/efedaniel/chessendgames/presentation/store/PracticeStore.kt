@@ -357,11 +357,18 @@ public class PracticeStore internal constructor(
 
     private suspend fun advise(): Advice = coroutineScope {
         val minimumTime = launch { if (activity != PracticeActivity.FINDING_HINT) delay(pace) }
-        advisor.advise(
-            tree.game,
-            useTablebase = practiceSettings.useTablebase && isTablebaseReachable && !isSolvingTrivialPosition,
-            limit = searchLimit,
-        ).also { minimumTime.join() }
+        val knownMove = challenge.firstMove?.takeIf { isHelping && tree.current == null }
+        val advice = if (knownMove != null) {
+            Advice(knownMove, Advice.Outlook.UNKNOWN, mateIn = null)
+        } else {
+            advisor.advise(
+                tree.game,
+                useTablebase = practiceSettings.useTablebase && isTablebaseReachable && !isSolvingTrivialPosition,
+                limit = searchLimit,
+            )
+        }
+        minimumTime.join()
+        advice
     }
 
     private val searchLimit: SearchLimit

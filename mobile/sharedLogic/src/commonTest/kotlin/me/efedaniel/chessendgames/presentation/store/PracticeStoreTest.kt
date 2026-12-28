@@ -524,6 +524,27 @@ class PracticeStoreTest {
     }
 
     @Test
+    fun helpBeginsWithTheKnownFirstMove() = runTest {
+        // Left to itself, the engine would start with another move.
+        val engine = ScriptedEngine(mutableMapOf(0 to "g1h1", 1 to "h8h7", 2 to "g1h1"))
+        val harness = PracticeHarness(this, MATE_IN_TWO, engine, firstMove = "f6f7")
+        harness.act(PracticeUiAction.RequestHint)
+        assertEquals("f6f7", harness.state.hint?.uci)
+        assertTrue(harness.state.isAssisted)
+        assertTrue(engine.limits.isEmpty())
+        harness.act(PracticeUiAction.Solve)
+        assertEquals(listOf("Kf7", "Kh7", "Qh1#"), harness.sans)
+
+        // Also after coming back to the start, and never for the opponent.
+        harness.act(PracticeUiAction.GoToStart)
+        harness.act(PracticeUiAction.RequestHint)
+        assertEquals("f6f7", harness.state.hint?.uci)
+        val black = PracticeHarness(this, MATE_IN_TWO, engine, player = Side.BLACK, firstMove = "f6f7")
+        black.act(PracticeUiAction.Begin)
+        assertEquals(listOf("Qh1+"), black.sans)
+    }
+
+    @Test
     fun failedHelpDoesNotCount() = runTest {
         val harness = harness(MATE_IN_TWO)
         harness.act(PracticeUiAction.RequestHint)

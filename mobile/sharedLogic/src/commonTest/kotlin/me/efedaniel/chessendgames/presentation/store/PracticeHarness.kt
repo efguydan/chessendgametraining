@@ -59,6 +59,7 @@ internal class PracticeHarness(
     pace: Duration = Duration.ZERO,
     tablebase: FakeTablebase = FakeTablebase(),
     settings: PracticeSettings = PracticeSettings(useTablebase = false),
+    firstMove: String? = null,
 ) {
     val settings = FakeSettingsRepository(settings)
     val results = mutableListOf<Attempt>()
@@ -66,7 +67,7 @@ internal class PracticeHarness(
     val notices get() = events.filterIsInstance<PracticeUiEvent.Noticed>().map { it.notice }
 
     val store = PracticeStore(
-        challenge = Challenge(fen, goal, mateIn = null, moveLimit = moveLimit),
+        challenge = Challenge(fen, goal, mateIn = null, moveLimit = moveLimit, firstMove = firstMove?.let(Move::of)),
         player = player,
         settings = this.settings,
         advisor = MoveAdvisor(engine, tablebase),

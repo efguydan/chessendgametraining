@@ -5,6 +5,7 @@
 {"fen": "8/5p2/6k1/1p6/4P3/6P1/P7/3K4 b - - 0 1", "category": "loss", "dtm": null}
 {"fen": "8/1K6/3k1p2/3P1P2/8/1p6/1P6/8 b - - 0 1", "category": "win", "dtm": null}
 {"fen": "8/8/8/1p6/8/p1P5/P1P5/K2k4 w - - 0 1", "category": "loss", "dtm": null}
+{"fen": "8/3p2p1/P7/8/5pP1/8/K4k2/8 b - - 0 1", "category": "loss", "dtm": null}
 {"fen": "8/2Q5/8/3P4/P3k3/5pp1/8/5K2 b - - 0 1", "category": "loss", "dtm": null}
 {"fen": "8/7K/2k5/6qp/4P3/1Q6/4P3/8 b - - 0 1", "category": "draw", "dtm": null}
 {"fen": "8/3k4/p2P3p/P6P/3K4/8/8/8 b - - 0 1", "category": "draw", "dtm": null}
@@ -17,6 +18,7 @@
 {"fen": "4K3/8/8/1p6/B1P1p1k1/5b2/8/8 w - - 0 1", "category": "loss", "dtm": null}
 {"fen": "8/1K1p4/3P4/8/k7/1p6/8/1b5B w - - 0 1", "category": "loss", "dtm": null}
 {"fen": "8/2p5/3k4/PK5B/1b6/1P6/8/8 b - - 0 1", "category": "draw", "dtm": null}
+{"fen": "8/8/7p/1Q3k2/8/7K/2p2bP1/8 b - - 0 1", "category": "loss", "dtm": null}
 {"fen": "5b2/8/6p1/8/3p4/3P3k/4Kp2/8 w - - 0 1", "category": "loss", "dtm": null}
 {"fen": "3Nk3/5pK1/8/8/8/4N3/8/8 w - - 0 1", "category": "cursed-win", "dtm": 121}
 {"fen": "3Nk3/5p2/7K/8/8/4N3/8/8 w - - 0 1", "category": "cursed-win", "dtm": 119}
@@ -35,6 +37,9 @@
 {"fen": "8/Nb6/1kpK4/8/8/2P5/2P5/8 b - - 0 1", "category": "win", "dtm": null}
 {"fen": "6k1/2p4p/5B1P/7P/6K1/8/8/8 b - - 0 1", "category": "draw", "dtm": null}
 {"fen": "6nk/2p5/3B1PKP/8/8/8/8/8 b - - 0 1", "category": "loss", "dtm": null}
+{"fen": "8/8/2n5/1k6/4p3/2QpP3/K7/8 b - - 0 1", "category": "loss", "dtm": null}
+{"fen": "3k4/8/1K6/8/p5p1/6Bp/1P6/8 w - - 0 1", "category": "win", "dtm": null}
+{"fen": "8/8/3p4/1P1pP3/2P5/8/2K1k3/8 b - - 0 1", "category": "loss", "dtm": null}
 {"fen": "7K/4k2P/7P/7B/4p3/4p3/8/8 b - - 0 1", "category": "loss", "dtm": null}
 {"fen": "4n3/7P/8/3K4/1b5B/pk6/8/8 w - - 0 1", "category": "draw", "dtm": null}
 {"fen": "8/2b5/3nK2P/8/1k5B/p7/8/8 w - - 0 1", "category": "draw", "dtm": null}
@@ -63,6 +68,7 @@
 {"fen": "8/2R5/K7/P7/P7/8/1r4p1/3k4 b - - 0 1", "category": "win", "dtm": null}
 {"fen": "8/kp6/8/8/r4Kp1/8/1p5p/8 w - - 0 1", "category": "loss", "dtm": null}
 {"fen": "8/8/6R1/3k4/1p6/5rp1/8/K4R2 b - - 0 1", "category": "win", "dtm": null}
+{"fen": "6Q1/P1k5/6K1/r7/8/6R1/8/7r b - - 0 1", "category": "loss", "dtm": null}
 {"fen": "8/5K2/7R/3k1p1r/1R6/8/5P2/8 b - - 0 1", "category": "draw", "dtm": null}
 {"fen": "k7/8/8/8/1p6/3R4/rP6/1rK5 w - - 0 1", "category": "draw", "dtm": null}
 {"fen": "2R5/7k/P4p2/8/5P2/7K/8/4q3 w - - 0 1", "category": "loss", "dtm": null}
@@ -120,6 +126,8 @@
 {"fen": "8/8/8/7q/8/7p/1RPB4/k1K5 w - - 0 1", "category": "draw", "dtm": null}
 {"fen": "8/4p2R/7B/8/8/3qP3/8/4k1K1 w - - 0 1", "category": "loss", "dtm": null}
 {"fen": "2q5/8/8/8/3k4/1p6/2P1K2B/7R w - - 0 1", "category": "loss", "dtm": null}
+{"fen": "8/P7/3nk3/5n2/b7/K2n4/8/8 w - - 0 1", "category": "draw", "dtm": null}
 {"fen": "7k/2p2q2/7K/1P2N3/4p3/8/8/8 w - - 0 1", "category": "draw", "dtm": null}
 {"fen": "6k1/1p6/1PP3K1/b7/8/8/8/7r w - - 0 1", "category": "win", "dtm": null}
 {"fen": "1r6/1k6/8/7Q/p7/4p3/4P3/K7 b - - 0 1", "category": "loss", "dtm": null}
+{"fen": "8/2B5/8/6pp/7k/7P/6P1/6K1 b - - 0 1", "category": "loss", "dtm": null}

@@ -83,19 +83,26 @@ private class CorrectionsJson(val version: Int, val corrections: Map<String, Cor
     }
 }
 
-/** Hides a position, or gives it another goal or an en passant square. The reason is for people who read the file. */
+/**
+ * Hides a position, or gives it another goal or an en passant square. A position that is not hidden can have a first
+ * move, with or without another correction. The reason is for people who read the file.
+ */
 @Serializable
 private class CorrectionJson(
     val hide: Boolean = false,
     val goal: GoalJson? = null,
     val fen: String? = null,
     val mateIn: Int? = null,
+    /** In standard notation. */
+    val firstMove: String? = null,
     val reason: String,
 ) {
     fun check(original: String) {
-        require(listOf(hide, goal != null, fen != null).count { it } == 1) { "not one correction for $original" }
+        val count = listOf(hide, goal != null, fen != null).count { it }
+        require(count == 1 || count == 0 && firstMove != null) { "not one correction for $original" }
         require(reason.isNotBlank()) { "no reason to correct $original" }
-        require(!hide || mateIn == null) { "moves to mate for $original, which is hidden" }
+        require(count == 1 && !hide || mateIn == null) { "moves to mate for $original, which has no new goal" }
+        require(!hide || firstMove == null) { "a first move for $original, which is hidden" }
         fen?.let { checkEnPassant(original, it) }
     }
 
@@ -115,7 +122,15 @@ private class CorrectionJson(
     fun applied(position: EndgamePosition): EndgamePosition? {
         if (hide) return null
         require(goal?.goal != position.goal) { "the same goal for ${position.fen}" }
-        return position.copy(fen = fen ?: position.fen, goal = goal?.goal ?: position.goal, mateIn = mateIn)
+        val hasNewGoal = goal != null || fen != null
+        return position.copy(
+            fen = fen ?: position.fen,
+            goal = goal?.goal ?: position.goal,
+            mateIn = if (hasNewGoal) mateIn else position.mateIn,
+            firstMove = firstMove?.let { move ->
+                requireNotNull(Board(fen ?: position.fen).move(move)) { "no move $move in ${position.fen}" }
+            },
+        )
     }
 
     private companion object {

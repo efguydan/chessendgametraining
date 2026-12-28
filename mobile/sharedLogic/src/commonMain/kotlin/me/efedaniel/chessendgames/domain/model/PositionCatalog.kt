@@ -19,6 +19,8 @@ public data class EndgamePosition(
     val mateIn: Int?,
     /** Only for positions from the catalogue, and only where it is known. */
     val composer: Composer? = null,
+    /** The move to start with, only where the app's engine does not find it by itself. */
+    val firstMove: Move? = null,
 )
 
 public data class EndgameSubcategory(val name: String, val games: List<EndgamePosition>)
