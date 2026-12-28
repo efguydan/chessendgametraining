@@ -66,7 +66,7 @@ What the code takes for granted today. Update this list in the same change that 
 - Scores are from the side to move's point of view. Mate distances are in moves, not half-moves, and count the move the engine chose. *Checked by `MoveAdvisorTest`.*
 - The app creates one engine. Creating two at the same time is not safe.
 - Below 15 centipawns the engine does not consider a side to be winning.
-- For a hint, 2 pawns ahead is enough to believe in a win, and 1 behind is still a draw. Of 1,179 first hints whose score was good enough, 3 were wrong. *Measured in December 2026, see [How good the hints are](../../content/README.md#how-good-the-hints-are). No test covers it.*
+- For a hint, 2 pawns ahead is enough to believe in a win, and 1 behind is still a draw. Of 3,229 first hints whose score was good enough, 4 were wrong. *Measured in December 2026, see [How good the hints are](../../content/README.md#how-good-the-hints-are). No test covers it.*
 - The slowest iPhone that runs the app searches about 1.5 million positions a second, a third of what a Mac with an M5 Pro does. The limits of hints were chosen for that. *Taken from general benchmarks, and not measured on a phone.*
 - The engine remembers only the game it is in. A search from another starting position begins with nothing. *Checked by `StockfishEngineTests`.*
 

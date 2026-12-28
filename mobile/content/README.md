@@ -184,7 +184,11 @@ With seven pieces or fewer and a connection, hints come from the tablebase. Othe
 | --- | --- | --- | --- | --- |
 | 583 positions with more than seven pieces | 111 | 45 | 17 | 0 |
 | 2,856 smaller ones, without a connection | 228 | 55 | not measured | 23 |
-| 320 mate puzzles in 3 to 10 moves, not solved in time | 95 | 51 | 17 | 6 |
+| 320 mate puzzles in 3 to 10 moves, drawn at random, without a connection | 95 | 51 | 17 | 6 |
+| All 660 mate puzzles in 3 to 10 moves with six or seven pieces, with a connection | 135 | 70 | 22 | 2 |
+
+- **Larger positions:** the 0 counts the 12 stored first moves. Without them, 9 hints would still be wrong, and 1 is not clear.
+- **Mate puzzles:** a hint is wrong when the mate comes too late after it. The tablebase does not prevent that. It says which moves win, but with six or seven pieces often not how soon.
 
 An engine that had searched other positions before was wrong about as often, but in other positions. At Strong, 6 to 10 hints were wrong only then, and 7 to 9 only without. Now the engine forgets other positions first.
 
@@ -216,7 +220,7 @@ At Deepest a game takes long, so we tried only the 17 positions with a bad first
 
 Searching for up to 8 seconds at every move, also when the goal seems out of reach, helped in only one of the nine.
 
-**Why it works.** Most of the bad hints came with a score that did not fit: level in a position that is won. More time helped in nearly all of them. When a search ends with a score that fits, its move can be trusted: 1 of 561 was wrong in larger positions, and 2 of 618 in smaller ones.
+**Why it works.** Most of the bad hints came with a score that did not fit: level in a position that is won. More time helped in nearly all of them. When a search ends with a score that fits, its move can be trusted: 1 of 559 was wrong in larger positions, and 3 of 2,670 in smaller ones.
 
 **First moves.** `corrections.json` has the first move of 12 positions. In 10 the engine did not find it in 8 seconds on the slowest iPhone, and in 2 it needed most of that time. One more needs 7 seconds there, and has no stored move because Stockfish's line never comes down to seven pieces: `2k4r/Kp5P/1R1R3P/8/8/7r/1p6/8 w - - 0 1`.
 

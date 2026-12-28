@@ -29,6 +29,7 @@ di/                   AppGraph, bindings, dispatchers; createIosAppGraph in iosM
 - If one move keeps the result, that is the move.
 - If several do, the engine picks among them. Should it pick a move that spoils the result, the shortest known win is played instead, or the tablebase's first draw.
 - A win that the fifty-move rule prevents counts as a draw, for the position and for every move.
+- If the tablebase does not know the result, the engine answers as if it had not been asked.
 - If the tablebase cannot be reached, the engine answers and the advice says so.
 
 ### How long the engine searches
@@ -40,11 +41,11 @@ di/                   AppGraph, bindings, dispatchers; createIosAppGraph in iosM
 
 If the time is up before the score fits, `Advice` is `isDoubtful`, and the goal is probably out of reach. `PracticeStore` then allows only 2 seconds for each further search, until a score fits again, or the player goes somewhere else in the line or restarts. Otherwise solving a lost position would keep the phone busy for minutes.
 
-When the tablebase already knows the result, the engine only chooses among moves that keep it, so the search ends at the depth whatever the score.
+When the tablebase knows the result, the engine only chooses among moves that keep it, so the search ends at the depth whatever the score. A mate puzzle is the exception. With six or seven pieces the tablebase often does not say how far the mate is, so the engine still goes on until it sees one in time.
 
 At the start of a position with a `firstMove`, a hint and solving use that move and ask nobody. It is the only move that is stored.
 
-The engine remembers what it has searched. That helps within a game, but after other positions it could suggest a worse move. So it forgets everything when a search begins from another starting position.
+The engine remembers what it has searched. That helps within a game, and it means that a hint can change what the opponent finds next, although the opponent's limits stay the same. After other positions it could suggest a worse move, so it forgets everything when a search begins from another starting position.
 
 [How good the hints are](../../content/README.md#how-good-the-hints-are) has the measurements behind these numbers.
 
@@ -64,7 +65,7 @@ The engine remembers what it has searched. That helps within a game, but after o
 - **Activity.** The store is idle, replying, finding a hint or solving. Moving needs it to be idle.
 - **Before the start.** Some positions begin right after a pawn's double step, which the player can answer by taking en passant. The pieces alone do not show that, so `stepBeforeStart` has the step at the start of the line, and `lastMove` marks it on the board. It comes from the FEN, for every kind of challenge, and only when the capture is legal and a pawn can have made the step. It is no move of the game: `line` and the PGN do not have it, and nothing steps back before the start.
 - **Interrupting.** Going to another move and solving also work while the opponent thinks. Both stop the search. After going to another move, the opponent waits to be asked, except at the start of the game. After a solve that was stopped, the opponent replies without being asked.
-- **Pace.** A reply takes at least 450 ms to appear, so it can be followed by eye. Hints appear at once.
+- **Pace.** A reply takes at least 450 ms to appear, so it can be followed by eye. A hint appears as soon as it is found.
 - **Waiting for a reply.** After stepping back or a failed search it can be the opponent's turn with nothing coming. `canRequestReply` says so. The player can ask with `RequestReply`, or move for the opponent.
 - **A hint takes its time.** Most take well under a second, and a few up to 8. The activity shows that it is searching, and `Stop` ends it at once.
 - **Assisted.** A hint, solving, or moving for the opponent marks the attempt, and its result is not recorded. Help counts when it arrives, so stopping in time leaves the attempt clean, also when the solver has only made the opponent's reply. Finishing a trivially won position automatically does not count as help.
