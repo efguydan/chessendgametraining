@@ -9,7 +9,7 @@ Chess Endgames Training is a Kotlin Multiplatform app with a native UI on each p
 | `mobile/sharedLogic` | Chess rules, positions, lessons, game flow, tablebase client, settings, progress | Kotlin |
 | `mobile/engine` | Stockfish behind a C interface, and `StockfishKit`, its Swift wrapper | C++, C, Swift |
 | `mobile/iosApp` | [The iOS app](ios.md): screens, sound, haptics, and the adapter that connects the other two | Swift |
-| `mobile/content` | The lessons, with a check of them against the tablebase, and the composers and corrections of the positions. See [the README](../../content/README.md) | JSON, Python |
+| `mobile/content` | The lessons, with a check of them against the tablebase and Stockfish, and the composers and corrections of the positions. See [the README](../../content/README.md) | JSON, Python |
 | `mobile/website` | [The public website](website.md): its pages and its settings for Cloudflare | HTML, CSS |
 | `code/src/static` | Upstream's position files, read in place and never copied | JSON |
 

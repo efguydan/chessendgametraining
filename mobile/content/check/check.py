@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Checks ../lessons.json and ../approaches.json against the Lichess tablebase. The README next to them says how to run it."""
+"""Checks ../lessons.json and ../approaches.json against the Lichess tablebase, and their good moves against what Stockfish
+says. The README next to them says how to run it."""
 import functools, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
-import chess
+import chess, chess.engine
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 LESSONS = os.path.join(ROOT, "..", "lessons.json")
 APPROACHES = os.path.join(ROOT, "..", "approaches.json")
 UPSTREAM = os.path.join(ROOT, "..", "..", "..", "code", "src", "static")
 CACHE = os.path.join(ROOT, "tablebase-cache.jsonl")
+ANSWERS = os.path.join(ROOT, "engine-answers.jsonl")
 OFFLINE = "--offline" in sys.argv
 VERBOSE = "-v" in sys.argv
 problems, notes = [], []
@@ -108,6 +110,58 @@ def after(f, line):
     for s in line.split():
         b.push_san(s)
     return b
+
+
+# ------------------------------------------------------------------ what Stockfish thinks of the good moves
+STOCKFISH = sys.argv[sys.argv.index("--stockfish") + 1] if "--stockfish" in sys.argv else None
+answers = {(a["fen"], a["move"]): a for a in map(json.loads, open(ANSWERS))} if os.path.exists(ANSWERS) else {}
+judged = set()
+
+# A level score is less than one pawn. But Stockfish does not see that the wrong bishop cannot win: it says up to 1.5 pawns
+# however long it searches. The tablebase proves those draws.
+LEVEL = {"wrong-bishop": 200}
+
+
+def agrees(answer, goal, lesson):
+    """The score is for the side that plays the move. A win needs a mate or five pawns, and a draw a level score."""
+    mate, cp = answer.get("mate"), answer.get("cp")
+    if goal == "win":
+        return mate > 0 if mate is not None else cp >= 500
+    return mate is None and abs(cp) < LEVEL.get(lesson, 100)
+
+
+def judge(where, b, san, goal):
+    """A lesson calls this move good. Stockfish has to agree that it keeps the goal, unless the move ends the game."""
+    m, over, lesson = b.parse_san(san), b.copy(), re.split("[ :]", where)[0]
+    over.push(m)
+    if over.is_game_over():
+        return
+    k = key(b.fen()), b.san(m)
+    judged.add(k)
+    if k not in answers and STOCKFISH:
+        answers[k] = {"fen": k[0], "move": k[1], **ask_stockfish(chess.Board(k[0] + " 0 1"), m, goal, lesson)}
+        with open(ANSWERS, "a") as f:
+            f.write(json.dumps(answers[k]) + "\n")
+    if k not in answers:
+        bad(where, f"no answer of Stockfish for {k[1]} in {k[0]} (run with --stockfish)")
+    elif not agrees(answers[k], goal, lesson):
+        bad(where, f"Stockfish does not agree that {k[1]} in {k[0]} keeps the {goal}: {answers[k]}")
+
+
+def ask_stockfish(b, m, goal, lesson):
+    """Searches 20 million positions, and ten and a hundred times as many while the score does not fit."""
+    with chess.engine.SimpleEngine.popen_uci([STOCKFISH], timeout=60) as engine:
+        engine.configure({"Threads": 1, "Hash": 1024})
+        for nodes in (20_000_000, 200_000_000, 2_000_000_000):
+            with engine.analysis(b, chess.engine.Limit(nodes=nodes), root_moves=[m], game=object()) as search:
+                found = [dict(i) for i in search if "score" in i and not i.get("lowerbound") and not i.get("upperbound")][-1]
+            score = found["score"].pov(b.turn)
+            answer = {"mate": score.mate()} if score.is_mate() else {"cp": score.score()}
+            answer["depth"] = found["depth"]
+            print(f"{b.fen()} {b.san(m)}: {answer}", flush=True)
+            if agrees(answer, goal, lesson):
+                break
+    return answer
 
 
 # ------------------------------------------------------------------ king and pawn against king, solved here from scratch
@@ -689,7 +743,26 @@ def free_squares(b, s):
 UNPROVEN = ("fact", "advice")                      # say where a sentence comes from or that it was read, and prove nothing
 
 
+def good_moves(where, c):
+    """The moves that a claim names and that keep a win or a draw. The others are the mistakes that a text warns of."""
+    if c[0] not in ("keep", "move", "best", "slower", "prove", "line") or c[-1] in ("loss", "notwin"):
+        return
+    b = board_of(c[1])
+    side, goal = b.turn, "win" if c[0] == "prove" else result(b)
+    if goal not in ("win", "draw"):
+        return
+    if c[0] == "line":
+        for s in c[2].split():
+            if b.turn == side:
+                judge(where, b, s, goal)
+            b.push_san(s)
+    elif c[0] != "move" or c[3] == goal:
+        for s in (c[3] if c[0] == "slower" else c[2]).split():
+            judge(where, b, s, goal)
+
+
 def claim(where, c):
+    good_moves(where, c)
     kind = c[0]
     if kind == "general":
         e = general_cached(c[1])
@@ -1350,6 +1423,8 @@ def main_lines():
             if b.san(m) != k["move"]:
                 bad(w, f"{k['move']} should be written {b.san(m)}")
             small = chess.popcount(b.occupied) <= 7
+            if b.turn == side:
+                judge(w, b, k["move"], goal)
             if small and b.turn == side and k["move"] not in keepers(b):
                 bad(w, f"{k['move']} throws away the {goal}")
             if not small and b.turn == side:
@@ -1389,6 +1464,8 @@ def hints(rows):
         wrong = [m for m in h["moves"].split() if m not in keep]
         if wrong or not h["moves"]:
             bad(v, f"the hint points to {wrong or 'no move'}, but the result is kept by {keep}")
+        for m in h["moves"].split():
+            judge(v, chess.Board(p["fen"]), m, p["goal"])
     for k in said:
         bad(str(k), "hint without a position")
 
@@ -1419,6 +1496,8 @@ if __name__ == "__main__":
     marks()
     claims()
     hints(rows)
+    for fen, move in answers.keys() - judged:
+        bad("engine-answers.jsonl", f"no lesson needs the answer for {move} in {fen}")
     manual = by_hand()
     if VERBOSE:
         for v, p, r, keep, n, q in rows:
@@ -1433,6 +1512,7 @@ if __name__ == "__main__":
     long = sorted((p["mateIn"], v) for v, p, *_ in rows if "mateIn" in p)[::-1][:4]
     print("  longest wins to mate: " + ", ".join(f"{v} {n} moves" for n, v in long))
     print(f"\n{len(DATA['lessons'])} lessons, {len(rows)} positions, {len(SHORT)} short lessons, {len(CLAIMS['claims'])} claims, {len(CLAIMS['hints'])} hints, {len(manual)} sentences that no check covers (--manual)")
+    print(f"{len(judged)} good moves that Stockfish judged")
     print(f"{len(used)} tablebase positions used, {asked} asked now, {time.time() - t0:.1f} s")
     if problems:
         print(f"\n{len(problems)} PROBLEMS")
