@@ -206,7 +206,7 @@ At Deepest a game takes long, so we tried only the 17 positions with a bad first
 
 **What is left.** In these positions the first hint is right, but a later one can give the goal away, because the way to it is long:
 
-- also with a connection:
+- also with a connection. These five stay in the app, because the player can still solve them:
   - `3b3k/1B4p1/1P1p2P1/4P3/8/3p4/8/2K5 w - - 0 1`
   - `8/p7/k7/1pP2B2/1P1B4/8/8/2n1K2b w - - 0 1`
   - `8/6K1/8/4B2B/8/p4P2/rp6/k7 w - - 0 1`
