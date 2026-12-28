@@ -6,7 +6,7 @@ struct BundledTextTests {
     private let bundle = Bundle(for: AppServices.self)
     private nonisolated static let files = [
         "LICENSE", "AUTHORS", "Apache-2.0.txt", "Chess-pieces-BSD.txt", "ThreeTen-BSD.txt", "Figtree-OFL.txt",
-        "Kenney-License.txt", "Harmony-NOTICE.txt", "Unicode.txt", "MPMC-queue-BSD.txt"
+        "Kenney-License.txt", "CC0-1.0.txt", "Harmony-NOTICE.txt", "Unicode.txt", "MPMC-queue-BSD.txt"
     ]
 
     @Test(arguments: files) func everyTextIsInTheAppAndLosesNoWord(file: String) throws {
@@ -47,22 +47,50 @@ struct BundledTextTests {
     }
 
     @Test func theEndgamePositionsAreCredited() throws {
-        let credit = try #require(Credit.all.first { $0.name == "Endgame positions" })
-        let text = try #require(credit.text)
-        var words = "", links: [String] = []
-        for block in text() {
-            switch block {
-            case .text(let paragraph): words += paragraph
-            case .link(_, let url): links.append(url.absoluteString)
-            case .heading, .file: break
-            }
-        }
+        let (words, links, _) = try content(of: "Endgame positions")
         for name in ["M. Croitor", "D. Kofránek", "no licence text"] { #expect(words.contains(name)) }
         #expect(links == [
             "https://github.com/mcroitor/endgame.md",
             "https://github.com/supertorpe/chessendgametraining/issues/102",
             "https://github.com/efguydan/chessendgametraining/issues"
         ])
+    }
+
+    /// Each source of sounds says which sets it is in, and has its licence.
+    @Test func theSoundsAreCredited() throws {
+        let pieces = try content(of: "Piece sounds")
+        #expect(pieces.words.contains("Wood") && pieces.words.contains("Felt"))
+        #expect(pieces.links == ["https://freesound.org/people/simone_ds/sounds/366065/"])
+
+        let instruments = try content(of: "Instrument sounds")
+        for name in ["Felt", "Wood", "Marimba"] { #expect(instruments.words.contains(name)) }
+        #expect(instruments.links == ["https://github.com/sgossner/VCSL"])
+
+        for credit in [pieces, instruments] {
+            let licence = try #require(credit.licence).paragraphs.map(\.text)
+            #expect(licence.first == "Creative Commons Legal Code")
+            #expect(licence.contains("CC0 1.0 Universal"))
+            #expect(licence.last?.contains("this CC0 or use of the Work") == true)
+        }
+
+        let plain = try content(of: "Interface Sounds")
+        #expect(plain.words.contains("Plain"))
+        #expect(plain.licence?.paragraphs.contains { $0.text.contains("Kenney") } == true)
+    }
+
+    private func content(of name: String) throws -> (words: String, links: [String], licence: BundledText?) {
+        let credit = try #require(Credit.all.first { $0.name == name })
+        let text = try #require(credit.text)
+        var content: (words: String, links: [String], licence: BundledText?) = ("", [], nil)
+        for block in text() {
+            switch block {
+            case .text(let paragraph): content.words += paragraph
+            case .link(_, let url): content.links.append(url.absoluteString)
+            case .file(let file): content.licence = file
+            case .heading: break
+            }
+        }
+        return content
     }
 
     /// The Apache License asks for this notice, because Kotlin/Native has code from Apache Harmony.

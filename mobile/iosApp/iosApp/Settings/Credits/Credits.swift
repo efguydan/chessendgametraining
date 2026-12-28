@@ -91,8 +91,33 @@ extension Credit {
         Credit(name: "Figtree", detail: "Typeface, by The Figtree Project Authors", licence: "OFL 1.1") {
             [.file(.figtreeOFL)]
         },
+        Credit(name: "Piece sounds", detail: "By simone_ds, cut and softened", licence: "CC0") {
+            [
+                .text(
+                    "simone_ds shared a recording of chess pieces on freesound. Wood uses it for moves, captures and "
+                        + "checks. Felt uses the same recording, softened."
+                ),
+                .link("The recording on freesound", url("https://freesound.org/people/simone_ds/sounds/366065/")),
+                .heading("Licence"),
+                .file(.cc0)
+            ]
+        },
+        Credit(
+            name: "Instrument sounds", detail: "Vibraphone, marimba and wood block, by Versilian Studios",
+            licence: "CC0"
+        ) {
+            [
+                .text(
+                    "They come from the Versilian Community Sample Library, and were cut, joined and partly retuned. "
+                        + "The vibraphone is in Felt, the wood block in Wood, and Marimba uses nothing else."
+                ),
+                .link("Versilian Community Sample Library", url("https://github.com/sgossner/VCSL")),
+                .heading("Licence"),
+                .file(.cc0)
+            ]
+        },
         Credit(name: "Interface Sounds", detail: "By Kenney, made quieter and shorter", licence: "CC0") {
-            [.file(.kenneyCC0)]
+            [.text("These are the sounds of Plain."), .file(.kenneyCC0)]
         }
     ]
 

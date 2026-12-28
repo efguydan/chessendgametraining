@@ -66,6 +66,7 @@ extension BundledText {
     static let unicode = BundledText(file: "Unicode.txt")
     static let queueBSD = BundledText(file: "MPMC-queue-BSD.txt")
     static let figtreeOFL = BundledText(file: "Figtree-OFL.txt")
+    static let cc0 = BundledText(file: "CC0-1.0.txt")
     static let kenneyCC0 = BundledText(file: "Kenney-License.txt")
     static let stockfishAuthors = BundledText(file: "AUTHORS")
 }
