@@ -16,6 +16,7 @@
 {"fen": "8/B7/4Pb1p/1p3P1k/4K3/2p5/6P1/8 w - - 0 1", "cp": 829, "depth": 40, "sure": "very likely", "line": "Kf4 Bg5+ Kg3 c2 Be3 Bxe3 e7 Bf2+ Kh3 Kg5 e8=Q Kxf5 Qxb5+", "end": "8/8/7p/1Q3k2/8/7K/2p2bP1/8 b - - 0 1"}
 {"fen": "8/5p2/3k4/5P2/2Bp1pP1/1p1P4/1KP4b/8 w - - 0 1", "cp": -969, "depth": 46, "sure": "very likely", "line": "Ba6 Kc7 Bc4 Kc6 g5 f3 g6 Be5 f6 fxg6 f7 Bg7 Be6 bxc2 Kxc2 Kd6 f8=Q+ Bxf8 Bg4 f2 Bh3 Ke5 Kd2 Kf4 Ke2 Kg3 Be6 Kg2 Bh3+ Kxh3", "end": "5b2/8/6p1/8/3p4/3P3k/4Kp2/8 w - - 0 1"}
 {"fen": "8/6pp/p5n1/8/8/P5PK/5kNP/8 w - - 0 1", "cp": -546, "depth": 40, "sure": "very likely", "line": "a4 Kf3 Ne1+ Ke4 g4 Ne5 Kg3 a5 h4 g6 g5 Ke3 Ng2+ Kd3 Kf4 Nd7 Ne1+ Kc4 Nf3 Nc5 Ne5+ Kd5 Ng4 Nxa4 Nf6+ Kd4 Nxh7 Nc5 Nf8 Nd3+ Kg3 a4 h5 Ne5 h6 Nf7 Nxg6", "end": "8/5n2/6NP/6P1/p2k4/6K1/8/8 b - - 0 1"}
+{"fen": "4n3/2p3p1/3k2pp/P5P1/P5N1/6K1/P7/8 w - - 0 1", "cp": 872, "depth": 40, "sure": "very likely", "line": "Nf6 Nxf6 gxf6 gxf6 a6 Kc6 a5 f5 Kf4 h5 Kg5 h4 Kxh4 f4 Kg4 g5 a4 Kd7 a7 f3 a8=Q f2 Qf8 c6 Kxg5", "end": "5Q2/3k4/2p5/P5K1/P7/8/5p2/8 b - - 0 1"}
 {"fen": "8/8/pPp1p1P1/P3k1N1/2n1P3/8/3p4/7K w - - 0 1", "cp": 0, "depth": 105, "sure": "very likely", "line": "Nf3+ Kf6 Nxd2 Nxa5 Nc4 Nb7 Nd6 Nc5 b7 Nd7 Nc4 Nb8 Kg2 Kxg6 Kf3 Kf6 Kf4 c5 Nb6 e5+ Kg4 a5 Kh5 Ke6 Nc4 a4 Kg6 Kd7 Kf5 Kc7 Kxe5 Kxb7", "end": "1n6/1k6/8/2p1K3/p1N1P3/8/8/8 w - - 0 1"}
 {"fen": "8/kp5n/8/7P/p7/5P2/7K/5B2 w - - 0 1", "cp": 0, "depth": 109, "sure": "very likely", "line": "Bc4 Kb6 Bg8 Nf8 h6 Kc5 h7 Nxh7", "end": "6B1/1p5n/8/2k5/p7/5P2/7K/8 w - - 0 1"}
 {"fen": "8/8/P1k5/5b2/5p1p/2N2P2/4K3/8 w - - 0 1", "cp": 0, "depth": 121, "sure": "very likely", "line": "Nd5 Bd3+ Kf2 Bxa6", "end": "8/8/b1k5/3N4/5p1p/5P2/5K2/8 w - - 0 1"}
@@ -70,6 +71,7 @@
 {"fen": "8/3N4/6r1/4p3/1P1k1p2/4N3/1P3K2/8 w - - 0 1", "cp": 1, "depth": 116, "sure": "very likely", "line": "Nf5+ Kc4 Nxe5+ Kxb4", "end": "8/8/6r1/4NN2/1k3p2/8/1P3K2/8 w - - 0 1"}
 {"fen": "8/3N4/5N2/3p1kP1/3p4/3r4/7P/2K5 w - - 0 1", "cp": 1, "depth": 101, "sure": "very likely", "line": "g6 Rc3+ Kb2 Rh3 g7 Rxh2+ Kc1 Rg2 g8=Q Rxg8", "end": "6r1/3N4/5N2/3p1k2/3p4/8/8/2K5 w - - 0 1"}
 {"fen": "8/3pkN2/N5P1/4p3/8/4rP2/8/5K2 w - - 0 1", "cp": 0, "depth": 93, "sure": "very likely", "line": "Nh6 Rxf3+ Ke2 Rc3 g7 Rc8 g8=R Rxg8", "end": "6r1/3pk3/N6N/4p3/8/8/4K3/8 w - - 0 1"}
+{"fen": "4k3/8/2r1pP2/4K1P1/8/7p/2N4N/8 w - - 0 1", "cp": 836, "depth": 37, "sure": "very likely", "line": "Nd4 Ra6 g6 Ra5+ Kxe6 Ra6+ Ke5 Ra5+ Kd6 Ra7 Ndf3 Ra6+ Ke5 Ra5+ Ke6 Kf8 Ne5 Ra6+ Kf5 Kg8 Nhg4 Ra7 Nc6 Ra5+ Nxa5", "end": "6k1/8/5PP1/N4K2/6N1/7p/8/8 b - - 0 1"}
 {"fen": "1N6/5pP1/7p/8/3N2K1/8/1r5k/8 w - - 0 1", "cp": 0, "depth": 116, "sure": "very likely", "line": "Nf3+ Kh1 g8=Q Rg2+ Kh3 Rxg8", "end": "1N4r1/5p2/7p/8/8/5N1K/8/7k w - - 0 1"}
 {"fen": "8/4N3/1r6/4p3/2p1k3/8/2P1K3/3N4 w - - 0 1", "cp": 1, "depth": 107, "sure": "very likely", "line": "Nc3+ Kd4 Na4 Rb3 cxb3", "end": "8/4N3/8/4p3/N1pk4/1P6/4K3/8 b - - 0 1"}
 {"fen": "5N2/p4p2/k3P3/2K5/5N2/8/8/4r3 w - - 0 1", "cp": 0, "depth": 127, "sure": "very likely", "line": "Nd3 Rxe6", "end": "5N2/p4p2/k3r3/2K5/8/3N4/8/8 w - - 0 1"}

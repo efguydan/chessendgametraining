@@ -74,7 +74,7 @@ class PositionCatalogTest {
         assertEquals(3571, upstreamCatalog.count)
         assertEquals(upstreamCatalog.count, upstream.size)
         assertEquals(bundledCatalog.count, bundled.size)
-        assertEquals(135, lines.size)
+        assertEquals(137, lines.size)
         assertEquals(113, lines.count { "\"hide\"" in it })
         assertEquals(113 + 2, (upstream.keys - bundled.keys).size)
 
@@ -107,7 +107,7 @@ class PositionCatalogTest {
     @Test
     fun someBundledPositionsHaveAFirstMove() {
         val moves = bundledPositions.mapNotNull { position -> position.firstMove?.let { position.fen to it.uci } }.toMap()
-        assertEquals(10, moves.size)
+        assertEquals(12, moves.size)
         assertEquals("h5h6", moves["8/2p3p1/5pp1/P1kP3P/8/5K2/P7/8 w - - 0 1"])
         // The tablebase knows the moves of smaller positions.
         assertTrue(moves.keys.all { Board(it).pieceCount > 7 })
