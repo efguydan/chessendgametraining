@@ -2,6 +2,14 @@
 
 One short entry per merged pull request, newest first.
 
+## The result hides what it covers (December 2026)
+
+- **Landed:** on a phone held upright, the row of moves, the status and the buttons hide while the sheet with the result lies over a part of them. On the large iPhone, half of the row looked out above the sheet, which the screenshots had shown. They come back while the sheet is pulled down, and when it goes. The third screenshot of both iPhones is new. `make_pictures` waits longer before each one, because on a busy Mac the bar at the bottom could still be there.
+- **Decisions:** the rule compares the sheet's upper edge with what is behind it, and names no device. The five larger positions where a later hint can go wrong stay in the app.
+- **Follow-ups:** none.
+- **Review (Opus, xhigh):** no mistake in the code. With the largest text the status looked out below the sheet, so the rule holds for the status and the buttons too.
+- **Verified:** every way the sheet goes, on four sizes of iPhone and on iOS 18.6, 26.5 and 27.2, with large text, and the redraws while it is pulled. App tests on iOS 27.2 and 26.5. No test holds the wiring between sheet and row: look at it by hand after a change there. Not verified: VoiceOver by ear, and a real iPhone.
+
 ## Better hints (December 2026)
 
 - **Landed:** Hint and Solve search until the score fits the goal, for up to 8 seconds, and no longer depend on the opponent's strength. In 583 larger positions, no first hint gives the goal away any more. Before, 17 to 111 did, depending on the strength. Mate puzzles look for a mate in time, also when the tablebase only knows that the position is won. Twelve positions have a stored first move, and the engine forgets a position when another one starts. The two positions that were hidden because of a bad hint are back, so the app has 3,458.

@@ -54,7 +54,7 @@ Each stage ends in something that can be run and reviewed.
 - Every screen uses the standard iOS navigation bar, which brings swipe back, accessibility and Liquid Glass with it.
 - Liquid Glass on iOS 26 and later also for our own controls that float above content: the move strip, action buttons and the result. The board, cards, tiles and settings rows stay solid. iOS 17 to 25 gets solid versions of the same controls.
 - Premoves, approved on 26 December 2026 and on by default, with a switch in Settings. While the opponent thinks, the player can queue several moves. The first plays after the reply if it is legal, and otherwise all are cleared with a reason. While any are queued, the Hint button clears them. A premove may go to a square with a piece of the player's own, to recapture there. Stepping back and Solve interrupt the opponent and clear premoves.
-- The result of a game, changed on 27 December 2026: on a phone held upright it is the system's sheet, at the height of its content and without dimming, so the board never moves. One line of text replaces the bars that compare the moves. Swiping it down leaves the final position on the board, and "Review moves" goes back to the start. Where the game is over, the main button then offers what the result offered, in the place of Hint. In landscape and on an iPad, the result keeps its place beside or below the board, with the bars.
+- The result of a game, changed on 27 December 2026: on a phone held upright it is the system's sheet, at the height of its content and without dimming, so the board never moves. One line of text replaces the bars that compare the moves. Swiping it down leaves the final position on the board, and "Review moves" goes back to the start. Where the game is over, the main button then offers what the result offered, in the place of Hint. In landscape and on an iPad, the result keeps its place beside or below the board, with the bars. Since 28 December 2026 the row of moves, the status and the tools are hidden for as long as the sheet lies over a part of them, because half of them is no use.
 - Moves to mate are hidden by default, because the number can give the answer away. A setting shows them.
 - "Report a problem" opens the repository's GitHub issues page.
 - Upstream's owner allows the app. We asked about the App Store and the name in [a public issue](https://github.com/supertorpe/chessendgametraining/issues/102). They answered that they have no problem with that, as long as the About page links to their project. The link is right under "Based on Chess Endgame Training".
@@ -67,7 +67,7 @@ Each stage ends in something that can be run and reviewed.
 ## After 0.0.2
 
 - Done on 28 December 2026: the hints of all larger positions are measured with the app's own engine, and hints and solving are better for it. The two positions that were hidden because of a bad hint are back.
-- Open: in five larger positions a later hint can still give the goal away, even with a connection. They are [listed with the measurements](../../content/README.md#how-good-the-hints-are). Hide them, store their whole line, or leave them.
+- Decided on 28 December 2026: in five larger positions a later hint can still give the goal away, even with a connection, and they stay in the app. The player can still solve them. They are [listed with the measurements](../../content/README.md#how-good-the-hints-are).
 
 ## Checks on a real iPhone
 
