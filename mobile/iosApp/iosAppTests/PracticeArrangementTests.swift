@@ -56,8 +56,9 @@ struct PracticeArrangementTests {
         )
         #expect(sides.boardX == (leading == 0 ? Spacing.medium : 0))
         #expect(viewport.width - sides.columnX - sides.column == (trailing == 0 ? Spacing.medium : 0))
-        // The controls are as wide as without the margin.
-        #expect(sides.column == PracticeLayout.Sides(viewport: viewport).column)
+        // The controls are as wide as on a phone that needs no margin.
+        let both = EdgeInsets(top: 0, leading: 62, bottom: 0, trailing: 62)
+        #expect(sides.column == PracticeLayout.Sides(viewport: viewport, safeArea: both).column)
     }
 
     /// Other iPhones have the same on both sides, with or without a safe area.
@@ -69,6 +70,19 @@ struct PracticeArrangementTests {
         )
         #expect(sides.boardX == 0)
         #expect(sides.columnX + sides.column == viewport.width)
+    }
+
+    /// A window on an iPad that is too low for that room keeps a small margin, which a narrow one takes from the board.
+    @Test(arguments: [
+        CGSize(width: 760, height: 420), CGSize(width: 700, height: 340), CGSize(width: 460, height: 440),
+        CGSize(width: 420, height: 372)
+    ])
+    func aLowWindowHasMargins(viewport: CGSize) {
+        let sides = PracticeLayout.Sides(viewport: viewport)
+        #expect(!sides.isRoomy)
+        #expect(sides.boardX == Spacing.medium)
+        #expect(abs(viewport.width - sides.columnX - sides.column - Spacing.medium) < 0.01)
+        #expect(sides.column > viewport.width * 0.38 - Spacing.large - 0.01)
     }
 
     /// A closed and upright iPhone Duo, with its bar on either side.

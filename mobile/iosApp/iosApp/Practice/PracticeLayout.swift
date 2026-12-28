@@ -187,15 +187,22 @@ nonisolated struct PracticeLayout: Layout {
             // margin there, because the controls have no width to spare.
             let left = !isRoomy && safeArea.leading == 0 && safeArea.trailing > 0 ? Spacing.medium : 0
             let right = !isRoomy && safeArea.trailing == 0 && safeArea.leading > 0 ? Spacing.medium : 0
+            // A low window on an iPad has no safe area on either side. The only iPhone without one is an SE, which is
+            // 667 wide, or 568 with Display Zoom, and almost twice as wide as high. A narrow window takes the margins
+            // from the board as well.
+            let isWindow = !isRoomy && safeArea.leading == 0 && safeArea.trailing == 0
+                && (viewport.width > 667 || viewport.width < 1.8 * viewport.height)
+            let edge = isWindow ? Spacing.medium : 0
+            let width = viewport.width - 2 * edge
             let height = viewport.height - top - (isRoomy ? margin : 0)
-            var side = min(height, viewport.width * 0.62) - left - right
+            var side = min(height, viewport.width * 0.62 - 2 * edge) - left - right
             if isRoomy {
                 side = min(side, max(viewport.width * Self.leastShare, viewport.width - 3 * margin - Self.leastColumn))
             }
             board = side
             boardTop = top + (height - side) / 2
-            column = min(420, viewport.width - board - margin - (isRoomy ? 2 * margin : left + right))
-            boardX = left + (viewport.width - left - right - board - column - margin) / 2
+            column = min(420, width - board - margin - (isRoomy ? 2 * margin : left + right))
+            boardX = edge + left + (width - left - right - board - column - margin) / 2
             columnX = boardX + board + margin
         }
     }
