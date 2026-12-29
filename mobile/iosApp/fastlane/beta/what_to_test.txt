@@ -1,8 +1,11 @@
-New in this version: short lessons for many kinds of endgame, better hints, four sets of sounds, and layouts for the iPhone Duo.
+This is the version we want to send to the App Store. It plays like 0.0.3.
 
 Please try:
-• How to approach it: open a category such as Rook and Pieces, then Rook vs Bishop. The lesson is above the positions, and in the menu while you play. Is it clear, and does it help?
-• Hints and Solve, above all in positions with many pieces. Tell us when a hint looks wrong or takes long.
-• Settings > Sound set: listen to all four, and play a few moves with your favourite.
+• Play a few games from different categories, to the end.
+• Open a lesson, and "How to approach it" in a category such as Rook and Pieces, then Rook vs Bishop.
+• Settings: the themes, the sets of pieces and the sounds.
+• If you have two devices: do your results show up on both?
 
-Tell us what is unclear, looks wrong or does not work.
+"Rate the app" in About leads nowhere until the app is in the App Store.
+
+Tell us about anything that is unclear, looks wrong or does not work. Now is the best time.
