@@ -86,11 +86,15 @@ public class PracticeStore internal constructor(
     private var hasStoppedTrivialSolve = false
     private var isTablebaseReachable = true
 
+    /** The last search on behalf of the player ended with a score that fits the goal, or there was none. */
+    private var isGoalInSight = true
+
     /** Only while the opponent is replying, or behind the question about a trivial position. */
     private var premoves = emptyList<Premove>()
     private var nextPremoveId = 0
     private val arePremovesHeld = MutableStateFlow(false)
     private var isAway = false
+    private var isCovered = false
     private var hintRest: Job? = null
     private var isHintResting = false
 
@@ -99,6 +103,11 @@ public class PracticeStore internal constructor(
     private val canMove: Boolean
         get() = activity == PracticeActivity.IDLE && !isAskingToSolveTrivialPosition && end == null
     private val canRequestReply: Boolean get() = canMove && !isManual && tree.board.sideToMove != player
+
+    /** The engine is looking for a move for the player, and not for the opponent. */
+    private val isHelping: Boolean
+        get() = (activity == PracticeActivity.FINDING_HINT || activity == PracticeActivity.SOLVING) &&
+            !isSolvingTrivialPosition && tree.board.sideToMove == player
     private val canPremove: Boolean get() = activity == PracticeActivity.REPLYING && practiceSettings.allowsPremoves
 
     /** The opponent has replied, and the first premove is about to answer. */
@@ -149,7 +158,15 @@ public class PracticeStore internal constructor(
             is PracticeUiAction.RemovePremove -> keepPremoves(premoves.indexOfFirst { it.id == action.id })
             PracticeUiAction.ClearPremoves -> keepPremoves(0)
             is PracticeUiAction.HoldPremoves -> arePremovesHeld.value = action.isHeld && premoves.isNotEmpty()
-            is PracticeUiAction.SetAway -> setAway(action.isAway)
+            is PracticeUiAction.SetAway -> {
+                isAway = action.isAway
+                showReplyAgain()
+            }
+            is PracticeUiAction.SetCovered -> {
+                isCovered = action.isCovered
+                showReplyAgain()
+                if (isSolvingTrivialPosition) solveTrivialPosition()
+            }
         }
         publish()
     }
@@ -216,6 +233,7 @@ public class PracticeStore internal constructor(
         hasStoppedTrivialSolve = false
         // The connection may be back.
         isTablebaseReachable = true
+        isGoalInSight = true
         begin()
     }
 
@@ -229,6 +247,7 @@ public class PracticeStore internal constructor(
         stopThinking()
         hint = null
         outcome = null
+        isGoalInSight = true
         if (tree.current == null) replyIfNeeded()
     }
 
@@ -264,10 +283,9 @@ public class PracticeStore internal constructor(
         }
     }
 
-    private fun setAway(isAway: Boolean) {
-        this.isAway = isAway
+    /** The time to see the reply starts when the player is back, however much of it had passed. */
+    private fun showReplyAgain() {
         if (!isShowingReply) return
-        // The time to see the reply starts when the player is back, however much of it had passed.
         thinking?.cancel()
         answerWithPremove()
     }
@@ -279,7 +297,7 @@ public class PracticeStore internal constructor(
     private fun answerWithPremove(): Boolean {
         if (premoves.isEmpty() || tree.board.sideToMove != player) return false
         activity = PracticeActivity.REPLYING
-        if (isAway) return true
+        if (isAway || isCovered) return true
         thinking = scope.launch {
             delay(REPLY_SHOWN)
             arePremovesHeld.first { !it }
@@ -311,6 +329,7 @@ public class PracticeStore internal constructor(
         if (canRequestReply) think(PracticeActivity.REPLYING)
     }
 
+    /** Waits while the board is covered, and then begins with the next move. The player should see how it ends. */
     private fun solveTrivialPosition() {
         isSolvingTrivialPosition = true
         think(PracticeActivity.SOLVING)
@@ -330,6 +349,7 @@ public class PracticeStore internal constructor(
         outcome = null
         this.activity = activity
         if (activity != PracticeActivity.REPLYING) keepPremoves(0)
+        if (isSolvingTrivialPosition && isCovered) return
         thinking = scope.launch {
             do {
                 val advice = try {
@@ -347,12 +367,29 @@ public class PracticeStore internal constructor(
 
     private suspend fun advise(): Advice = coroutineScope {
         val minimumTime = launch { if (activity != PracticeActivity.FINDING_HINT) delay(pace) }
-        advisor.advise(
-            tree.game,
-            useTablebase = practiceSettings.useTablebase && isTablebaseReachable && !isSolvingTrivialPosition,
-            limit = if (isSolvingTrivialPosition) SearchLimit.trivialPosition else practiceSettings.limit,
-        ).also { minimumTime.join() }
+        val knownMove = challenge.firstMove?.takeIf { isHelping && tree.current == null }
+        val advice = if (knownMove != null) {
+            Advice(knownMove, Advice.Outlook.UNKNOWN, mateIn = null)
+        } else {
+            advisor.advise(
+                tree.game,
+                useTablebase = practiceSettings.useTablebase && isTablebaseReachable && !isSolvingTrivialPosition,
+                limit = searchLimit,
+            )
+        }
+        minimumTime.join()
+        advice
     }
+
+    private val searchLimit: SearchLimit
+        get() = when {
+            isSolvingTrivialPosition -> SearchLimit.trivialPosition
+            isHelping -> {
+                val movesLeft = challenge.moveLimit?.let { it - tree.game.history.size / 2 }
+                SearchLimit.help(challenge.goal, movesLeft, isGoalInSight)
+            }
+            else -> practiceSettings.limit
+        }
 
     /** Returns `true` when the app should carry on with the next move. */
     private fun follow(advice: Advice): Boolean {
@@ -360,6 +397,8 @@ public class PracticeStore internal constructor(
             isTablebaseReachable = false
             notice(PracticeNotice.TablebaseUnavailable)
         }
+        val helps = isHelping
+        if (helps) isGoalInSight = !advice.isDoubtful
         if (activity == PracticeActivity.FINDING_HINT) {
             activity = PracticeActivity.IDLE
             isAssisted = true
@@ -368,7 +407,6 @@ public class PracticeStore internal constructor(
         }
         val played = tree.play(advice.move) ?: return giveUp()
         // A reply is no help, also when the solver makes it.
-        val helps = activity == PracticeActivity.SOLVING && !isSolvingTrivialPosition && played.side == player
         if (helps) isAssisted = true
         pendingEvents += PracticeUiEvent.Moved(played)
         if (finishIfOver()) return false

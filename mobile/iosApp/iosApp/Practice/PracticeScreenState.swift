@@ -32,6 +32,8 @@ struct PracticeScreenState: Equatable {
     var hasPrevious: Bool
     var hasNext: Bool
     var isInLesson = false
+    /// The app has something to say about how to approach the position.
+    var hasApproach = false
     var analysisURL: URL?
     var result: PracticeResult?
     /// Where the main button leads while the shown position is over and the player has closed the result.
@@ -46,6 +48,8 @@ struct PracticeScreenState: Equatable {
     // Each of these buttons also stops what it started.
     var canUseSolve: Bool { canSolve || activity == .solving }
     var canUseHint: Bool { canRequestHint || activity == .findingHint }
+    /// Not while the app plays, because its moves would then run unseen.
+    var canOpenApproach: Bool { activity != .solving }
 }
 
 /// One move in the strip.
@@ -196,6 +200,8 @@ enum PracticeAction {
     case holdPremoves(Bool)
     /// The player went to another app, or came back.
     case setAway(Bool)
+    /// Another screen lies over the game, or is gone again.
+    case setCovered(Bool)
     case answerFinish(accepted: Bool, remember: Bool)
 
     case setManual(Bool)
@@ -215,4 +221,5 @@ enum PracticeAction {
     case openLessonPosition(LessonPositionId)
     case openLesson(String)
     case openLessons
+    case openApproach
 }

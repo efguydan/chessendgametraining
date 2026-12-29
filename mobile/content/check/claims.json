@@ -2581,6 +2581,1068 @@
      "advice"
     ]
    ]
+  },
+  {
+   "lesson": "basic-queen",
+   "quote": "Put the queen a knight's move from the king. There it is safe.",
+   "checks": [
+    [
+     "custom",
+     "queen_shadow"
+    ]
+   ]
+  },
+  {
+   "lesson": "basic-queen",
+   "quote": "When the king steps, step the same way with the queen, until the king is on the edge.",
+   "checks": [
+    [
+     "fact",
+     "Counted over all 336 starts and every defence: the king is on the edge after at most 15 steps in 315 of them. In the others the same step would leave the board, and the queen needs another square a knight's move away."
+    ]
+   ]
+  },
+  {
+   "lesson": "basic-queen",
+   "quote": "Shut it in: queen on the rank or file next to the edge.",
+   "checks": [
+    [
+     "custom",
+     "queen_shuts_in"
+    ]
+   ]
+  },
+  {
+   "lesson": "basic-queen",
+   "quote": "is to follow the king into the corner. With the queen a knight's move away, that is stalemate.",
+   "checks": [
+    [
+     "custom",
+     "queen_shadow"
+    ]
+   ]
+  },
+  {
+   "lesson": "basic-queen",
+   "quote": "A knight's move away.",
+   "checks": [
+    [
+     "custom",
+     "queen_shadow"
+    ]
+   ]
+  },
+  {
+   "lesson": "basic-queen",
+   "quote": "Now the king can only walk along it.",
+   "checks": [
+    [
+     "custom",
+     "queen_shuts_in"
+    ],
+    [
+     "legal",
+     "2k5/4Q3/8/8/2K5/8/8/8 b",
+     "Kb8"
+    ],
+    [
+     "legal",
+     "1k6/4Q3/8/1K6/8/8/8/8 b",
+     "Ka8 Kc8"
+    ],
+    [
+     "legal",
+     "2k5/4Q3/1K6/8/8/8/8/8 b",
+     "Kb8"
+    ]
+   ]
+  },
+  {
+   "lesson": "basic-queen",
+   "quote": "Mate, protected by the king.",
+   "checks": [
+    [
+     "line",
+     "1k6/4Q3/1K6/8/8/8/8/8 w",
+     "Qb7#",
+     "mate"
+    ],
+    [
+     "guards",
+     "1k6/1Q6/1K6/8/8/8/8/8 b",
+     "b6",
+     "b7"
+    ]
+   ]
+  },
+  {
+   "lesson": "basic-rook",
+   "quote": "A check from the side then pushes the enemy king back.",
+   "checks": [
+    [
+     "custom",
+     "side_check"
+    ]
+   ]
+  },
+  {
+   "lesson": "basic-rook",
+   "quote": "is to check too early. That opens the fence and lets the king out.",
+   "checks": [
+    [
+     "slower",
+     "4k3/2R5/8/5K2/8/8/8/8 w",
+     "Rc8+",
+     "Ke6"
+    ],
+    [
+     "legal",
+     "2R1k3/8/8/5K2/8/8/8/8 b",
+     "Kd7 Ke7 Kf7"
+    ]
+   ]
+  },
+  {
+   "lesson": "basic-rook",
+   "quote": "The kings face each other, so this check pushes the king back.",
+   "checks": [
+    [
+     "custom",
+     "side_check"
+    ],
+    [
+     "legal",
+     "8/2R2k2/8/5K2/8/8/8/8 b",
+     "Ke8 Kf8 Kg8"
+    ]
+   ]
+  },
+  {
+   "lesson": "basic-rook",
+   "quote": "Waiting. If the king goes back to e8, Ra8 is mate.",
+   "checks": [
+    [
+     "line",
+     "5k2/R7/4K3/8/8/8/8/8 b",
+     "Ke8 Ra8#",
+     "mate"
+    ]
+   ]
+  },
+  {
+   "lesson": "basic-rook",
+   "quote": "Mate from the side.",
+   "checks": [
+    [
+     "line",
+     "6k1/R7/6K1/8/8/8/8/8 w",
+     "Ra8#",
+     "mate"
+    ]
+   ]
+  },
+  {
+   "lesson": "basic-two-rooks",
+   "quote": "The other rook checks on the next rank, and the king has to step back.",
+   "checks": [
+    [
+     "custom",
+     "rook_ladder"
+    ]
+   ]
+  },
+  {
+   "lesson": "basic-two-rooks",
+   "quote": "The rook on a5 holds the fifth rank, so the king must go back.",
+   "checks": [
+    [
+     "custom",
+     "rook_ladder"
+    ],
+    [
+     "legal",
+     "8/8/1R1k4/R7/8/8/8/6K1 b",
+     "Kc7 Kd7 Ke7"
+    ]
+   ]
+  },
+  {
+   "lesson": "basic-two-rooks",
+   "quote": "On a7 the king would take it, so this rook goes far away too.",
+   "checks": [
+    [
+     "guards",
+     "8/1k6/7R/R7/8/8/8/6K1 w",
+     "b7",
+     "a7"
+    ],
+    [
+     "line",
+     "8/1k6/7R/R7/8/8/8/6K1 w",
+     "Rg5 Kc7 Rg7+ Kd8 Rh8#",
+     "mate"
+    ]
+   ]
+  },
+  {
+   "lesson": "basic-two-rooks",
+   "quote": "One rook holds the seventh rank, the other gives mate.",
+   "checks": [
+    [
+     "line",
+     "3k4/6R1/7R/8/8/8/8/6K1 w",
+     "Rh8#",
+     "mate"
+    ]
+   ]
+  },
+  {
+   "lesson": "queen-against-bishop-or-knight",
+   "quote": "The queen cannot do it alone.",
+   "checks": [
+    [
+     "fact",
+     "If White's king may never move, none of the 73 positions of the two subcategories can be won."
+    ]
+   ]
+  },
+  {
+   "lesson": "queen-against-bishop-or-knight",
+   "quote": "A quiet move is often better than a check.",
+   "checks": [
+    [
+     "fact",
+     "In the longer wins a quiet move is among the best in 77% against a bishop and in 76% against a knight, and a check in 39% and 47%."
+    ]
+   ]
+  },
+  {
+   "lesson": "queen-against-bishop-or-knight",
+   "quote": "On light squares the bishop cannot check the king.",
+   "checks": [
+    [
+     "colour",
+     "light",
+     "e4 f3"
+    ],
+    [
+     "colour",
+     "dark",
+     "h6"
+    ]
+   ]
+  },
+  {
+   "lesson": "queen-against-bishop-or-knight",
+   "quote": "The king has no square left, but the bishop can move. Qf2 would be mate.",
+   "checks": [
+    [
+     "legal",
+     "5b2/8/8/8/8/5KQ1/8/5k2 b",
+     "Ba3 Bb4 Bc5 Bd6 Be7 Bg7 Bh6"
+    ],
+    [
+     "line",
+     "5b2/8/8/8/8/5KQ1/8/5k2 w",
+     "Qf2#",
+     "mate"
+    ]
+   ]
+  },
+  {
+   "lesson": "queen-against-bishop-or-knight",
+   "quote": "It guards f2, a dark square.",
+   "checks": [
+    [
+     "guards",
+     "8/8/8/2b5/8/5KQ1/8/5k2 w",
+     "c5",
+     "f2"
+    ],
+    [
+     "colour",
+     "dark",
+     "f2"
+    ],
+    [
+     "legal",
+     "8/8/8/2b5/8/5K2/5Q2/5k2 b",
+     "Bxf2"
+    ]
+   ]
+  },
+  {
+   "lesson": "queen-against-bishop-or-knight",
+   "quote": "Mate on a light square, where the bishop cannot help.",
+   "checks": [
+    [
+     "line",
+     "8/8/8/2b5/8/5KQ1/8/5k2 w",
+     "Qg2+ Ke1 Qe2#",
+     "mate"
+    ],
+    [
+     "colour",
+     "light",
+     "e2"
+    ]
+   ]
+  },
+  {
+   "lesson": "rook-against-bishop",
+   "quote": "Elsewhere it is usually a draw.",
+   "checks": [
+    [
+     "fact",
+     "Of 80,000 random positions with nothing to take, 11% are won with the rook to move, and 4% with the bishop to move."
+    ]
+   ]
+  },
+  {
+   "lesson": "rook-against-bishop",
+   "quote": "A dark-squared bishop cannot protect its king at a1 or h8, a light-squared one at a8 or h1.",
+   "checks": [
+    [
+     "custom",
+     "bishop_corner"
+    ],
+    [
+     "colour",
+     "dark",
+     "a1 h8"
+    ],
+    [
+     "colour",
+     "light",
+     "a8 h1"
+    ]
+   ]
+  },
+  {
+   "lesson": "rook-against-bishop",
+   "quote": "When the bishop blocks that check, wait with the rook.",
+   "checks": [
+    [
+     "move",
+     "4Rbk1/8/6K1/8/8/8/8/8 w",
+     "Ra8",
+     "win"
+    ],
+    [
+     "move",
+     "4Rbk1/8/6K1/8/8/8/8/8 w",
+     "Rb8",
+     "win"
+    ],
+    [
+     "move",
+     "4Rbk1/8/6K1/8/8/8/8/8 w",
+     "Rc8",
+     "win"
+    ],
+    [
+     "move",
+     "4Rbk1/8/6K1/8/8/8/8/8 w",
+     "Rd8",
+     "win"
+    ]
+   ]
+  },
+  {
+   "lesson": "rook-against-bishop",
+   "quote": "is to take the blocking bishop at once. The king takes back, and the win is gone.",
+   "checks": [
+    [
+     "move",
+     "4Rbk1/8/6K1/8/8/8/8/8 w",
+     "Rxf8+",
+     "draw"
+    ],
+    [
+     "legal",
+     "5Rk1/8/6K1/8/8/8/8/8 b",
+     "Kxf8"
+    ]
+   ]
+  },
+  {
+   "lesson": "rook-against-bishop",
+   "quote": "The only winning move.",
+   "checks": [
+    [
+     "keep",
+     "6k1/8/5b2/7K/8/8/8/1R6 w",
+     "Kg6"
+    ]
+   ]
+  },
+  {
+   "lesson": "rook-against-bishop",
+   "quote": "If the bishop goes to d8, Rb8 wins it.",
+   "checks": [
+    [
+     "move",
+     "3b2k1/8/6K1/8/8/8/8/1R6 w",
+     "Rb8",
+     "win"
+    ],
+    [
+     "falls",
+     "1R1b2k1/8/6K1/8/8/8/8/8 b",
+     "d8"
+    ]
+   ]
+  },
+  {
+   "lesson": "rook-against-bishop",
+   "quote": "Attacks the bishop and threatens a check on e8.",
+   "checks": [
+    [
+     "guards",
+     "6k1/8/6K1/4b3/8/8/8/4R3 b",
+     "e1",
+     "e5"
+    ],
+    [
+     "guards",
+     "6k1/8/6K1/8/8/8/8/4R3 w",
+     "e1",
+     "e8"
+    ]
+   ]
+  },
+  {
+   "lesson": "rook-against-bishop",
+   "quote": "Not Rxf8+. Now Black must move the king.",
+   "checks": [
+    [
+     "move",
+     "4Rbk1/8/6K1/8/8/8/8/8 w",
+     "Rxf8+",
+     "draw"
+    ],
+    [
+     "legal",
+     "R4bk1/8/6K1/8/8/8/8/8 b",
+     "Kh8"
+    ]
+   ]
+  },
+  {
+   "lesson": "rook-against-bishop",
+   "quote": "Mate.",
+   "checks": [
+    [
+     "line",
+     "R4b1k/8/6K1/8/8/8/8/8 w",
+     "Rxf8#",
+     "mate"
+    ]
+   ]
+  },
+  {
+   "lesson": "two-knights-against-pawn",
+   "quote": "Two knights cannot force mate on their own. The enemy pawn makes it possible: it can still move when the king cannot.",
+   "checks": [
+    [
+     "is",
+     "8/4K1k1/8/6N1/6N1/8/8/8 w",
+     "draw"
+    ],
+    [
+     "is",
+     "8/4K1k1/6p1/6N1/6N1/8/8/8 w",
+     "win"
+    ],
+    [
+     "legal",
+     "7k/5K2/4NNp1/8/8/8/8/8 b",
+     "g5"
+    ]
+   ]
+  },
+  {
+   "lesson": "two-knights-against-pawn",
+   "quote": "Put a knight, not your king, right in front of the pawn",
+   "checks": [
+    [
+     "keep",
+     "2k5/8/8/3p4/8/3K1N2/8/6N1 w",
+     "Nd4"
+    ]
+   ]
+  },
+  {
+   "lesson": "two-knights-against-pawn",
+   "quote": "is to take the pawn. Without it the cornered king is stalemated, not mated.",
+   "checks": [
+    [
+     "line",
+     "7k/5K2/4N3/8/6N1/8/8/8 w",
+     "Nf6",
+     "stalemate"
+    ]
+   ]
+  },
+  {
+   "lesson": "two-knights-against-pawn",
+   "quote": "Now the knight in front of the pawn may leave.",
+   "checks": [
+    [
+     "move",
+     "8/4K1k1/6p1/6N1/6N1/8/8/8 w",
+     "Ne6+",
+     "win"
+    ]
+   ]
+  },
+  {
+   "lesson": "two-knights-against-pawn",
+   "quote": "The king cannot move. Without the pawn this is stalemate.",
+   "checks": [
+    [
+     "legal",
+     "7k/5K2/4NNp1/8/8/8/8/8 b",
+     "g5"
+    ],
+    [
+     "line",
+     "7k/5K2/4N3/8/6N1/8/8/8 w",
+     "Nf6",
+     "stalemate"
+    ]
+   ]
+  },
+  {
+   "lesson": "two-knights-against-pawn",
+   "quote": "The pawn was too slow.",
+   "checks": [
+    [
+     "line",
+     "7k/5K2/4NNp1/8/8/8/8/8 b",
+     "g5 Nf8 g4 Ng6#",
+     "mate"
+    ]
+   ]
+  },
+  {
+   "lesson": "rook-against-knight",
+   "quote": "A knight close to its king usually draws.",
+   "checks": [
+    [
+     "fact",
+     "With White to move and nothing to take, a knight one step from its king is lost in 5% of all positions, two steps away in 2%, three in 18%, and seven in 81%."
+    ]
+   ]
+  },
+  {
+   "lesson": "rook-against-knight",
+   "quote": "On the edge it has four squares at most, in a corner two.",
+   "checks": [
+    [
+     "custom",
+     "knight_on_the_edge"
+    ]
+   ]
+  },
+  {
+   "lesson": "rook-against-knight",
+   "quote": "Your king stands between them, and the knight has only f1 and h1.",
+   "checks": [
+    [
+     "between",
+     "d3",
+     "b3",
+     "g3"
+    ],
+    [
+     "free",
+     "8/8/8/6R1/8/1k1K2n1/8/8 b",
+     "g3",
+     "f1 h1"
+    ]
+   ]
+  },
+  {
+   "lesson": "rook-against-knight",
+   "quote": "If it goes to f1, Ke2 wins it too.",
+   "checks": [
+    [
+     "move",
+     "8/8/8/6R1/8/1k1K4/8/5n2 w",
+     "Ke2",
+     "win"
+    ],
+    [
+     "falls",
+     "8/8/8/6R1/8/1k6/4K3/5n2 b",
+     "any",
+     2
+    ]
+   ]
+  },
+  {
+   "lesson": "rook-against-knight",
+   "quote": "King and rook cover both ways out, f2 and g3.",
+   "checks": [
+    [
+     "guards",
+     "8/8/8/6R1/8/1k6/4K3/7n b",
+     "h1",
+     "f2 g3"
+    ],
+    [
+     "free",
+     "8/8/8/6R1/8/1k6/4K3/7n b",
+     "h1",
+     ""
+    ]
+   ]
+  },
+  {
+   "lesson": "rook-against-knight",
+   "quote": "Now the knight has no way out.",
+   "checks": [
+    [
+     "free",
+     "8/8/8/8/2k5/8/4K3/6Rn b",
+     "h1",
+     ""
+    ],
+    [
+     "falls",
+     "8/8/8/8/2k5/8/4K3/6Rn b",
+     "any"
+    ]
+   ]
+  },
+  {
+   "lesson": "queen-against-queen",
+   "quote": "Start with a check. One quiet move, and the win is gone.",
+   "checks": [
+    [
+     "fact",
+     "In all 27 positions of the subcategory exactly one move wins, and it is a check."
+    ]
+   ]
+  },
+  {
+   "lesson": "queen-against-queen",
+   "quote": "It mostly comes from the edge of the board.",
+   "checks": [
+    [
+     "fact",
+     "In 26 of the 27 positions."
+    ]
+   ]
+  },
+  {
+   "lesson": "queen-against-queen",
+   "quote": "The king has to step aside, and the queen behind it falls.",
+   "checks": [
+    [
+     "falls",
+     "1K6/8/8/8/8/8/q3k1Q1/8 b",
+     "a2"
+    ]
+   ]
+  },
+  {
+   "lesson": "queen-against-queen",
+   "quote": "There are several, and often only one wins.",
+   "checks": [
+    [
+     "keep",
+     "1K6/8/7Q/8/8/8/q7/5k2 w",
+     "Qh1+"
+    ],
+    [
+     "custom",
+     "several_checks"
+    ]
+   ]
+  },
+  {
+   "lesson": "queen-against-queen",
+   "quote": "The king must step to the second rank, where its queen stands.",
+   "checks": [
+    [
+     "legal",
+     "1K6/8/8/8/8/8/q7/5k1Q b",
+     "Ke2 Kf2"
+    ],
+    [
+     "guards",
+     "1K6/8/8/8/8/8/q7/5k1Q b",
+     "a2",
+     "b2 c2 d2 e2 f2"
+    ]
+   ]
+  },
+  {
+   "lesson": "queen-against-queen",
+   "quote": "If it goes to f2, Qh2+ wins the queen too.",
+   "checks": [
+    [
+     "move",
+     "1K6/8/8/8/8/8/q4k2/7Q w",
+     "Qh2+",
+     "win"
+    ],
+    [
+     "falls",
+     "1K6/8/8/8/8/8/q4k1Q/8 b",
+     "a2"
+    ]
+   ]
+  },
+  {
+   "lesson": "pawn-against-knight",
+   "quote": "Look at the knight first. On the edge, right in front of your pawn, it has few squares. Take them with your king and win it.",
+   "checks": [
+    [
+     "fact",
+     "In 7 positions of the subcategory the knight stands right in front of a pawn that has not moved, and the king wins it."
+    ]
+   ]
+  },
+  {
+   "lesson": "pawn-against-knight",
+   "quote": "After a check, the safest square is usually two steps from the knight on a diagonal.",
+   "checks": [
+    [
+     "fact",
+     "In lines from the positions of the subcategory that square was there after 5,238 of 5,905 checks, and won in 82% of them. A king move at random wins in about 64%."
+    ]
+   ]
+  },
+  {
+   "lesson": "pawn-against-knight",
+   "quote": "One check on the way can give the knight the move it needs.",
+   "checks": [
+    [
+     "move",
+     "8/8/5n2/1PK5/8/8/1k6/8 w",
+     "b6",
+     "draw"
+    ],
+    [
+     "keep",
+     "8/8/1P3n2/2K5/8/8/1k6/8 b",
+     "Nd7+"
+    ]
+   ]
+  },
+  {
+   "lesson": "pawn-against-knight",
+   "quote": "First the king. After b6 at once, Nf6 draws.",
+   "checks": [
+    [
+     "keep",
+     "6n1/8/8/1P6/1K6/8/1k6/8 w",
+     "Kc5"
+    ],
+    [
+     "move",
+     "6n1/8/8/1P6/1K6/8/1k6/8 w",
+     "b6",
+     "draw"
+    ],
+    [
+     "move",
+     "6n1/8/1P6/8/1K6/8/1k6/8 b",
+     "Nf6",
+     "draw"
+    ]
+   ]
+  },
+  {
+   "lesson": "pawn-against-knight",
+   "quote": "It takes d7 from the knight. After b6 at once, Nd7+ draws.",
+   "checks": [
+    [
+     "keep",
+     "8/8/5n2/1PK5/8/8/1k6/8 w",
+     "Kc6"
+    ],
+    [
+     "guards",
+     "8/8/2K2n2/1P6/8/8/1k6/8 b",
+     "c6",
+     "d7"
+    ],
+    [
+     "guards",
+     "8/8/2K2n2/1P6/8/8/1k6/8 b",
+     "f6",
+     "d7"
+    ],
+    [
+     "move",
+     "8/8/5n2/1PK5/8/8/1k6/8 w",
+     "b6",
+     "draw"
+    ],
+    [
+     "keep",
+     "8/8/1P3n2/2K5/8/8/1k6/8 b",
+     "Nd7+"
+    ]
+   ]
+  },
+  {
+   "lesson": "pawn-against-knight",
+   "quote": "Now the pawn can run.",
+   "checks": [
+    [
+     "keep",
+     "8/8/2K5/1P6/6n1/8/1k6/8 w",
+     "b6"
+    ]
+   ]
+  },
+  {
+   "lesson": "pawn-against-knight",
+   "quote": "Two steps away on a diagonal. The knight needs three jumps to check again.",
+   "checks": [
+    [
+     "custom",
+     "three_jumps"
+    ],
+    [
+     "keep",
+     "8/8/1PK5/4n3/8/8/1k6/8 w",
+     "Kc7"
+    ]
+   ]
+  },
+  {
+   "lesson": "pawn-against-knight",
+   "quote": "Next it queens.",
+   "checks": [
+    [
+     "queens",
+     "8/1PK5/8/8/2n5/8/1k6/8 b"
+    ]
+   ]
+  },
+  {
+   "lesson": "knight-against-pawn",
+   "quote": "The enemy king has only a1 and a2.",
+   "checks": [
+    [
+     "legal",
+     "8/8/8/8/3N4/p7/2K5/k7 b",
+     "Ka2 a2"
+    ],
+    [
+     "legal",
+     "8/8/8/8/8/p7/k1K1N3/8 b",
+     "Ka1"
+    ]
+   ]
+  },
+  {
+   "lesson": "knight-against-pawn",
+   "quote": "Whenever it stands on a1 and has to move, your knight must be one jump from b3. If the pawn steps to a2, you mate on b3.",
+   "checks": [
+    [
+     "custom",
+     "jump_from_b3"
+    ],
+    [
+     "line",
+     "8/8/8/8/8/p7/2K5/k1N5 b",
+     "a2 Nb3#",
+     "mate"
+    ]
+   ]
+  },
+  {
+   "lesson": "knight-against-pawn",
+   "quote": "When your king steps to c2, knight and enemy king must stand on the same colour.",
+   "checks": [
+    [
+     "custom",
+     "same_colour"
+    ]
+   ]
+  },
+  {
+   "lesson": "knight-against-pawn",
+   "quote": "King and knight alone cannot mate.",
+   "checks": [
+    [
+     "is",
+     "8/8/8/8/3N4/8/k2K4/8 w",
+     "draw"
+    ]
+   ]
+  },
+  {
+   "lesson": "knight-against-pawn",
+   "quote": "Kc2 at once only draws: the knight is on dark, the king on light.",
+   "checks": [
+    [
+     "keep",
+     "8/8/8/8/3N4/p7/k2K4/8 w",
+     "Kc1"
+    ],
+    [
+     "move",
+     "8/8/8/8/3N4/p7/k2K4/8 w",
+     "Kc2",
+     "draw"
+    ],
+    [
+     "colour",
+     "dark",
+     "d4"
+    ],
+    [
+     "colour",
+     "light",
+     "a2"
+    ]
+   ]
+  },
+  {
+   "lesson": "knight-against-pawn",
+   "quote": "Now the knight and the enemy king are both on dark squares.",
+   "checks": [
+    [
+     "colour",
+     "dark",
+     "d4 a1"
+    ]
+   ]
+  },
+  {
+   "lesson": "knight-against-pawn",
+   "quote": "One jump from b3, and Black must move.",
+   "checks": [
+    [
+     "guards",
+     "8/8/8/8/8/p7/2K5/k1N5 b",
+     "c1",
+     "b3"
+    ],
+    [
+     "legal",
+     "8/8/8/8/8/p7/2K5/k1N5 b",
+     "a2"
+    ]
+   ]
+  },
+  {
+   "lesson": "knight-against-pawn",
+   "quote": "The pawn has taken the last square.",
+   "checks": [
+    [
+     "line",
+     "8/8/8/8/8/p7/2K5/k1N5 b",
+     "a2 Nb3#",
+     "mate"
+    ]
+   ]
+  },
+  {
+   "lesson": "pawn-checklist",
+   "quote": "Before you touch a pawn, ask three questions.",
+   "checks": [
+    [
+     "fact",
+     "Tried by hand on 24 positions drawn at random, three from each subcategory: a question points to the right first move in 18."
+    ]
+   ]
+  },
+  {
+   "lesson": "pawn-checklist",
+   "quote": "Often the king has to go first",
+   "checks": [
+    [
+     "fact",
+     "Of 60 positions drawn at random, only king moves keep the goal in 29, and only pawn moves in 26."
+    ]
+   ]
+  },
+  {
+   "lesson": "pawn-checklist",
+   "quote": "The king goes, and stands in the other king's way.",
+   "checks": [
+    [
+     "keep",
+     "8/8/1p6/1P6/8/K7/8/k7 w",
+     "Kb3"
+    ]
+   ]
+  },
+  {
+   "lesson": "pawn-checklist",
+   "quote": "Around the pawn, which guards a5 and c5.",
+   "checks": [
+    [
+     "guards",
+     "8/8/1p6/1P1K4/8/8/k7/8 b",
+     "b6",
+     "a5 c5"
+    ]
+   ]
+  },
+  {
+   "lesson": "pawn-checklist",
+   "quote": "Black's king comes second and cannot protect the pawn.",
+   "checks": [
+    [
+     "falls",
+     "8/8/1pK5/1P6/8/1k6/8/8 b",
+     "b6"
+    ]
+   ]
+  },
+  {
+   "lesson": "Queen: Queen vs Two Pawns",
+   "quote": "While the second pawn can move, there is no stalemate, so do not rush to take it.",
+   "checks": [
+    [
+     "is",
+     "6K1/8/8/8/6Q1/5p2/p7/1k6 w",
+     "win"
+    ],
+    [
+     "move",
+     "6K1/8/8/8/6Q1/5p2/p7/1k6 w",
+     "Qxf3",
+     "draw"
+    ],
+    [
+     "is",
+     "6K1/8/8/8/6Q1/8/p7/1k6 w",
+     "draw"
+    ]
+   ]
+  },
+  {
+   "lesson": "Queen: Queen vs Three Pawns",
+   "quote": "While another pawn can move, there is no stalemate, so do not rush to take it.",
+   "checks": [
+    [
+     "is",
+     "6K1/8/8/8/6Q1/5p2/p7/1k6 w",
+     "win"
+    ],
+    [
+     "move",
+     "6K1/8/8/8/6Q1/5p2/p7/1k6 w",
+     "Qxf3",
+     "draw"
+    ],
+    [
+     "is",
+     "6K1/8/8/8/6Q1/8/p7/1k6 w",
+     "draw"
+    ]
+   ]
   }
  ],
  "plainPlay": [

@@ -18,6 +18,7 @@ import me.efedaniel.chessendgames.domain.model.Side
 import me.efedaniel.chessendgames.domain.model.Square
 import me.efedaniel.chessendgames.domain.model.TrivialPositions
 import me.efedaniel.chessendgames.domain.usecase.EngineScore
+import me.efedaniel.chessendgames.domain.usecase.SearchLimit
 import me.efedaniel.chessendgames.presentation.state.PracticeActivity
 import me.efedaniel.chessendgames.presentation.state.PracticeNotice
 import me.efedaniel.chessendgames.presentation.state.PracticeUiAction
@@ -399,6 +400,86 @@ class PracticeStoreTest {
         assertEquals(GameEnd.CHECKMATE, harness.state.outcome?.end)
     }
 
+    private fun TestScope.solvingHarness() = harness(
+        ALMOST_TRIVIAL, 1 to "h8h7", 2 to "f6f7", 3 to "h7h8", 4 to "g2g7", pace = 450.milliseconds,
+        settings = PracticeSettings(useTablebase = false, trivialPositions = TrivialPositions.SOLVE),
+    )
+
+    private fun TestScope.pass(time: Duration) {
+        advanceTimeBy(time)
+        runCurrent()
+    }
+
+    /** The board has been covered. The finish waits with these moves, and goes on at its usual pace afterwards. */
+    private fun TestScope.finishesOnlyInSight(harness: PracticeHarness, vararg moves: String) {
+        pass(60_000.milliseconds)
+        assertEquals(moves.toList(), harness.sans)
+        assertEquals(PracticeActivity.SOLVING, harness.state.activity)
+        assertNull(harness.state.outcome)
+
+        harness.begin(PracticeUiAction.SetCovered(false))
+        pass(449.milliseconds)
+        assertEquals(moves.size, harness.sans.size)
+        pass(1.milliseconds)
+        assertEquals(moves.size + 1, harness.sans.size)
+        harness.settle()
+        assertEquals(listOf("Qxg2", "Kh7", "Kf7", "Kh8", "Qg7#"), harness.sans)
+        assertFalse(harness.state.isAssisted)
+    }
+
+    @Test
+    fun anAutomaticSolveDoesNotBeginWhileTheBoardIsCovered() = runTest {
+        val harness = solvingHarness()
+        // Moving both sides keeps the app from solving, until the opponent has replied.
+        harness.begin(PracticeUiAction.SetManual(true))
+        harness.begin(PracticeUiAction.Play(Move.of("g1g2")!!))
+        harness.begin(PracticeUiAction.SetManual(false))
+        harness.begin(PracticeUiAction.SetCovered(true))
+        finishesOnlyInSight(harness, "Qxg2", "Kh7")
+        assertEquals(listOf<Attempt>(Attempt.Solved(halfMoves = 5)), harness.results)
+    }
+
+    @Test
+    fun anAutomaticSolveDoesNotBeginAgainWhileTheBoardIsCovered() = runTest {
+        val harness = solvingHarness()
+        harness.play("g1g2")
+        repeat(4) { harness.act(PracticeUiAction.StepBack) }
+        assertTrue(harness.state.canRequestReply)
+        harness.begin(PracticeUiAction.RequestReply)
+        harness.begin(PracticeUiAction.SetCovered(true))
+        pass(60_000.milliseconds)
+        assertEquals(1, harness.state.currentIndex)
+        assertEquals(PracticeActivity.SOLVING, harness.state.activity)
+
+        harness.begin(PracticeUiAction.SetCovered(false))
+        harness.settle()
+        assertEquals(GameEnd.CHECKMATE, harness.state.outcome?.end)
+    }
+
+    @Test
+    fun anAutomaticSolveThatHasBegunWaitsWhileTheBoardIsCovered() = runTest {
+        val harness = solvingHarness()
+        harness.begin(PracticeUiAction.Play(Move.of("g1g2")!!))
+        pass(450.milliseconds + 449.milliseconds)
+        // The next move was about to come.
+        harness.begin(PracticeUiAction.SetCovered(true))
+        finishesOnlyInSight(harness, "Qxg2", "Kh7")
+    }
+
+    @Test
+    fun aSolveThatWaitsForTheBoardCanBeEnded() = runTest {
+        for (action in listOf(PracticeUiAction.Stop, PracticeUiAction.Restart)) {
+            val harness = solvingHarness()
+            harness.begin(PracticeUiAction.Play(Move.of("g1g2")!!))
+            pass(450.milliseconds)
+            harness.begin(PracticeUiAction.SetCovered(true))
+            harness.act(action)
+            harness.act(PracticeUiAction.SetCovered(false))
+            assertEquals(if (action == PracticeUiAction.Stop) 2 else 0, harness.sans.size, "$action")
+            assertTrue(harness.state.canMove)
+        }
+    }
+
     @Test
     fun stoppingAnAcceptedSolveKeepsItStopped() = runTest {
         val harness = harness(ALMOST_TRIVIAL, 1 to "h8h7", 3 to "h7h8", 4 to "g1g7", pace = 450.milliseconds)
@@ -448,6 +529,125 @@ class PracticeStoreTest {
         harness.act(PracticeUiAction.Solve)
         assertEquals(true, harness.state.outcome?.isAssisted)
         assertEquals(1, harness.results.size)
+    }
+
+    /** Quick, which is weaker than what a hint is given. */
+    private val quick = PracticeSettings(useTablebase = false, searchDepth = 12, searchSeconds = 1)
+    private val reply = SearchLimit(depth = 12, milliseconds = 1000)
+
+    @Test
+    fun helpDoesNotDependOnTheOpponentsStrength() = runTest {
+        val engine = ScriptedEngine(mutableMapOf(0 to "f6f7", 1 to "h8h7", 2 to "g1h1"), EngineScore.Mate(1))
+        val harness = PracticeHarness(this, MATE_IN_TWO, engine, settings = quick)
+        val help = SearchLimit(depth = 20, milliseconds = 8000, enough = EngineScore.Centipawns(200))
+        harness.act(PracticeUiAction.RequestHint)
+        assertEquals(listOf(help), engine.limits)
+        harness.play("f6f7")
+        assertEquals(listOf(help, reply), engine.limits)
+
+        harness.act(PracticeUiAction.Restart)
+        engine.limits.clear()
+        harness.act(PracticeUiAction.Solve)
+        assertEquals(listOf(help, reply, help), engine.limits)
+
+        // On the opponent's turn it is their move that is looked for.
+        harness.act(PracticeUiAction.StepBack)
+        harness.act(PracticeUiAction.StepBack)
+        engine.limits.clear()
+        harness.act(PracticeUiAction.RequestHint)
+        assertEquals(listOf(reply), engine.limits)
+    }
+
+    @Test
+    fun helpLooksForWhatTheGoalNeeds() = runTest {
+        suspend fun PracticeHarness.enough(engine: ScriptedEngine): EngineScore? {
+            act(PracticeUiAction.RequestHint)
+            return engine.limits.last().enough
+        }
+        val draw = ScriptedEngine(mutableMapOf(0 to "a1b1"))
+        assertEquals(EngineScore.Centipawns(-100), PracticeHarness(this, BLOCKED, draw, Goal.DRAW).enough(draw))
+
+        // A puzzle has to be solved in time, and what is left of it gets less with every move.
+        val engine = ScriptedEngine(mutableMapOf(0 to "f6f7", 1 to "h8h7", 2 to "g1h1", 3 to "h7h6", 4 to "h1h2"))
+        val puzzle = PracticeHarness(this, MATE_IN_TWO, engine, moveLimit = 2)
+        assertEquals(EngineScore.Mate(2), puzzle.enough(engine))
+        puzzle.play("f6f7")
+        assertEquals(EngineScore.Mate(1), puzzle.enough(engine))
+        // Too late, so any win will do.
+        puzzle.play("g1g2")
+        assertEquals(EngineScore.Centipawns(200), puzzle.enough(engine))
+    }
+
+    @Test
+    fun helpTakesLessTimeOnceTheGoalIsOutOfSight() = runTest {
+        val engine = ScriptedEngine(mutableMapOf(0 to "a1b1", 1 to "h8g8", 2 to "b1a1", 3 to "g8h8", 4 to "a1b1"))
+        engine.score = EngineScore.Centipawns(0)
+        val harness = PracticeHarness(this, BLOCKED, engine)
+        fun seconds(): Int {
+            harness.act(PracticeUiAction.RequestHint)
+            return engine.limits.last().milliseconds / 1000
+        }
+        assertEquals(listOf(8, 2, 2), List(3) { seconds() })
+        harness.play("a1b1")
+        assertEquals(2, seconds())
+        // The opponent has made a mistake.
+        engine.score = EngineScore.Centipawns(200)
+        assertEquals(listOf(2, 8), List(2) { seconds() })
+
+        // Somewhere else the goal may still be there.
+        for (action in listOf(PracticeUiAction.GoToStart, PracticeUiAction.GoToEnd, PracticeUiAction.Restart)) {
+            engine.score = EngineScore.Centipawns(0)
+            assertEquals(listOf(8, 2), List(2) { seconds() }, "before $action")
+            harness.act(action)
+        }
+        assertEquals(8, seconds())
+    }
+
+    @Test
+    fun aPuzzleThatIsTooLateTakesLessTimeWithTheTablebaseToo() = runTest {
+        // Both moves win, but the tablebase does not know how soon.
+        val wins = TablebaseResult("win", moves = listOf(Candidate("f6f7", "loss"), Candidate("g1g2", "loss")))
+        val engine = ScriptedEngine(mutableMapOf(0 to "f6f7"), EngineScore.Mate(3))
+        val harness = PracticeHarness(
+            this, MATE_IN_TWO, engine, moveLimit = 2, tablebase = FakeTablebase(wins), settings = PracticeSettings(),
+        )
+        repeat(2) { harness.act(PracticeUiAction.RequestHint) }
+        assertEquals(listOf(8000, 2000), engine.limits.map { it.milliseconds })
+        assertEquals(setOf<EngineScore?>(EngineScore.Mate(2)), engine.limits.map { it.enough }.toSet())
+    }
+
+    @Test
+    fun finishingAnEasyWinHasItsOwnLimit() = runTest {
+        val replies = mutableMapOf(1 to "h8h7", 2 to "g2g7")
+        val engine = ScriptedEngine(replies)
+        val harness = PracticeHarness(this, ALMOST_TRIVIAL, engine, settings = quick)
+        harness.play("g1g2")
+        assertTrue(harness.state.isAskingToSolveTrivialPosition)
+        harness.act(PracticeUiAction.AnswerTrivialSolve(isAccepted = true))
+        assertEquals(listOf("Qxg2", "Kh7", "Qg7#"), harness.sans)
+        // For the moves of both sides.
+        assertEquals(List(2) { SearchLimit(depth = 60, milliseconds = 1000) }, engine.limits)
+    }
+
+    @Test
+    fun helpBeginsWithTheKnownFirstMove() = runTest {
+        // Left to itself, the engine would start with another move.
+        val engine = ScriptedEngine(mutableMapOf(0 to "g1h1", 1 to "h8h7", 2 to "g1h1"))
+        val harness = PracticeHarness(this, MATE_IN_TWO, engine, firstMove = "f6f7")
+        harness.act(PracticeUiAction.RequestHint)
+        assertEquals("f6f7", harness.state.hint?.uci)
+        assertTrue(harness.state.isAssisted)
+        assertTrue(engine.limits.isEmpty())
+        harness.act(PracticeUiAction.Solve)
+        assertEquals(listOf("Kf7", "Kh7", "Qh1#"), harness.sans)
+
+        // Also after coming back to the start, and never for the opponent.
+        harness.act(PracticeUiAction.GoToStart)
+        harness.act(PracticeUiAction.RequestHint)
+        assertEquals("f6f7", harness.state.hint?.uci)
+        val black = PracticeHarness(this, MATE_IN_TWO, engine, player = Side.BLACK, firstMove = "f6f7")
+        black.act(PracticeUiAction.Begin)
+        assertEquals(listOf("Qh1+"), black.sans)
     }
 
     @Test

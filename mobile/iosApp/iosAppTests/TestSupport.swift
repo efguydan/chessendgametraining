@@ -1,7 +1,9 @@
 @testable import Endgames
 @preconcurrency import EndgameCore
-import Foundation
+import CoreText
+import SwiftUI
 import Testing
+import UIKit
 
 /// Answers with the moves a test has lined up, and otherwise lets the shared code wait.
 nonisolated final class ScriptedEngine: PlatformEngine, @unchecked Sendable {
@@ -28,7 +30,7 @@ nonisolated final class ScriptedEngine: PlatformEngine, @unchecked Sendable {
     }
 
     func search(
-        fen: String, moves: [String], depth: Int32, milliseconds: Int32, completion: SearchCompletion
+        fen: String, moves: [String], depth: Int32, enough: Int32, milliseconds: Int32, completion: SearchCompletion
     ) -> any SearchHandle {
         let search = Search(fen: fen, moves: moves, completion: completion, handle: Handle())
         searches.append(search)
@@ -44,34 +46,42 @@ nonisolated final class ScriptedEngine: PlatformEngine, @unchecked Sendable {
 
 final class RecordingFeedback: FeedbackPlaying {
     private(set) var cues: [FeedbackCue] = []
+    /// The sets of the samples, and `nil` where one was stopped.
+    private(set) var samples: [SoundSet?] = []
     private(set) var announcements: [String] = []
 
     func play(_ cue: FeedbackCue) { cues.append(cue) }
+    func playSample(of set: SoundSet) { samples.append(set) }
+    func stopSample() { samples.append(nil) }
     func announce(_ text: String) { announcements.append(text) }
 }
 
 extension AppServices {
     /// Services with their own storage and no network.
     ///
-    /// - Parameter solved: Positions that are solved already, by the id of their lesson.
+    /// - Parameters:
+    ///   - solved: Positions that are solved already, by the id of their lesson.
+    ///   - positions: Positions of the catalogue that are solved already.
     static func forTesting(
         engine: any PlatformEngine, feedback: any FeedbackPlaying = RecordingFeedback(), movesToMate: Bool = false,
-        searchSeconds: Int32 = 10, searchDepth: Int32 = 20, solving solved: [String: [Int]] = [:]
+        searchSeconds: Int32 = 10, searchDepth: Int32 = 20, solving solved: [String: [Int]] = [:],
+        positions: [PositionId] = [], rehearsal: Rehearsal? = nil
     ) throws -> AppServices {
         func make(in directory: URL) throws -> AppServices {
             try AppServices(
-                engine: engine, feedback: feedback, storageDirectory: directory, bundle: Bundle(for: AppServices.self)
+                engine: engine, feedback: feedback, storageDirectory: directory, rehearsal: rehearsal,
+                bundle: Bundle(for: AppServices.self)
             )
         }
         func newDirectory() -> URL {
             .temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
         }
         let directory = newDirectory()
-        if !solved.isEmpty {
-            let lessons = try make(in: newDirectory()).graph.lessonCatalog
+        if !solved.isEmpty || !positions.isEmpty {
+            let graph = try make(in: newDirectory()).graph
             try saveProgress(in: directory, solving: solved.flatMap { id, indices in
-                indices.map { lessons[id].positions[$0].endgame.fen }
-            })
+                indices.map { graph.lessonCatalog[id].positions[$0].endgame.fen }
+            } + positions.map { graph.positionCatalog.position(at: $0).fen })
         }
         let services = try make(in: directory)
         services.graph.settingsRepository.setPractice(PracticeSettings(
@@ -118,6 +128,29 @@ func eventually(
         }
         try await Task.sleep(for: .milliseconds(10))
     }
+}
+
+/// The height of the longest thing that scrolls in a view, which fills a window of this size.
+func pageHeight(of view: some View, in viewport: CGSize) throws -> CGFloat {
+    let window = UIWindow(frame: CGRect(origin: .zero, size: viewport))
+    window.rootViewController = UIHostingController(rootView: view)
+    window.isHidden = false
+    defer { window.isHidden = true }
+    window.layoutIfNeeded()
+    func pages(in view: UIView) -> [UIScrollView] {
+        [view as? UIScrollView].compactMap(\.self) + view.subviews.flatMap(pages)
+    }
+    // The row of moves scrolls too, but is lower.
+    return try #require(pages(in: window).map(\.contentSize.height).max())
+}
+
+/// Tests that run outside the app do not have its fonts yet.
+func appFont(_ weight: FigtreeWeight, size: CGFloat) throws -> UIFont {
+    let bundle = Bundle(for: AppServices.self)
+    for file in try #require(bundle.urls(forResourcesWithExtension: "ttf", subdirectory: nil)) {
+        CTFontManagerRegisterFontsForURL(file as CFURL, .process, nil)
+    }
+    return try #require(UIFont(name: weight.fontName, size: size))
 }
 
 extension Square {

@@ -6,6 +6,8 @@ struct SettingsScreen: View {
     @State private var model: SettingsViewModel
     @State private var showsAbout = false
     @State private var isConfirmingReset = false
+    @State private var presence = Presence.here
+    @Environment(\.scenePhase) private var scenePhase
 
     init(services: AppServices) {
         _model = State(initialValue: SettingsViewModel(services: services))
@@ -22,7 +24,12 @@ struct SettingsScreen: View {
         .animation(Motion.change, value: model.state)
         .task { await model.observe() }
         .navigationDestination(isPresented: $showsAbout) { AboutScreen() }
+        .background { PresenceWatcher(presence: $presence).accessibilityHidden(true) }
+        .onChange(of: isAway) { if isAway { model.stopSample() } }
     }
+
+    /// On the way to another screen or another app.
+    private var isAway: Bool { presence != .here || scenePhase != .active }
 
     private var feedback: some View {
         RowGroup {
@@ -30,6 +37,14 @@ struct SettingsScreen: View {
                 title: "Sounds", detail: "Silent when your device is",
                 isOn: Binding(get: { model.state.playsSounds }, set: { model.send(.sounds($0)) })
             )
+            RowDivider()
+            ChoiceRow(
+                title: "Sound set", detail: model.state.soundSet.meaning,
+                options: SoundSet.allCases.map { ($0, $0.name) }, selection: model.state.soundSet
+            ) { model.send(.soundSet($0)) }
+            // Without sounds it stays where it is, so the page does not move under the finger.
+            .disabled(!model.state.playsSounds)
+            .opacity(model.state.playsSounds ? 1 : 0.4)
             // iPads cannot tap back.
             if UIDevice.current.userInterfaceIdiom == .phone {
                 RowDivider()

@@ -31,8 +31,8 @@ WRONG = {
     ("draw", "loss"): "The goal is a draw, but the opponent wins.",
     ("draw", "win"): "The goal is a draw, but the player can win.",
 }
-# Why a position is hidden that asks for a draw and can be won. This was tried in the app, and nothing here checks it.
-WEAK_HINT = "The player can win, but the app's hint can give the win away."
+# Why a position that is right has a line. This was tried with the app's engine, and nothing here checks it.
+HARD_START = "The app's engine does not find the first move in time."
 RIGHT = {("win", "win"), ("draw", "draw"), ("draw", "cursed-win"), ("draw", "blessed-loss")}
 
 # The same result for the other side.
@@ -138,11 +138,18 @@ def expected(found, tablebase):
 
 def check(fen, goal, correction, result):
     """How the correction is known. `result` gives the result of a FEN, how that is known, and the moves to mate."""
-    if set(correction) - {"mateIn"} not in ({"hide", "reason"}, {"goal", "reason"}, {"fen", "reason"}) or (
-        "hide" in correction and "mateIn" in correction
+    kinds = set(correction) - {"mateIn", "firstMove", "reason"}
+    if "reason" not in correction or kinds not in ({"hide"}, {"goal"}, {"fen"}, set()) or (
+        "hide" in kinds and len(correction) > 2 or not kinds and set(correction) != {"firstMove", "reason"}
     ):
         raise Mistake(f"it has the fields {', '.join(correction)}")
     found, known, mate_in = result(fen)
+    if not kinds:
+        if (goal, found) not in RIGHT:
+            raise Mistake(f"the goal is a {goal}, and the result is {found}")
+        if correction["reason"] != HARD_START:
+            raise Mistake(f"the reason should be: {HARD_START}")
+        return known
     if (goal, found) not in WRONG:
         raise Mistake(f"the goal is a {goal}, and the result is {found}")
     reason = WRONG[goal, found]
@@ -150,7 +157,7 @@ def check(fen, goal, correction, result):
         if correction["hide"] is not True:
             raise Mistake("hide can only be true")
         if (goal, found) == ("draw", "win"):
-            reason = WEAK_HINT
+            raise Mistake("the player can win, so there is no need to hide it")
     else:
         if "fen" in correction:
             # The app checks that only the square is new, and that a pawn can have come past it.
@@ -170,6 +177,14 @@ def check(fen, goal, correction, result):
     if correction["reason"] != reason:
         raise Mistake(f"the reason should be: {reason}")
     return known
+
+
+def check_first_move(correction, found):
+    """The line that Stockfish expects has to begin with the stored move."""
+    if found is None:
+        raise Mistake("a first move needs an answer of the engine")
+    if found["line"].split()[0] != correction["firstMove"]:
+        raise Mistake(f"the engine starts with {found['line'].split()[0]}, and not with {correction['firstMove']}")
 
 
 def search(goals, corrections):
@@ -210,12 +225,17 @@ def main():
             raise Mistake("more than seven pieces, and no answer of the engine")
         return *expected(engine[fen], tablebase), None
 
-    problems, known = [], collections.Counter()
+    problems, known, first_moves = [], collections.Counter(), 0
     for fen, correction in corrections.items():
         try:
             if fen not in goals:
                 raise Mistake("not in the catalogue")
-            known[check(fen, goals[fen], correction, result)] += 1
+            how = check(fen, goals[fen], correction, result)
+            if "firstMove" in correction:
+                check_first_move(correction, engine.get(correction.get("fen", fen)))
+                first_moves += 1
+            if set(correction) != {"firstMove", "reason"}:
+                known[how] += 1
         except Mistake as mistake:
             problems.append(f"{fen}: {mistake}")
     needed = {fen for entry in corrections.items() for fen in (entry[0], entry[1].get("fen")) if fen}
@@ -226,11 +246,12 @@ def main():
         with open(TABLEBASE, "w", encoding="utf-8") as file:
             file.writelines(json.dumps(line) + "\n" for line in used.values())
 
-    kinds = collections.Counter(next(kind for kind in ("hide", "goal", "fen") if kind in c) for c in corrections.values())
-    print(f"{len(corrections)} corrections: {kinds['hide']} hidden, {kinds['goal']} with another goal, "
+    kinds = collections.Counter(kind for c in corrections.values() for kind in ("hide", "goal", "fen") if kind in c)
+    print(f"{sum(kinds.values())} corrections: {kinds['hide']} hidden, {kinds['goal']} with another goal, "
           f"{kinds['fen']} with an en passant square")
     print(f"{known[PROVEN]} are proven by the tablebase")
     print(f"{known[CERTAIN] + known[LIKELY]} are Stockfish's judgement: {known[CERTAIN]} certain, {known[LIKELY]} very likely")
+    print(f"{first_moves} positions have a first move, which Stockfish starts with too")
     if not chess:
         print("Stockfish's lines were not played through, because python-chess is missing")
     if everything and search(goals, corrections):

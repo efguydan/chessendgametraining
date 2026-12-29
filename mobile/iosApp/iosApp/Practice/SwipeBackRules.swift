@@ -30,6 +30,12 @@ private struct SwipeBackRules: UIViewControllerRepresentable {
             pieceTouch.delegate = self
             // Not on this view, which is behind the board and gets no touches.
             navigationController?.view.addGestureRecognizer(pieceTouch)
+        }
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            // Not earlier: a swipe from the middle may be what brings this screen back. Turned off halfway, it would
+            // never end.
             setSwipesFromTheMiddle(false)
         }
 

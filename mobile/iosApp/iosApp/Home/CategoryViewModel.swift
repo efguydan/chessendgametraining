@@ -58,6 +58,13 @@ final class CategoryViewModel: ObservableObject {
         )))
     }
 
+    /// Where the row above the positions leads. `nil` when there is none.
+    var approach: Route? { ApproachPresentation.route(to: id(of: state.chosen), in: services.graph.approachCatalog) }
+
+    private func id(of subcategory: Int) -> SubcategoryId {
+        SubcategoryId(category: Int32(category), subcategory: Int32(subcategory))
+    }
+
     private func update(_ change: (inout CategoryScreenState) -> Void = { _ in }) {
         let shared = services.graph.positionCatalog.categories[category]
         let progress = services.graph.progressRepository.progress.value
@@ -71,6 +78,7 @@ final class CategoryViewModel: ObservableObject {
         }
         next.lastOpened = last
         next.subcategories = BrowsePresentation.subcategories(of: shared, progress: progress)
+        next.approach = ApproachPresentation.row(for: id(of: next.chosen), in: services.graph)
         next.cells = BrowsePresentation.cells(
             of: shared.subcategories[next.chosen], id: next.chosen, progress: progress,
             last: last?.subcategory == next.chosen ? last?.index : nil

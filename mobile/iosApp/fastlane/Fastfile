@@ -2,22 +2,31 @@
 #
 #   bundle exec fastlane check           what is still missing. Does not talk to Apple
 #   bundle exec fastlane dry_run         builds the app as for a release, but unsigned. Does not talk to Apple
+#   bundle exec fastlane make_pictures   makes the screenshots for the App Store, in simulators. Does not talk to Apple
 #   bundle exec fastlane account         whether the key, the team and the app belong together. Only reads
 #   bundle exec fastlane beta            builds, signs and uploads to TestFlight, then tags the commit
+#   bundle exec fastlane testers         sends our version to Apple's review, and then to testers from outside
 #   bundle exec fastlane store_texts     sends the texts for the App Store. Submits nothing
 #   bundle exec fastlane store_pictures  sends the screenshots. Submits nothing
+#   bundle exec fastlane store_status    shows what the App Store has, and what is still missing. Only reads
+#   bundle exec fastlane submit          sends the tested build of our version to Apple's review for the App Store
 
 require "open3"
 require "shellwords"
 
 FOLDER = File.expand_path(__dir__)
-%w[owner_settings foreign_variables release_xcode checkout built_app store_texts store_pictures].each { |file| require File.join(FOLDER, "checks", file) }
+%w[owner_settings foreign_variables release_xcode checkout built_app store_texts store_pictures store_page store_reader].each do |file|
+  require File.join(FOLDER, "checks", file)
+end
+require File.join(FOLDER, "pictures", "picture_maker")
 
 APP_FOLDER = File.dirname(FOLDER)
 REPOSITORY = File.expand_path("../..", APP_FOLDER)
 OUTPUT = File.join(APP_FOLDER, "build", "release")
 PICTURES = File.join(FOLDER, "screenshots")
 BUNDLE_ID = CredentialsManager::AppfileConfig.try_fetch_value(:app_identifier)
+# The group of testers from outside, as it is named in App Store Connect. Its public link is on the website.
+TESTERS = "External Testing"
 # The version players see. It is raised by hand, in this one place. App Store Connect gives the build number.
 VERSION = File.read(File.join(APP_FOLDER, "Configuration", "Config.xcconfig"))[/^MARKETING_VERSION = (\d+(\.\d+){1,2})$/, 1] or
   UI.user_error!("Config.xcconfig has no MARKETING_VERSION such as 1.2.3.")
@@ -54,6 +63,18 @@ platform :ios do
     stop_for(app.content_problems(bundle_id: BUNDLE_ID, version: VERSION, build: build, symbols: symbols(archive)))
     UI.success("#{VERSION} (#{build}) builds for release: #{app.size_in_mb} MB, and its symbols fit.")
     UI.important("Not checked, because nothing is signed: the team, the certificate and iCloud.")
+  end
+
+  desc "Makes the screenshots for the App Store, in simulators. Does not talk to Apple"
+  lane :make_pictures do
+    stop_for(variable_problems + xcode_problems)
+    begin
+      PictureMaker.new(app_folder: APP_FOLDER, bundle_id: BUNDLE_ID, output: File.join(PICTURES, StoreTexts::LANGUAGE)).run { |step| UI.message(step) }
+    rescue PictureMaker::Problem => e
+      UI.user_error!(e.message)
+    end
+    stop_for(pictures.problems)
+    UI.success("The pictures are in #{File.join('fastlane', 'screenshots', StoreTexts::LANGUAGE)}. Look at every one of them before you commit them.")
   end
 
   desc "Checks that the key, the team and the app belong together. Only reads"
@@ -114,6 +135,19 @@ platform :ios do
     UI.success("#{name} is uploaded and tagged #{tag}. Apple writes an email when it is ready, or when something is wrong.")
   end
 
+  desc "Sends the uploaded build of our version to Apple's review for testers from outside. They get it once Apple approves it"
+  lane :testers do
+    account = connect(owner_settings)
+    upload_to_testflight(
+      api_key: account[:key], app_identifier: BUNDLE_ID, app_platform: "ios", app_version: VERSION,
+      distribute_only: true, distribute_external: true, groups: [TESTERS], submit_beta_review: true, notify_external_testers: true,
+      # The contact for the review is not in the repository. It is typed into App Store Connect, and stays as it is.
+      beta_app_review_info: { demo_account_required: false, notes: beta_text("review_notes") },
+      localized_build_info: { "en-GB" => { whats_new: beta_text("what_to_test") } }
+    )
+    UI.success("#{VERSION} is with Apple. #{TESTERS} gets it when Apple has approved it.")
+  end
+
   desc "Gives the store page our version, then shows the texts, and asks before it sends them, the categories and the age rating. Submits nothing"
   lane :store_texts do
     settings = owner_settings
@@ -132,6 +166,65 @@ platform :ios do
     settings = owner_settings
     stop_for(pictures.problems)
     fill_store_page(settings, screenshots_path: PICTURES, overwrite_screenshots: true, skip_metadata: true, run_precheck_before_submit: false)
+  end
+
+  desc "Shows what App Store Connect has for the App Store, and what is still missing before a version can be submitted. Only reads"
+  lane :store_status do
+    page = store_page(sign_in(owner_settings))
+    show(page)
+    if page.settled
+      UI.success(page.settled)
+    elsif page.problems.any?
+      UI.important("Missing before #{VERSION} can be submitted:\n#{list(page.problems)}")
+    else
+      UI.success("Nothing is missing that Apple tells us about. Next, from the commit of the tag #{VERSION}: bundle exec fastlane submit")
+    end
+  end
+
+  desc "Sends the build of our version that was tested on TestFlight to Apple's review for the App Store. Asks first, and releases nothing"
+  lane :submit do
+    account = sign_in(owner_settings)
+    page = page_to_submit(account) or next
+    look_for_what_apple_refuses(account)
+    show(page)
+    name = "#{VERSION} (#{page.build})"
+    unless UI.confirm("Send #{name} to Apple's review for the App Store?")
+      UI.important("Nothing was sent.")
+      next
+    end
+    # The question can be open for long, and the page can change meanwhile. What is sent has to be what was shown.
+    now = page_to_submit(account) or next
+    changed = (now.ready + now.remarks) - (page.ready + page.remarks)
+    UI.user_error!("Nothing was sent, because this changed while the question was open:\n#{list(changed)}\nRun submit again.") if changed.any?
+
+    begin
+      # This only gives the version its build and submits it. The page stays as it is, so StorePage has looked before
+      # whether it is released by hand and not in phases.
+      upload_to_app_store(
+        api_key: account[:key], app_identifier: BUNDLE_ID, app_version: VERSION, build_number: page.build, platform: "ios",
+        skip_binary_upload: true, skip_app_version_update: true, skip_metadata: true, skip_screenshots: true,
+        submit_for_review: true, run_precheck_before_submit: false
+      )
+    rescue StandardError, Interrupt => e
+      UI.error(e.message.empty? ? e.class.to_s : e.message)
+    end
+    # Whatever fastlane said: an answer can get lost on the way, after Apple has taken the version.
+    UI.message("Asking Apple whether it has the version. This can take a minute.")
+    page = wait_for_review(account)
+    unless page
+      UI.user_error!(<<~TEXT)
+        Apple does not show #{name} in its review. If there was an error, it is above.
+        The version may have been sent all the same. Look under App Review in App Store Connect before you run submit again.
+          • If it is there, all is well.
+          • If there is only a draft, send it there, or delete it and run submit again.
+      TEXT
+    end
+    UI.success("#{page.settled} Apple writes an email with the result.")
+    if page.by_hand?
+      UI.success("After that, the version waits for you to release it, on its page in App Store Connect.")
+    else
+      UI.important("But Apple would release it by itself, or in phases. Change that now, on the version's page in App Store Connect.")
+    end
   end
 end
 
@@ -159,6 +252,8 @@ end
 
 def texts = StoreTexts.new(File.join(FOLDER, "metadata"))
 
+def beta_text(name) = File.read(File.join(FOLDER, "beta", "#{name}.txt")).strip
+
 def pictures = StorePictures.new(PICTURES)
 
 def checkout = Checkout.new(REPOSITORY, app: File.join(APP_FOLDER, "iosApp"))
@@ -178,7 +273,7 @@ def xcode_problems
 end
 
 # Signs in with the key, and stops unless the key, the team and the app belong together.
-def connect(settings)
+def sign_in(settings)
   begin
     key = app_store_connect_api_key(key_id: settings.api_key_id, issuer_id: settings.api_issuer_id, key_filepath: settings.api_key_file, duration: 1200)
     app_id = Spaceship::ConnectAPI::BundleId.find(BUNDLE_ID)
@@ -190,13 +285,69 @@ def connect(settings)
   stop_for(["#{BUNDLE_ID} is not in the account of this key. It is probably the key of another team."]) unless app_id
   stop_for(["#{BUNDLE_ID} belongs to another team than team_id says."]) unless app_id.seed_id == settings.team_id
   stop_for(["App Store Connect has no app for #{BUNDLE_ID} yet. Make it first: Apps, the plus sign, New App."]) unless app
-  if released && Gem::Version.new(VERSION) <= Gem::Version.new(released)
-    stop_for(["#{released} is already in the App Store. Raise MARKETING_VERSION in Config.xcconfig, now #{VERSION}."])
+  { key: key, app: app, released: released }
+end
+
+# For the lanes that send something for a version. It has to be newer than the one in the App Store.
+def connect(settings)
+  account = sign_in(settings)
+  if account[:released] && Gem::Version.new(VERSION) <= Gem::Version.new(account[:released])
+    stop_for(["#{account[:released]} is already in the App Store. Raise MARKETING_VERSION in Config.xcconfig, now #{VERSION}."])
   end
 
   # Also counts uploads that failed, so a number is never used twice.
-  newest = latest_testflight_build_number(api_key: key, app_identifier: BUNDLE_ID, initial_build_number: 0)
-  { key: key, next_build: newest.to_i + 1 }
+  newest = latest_testflight_build_number(api_key: account[:key], app_identifier: BUNDLE_ID, initial_build_number: 0)
+  { key: account[:key], next_build: newest.to_i + 1 }
+end
+
+def store_page(account)
+  StorePage.new(StoreReader.new(account[:app], version: VERSION).facts, version: VERSION, folder: FOLDER)
+rescue StoreReader::Problem => e
+  UI.user_error!("App Store Connect did not answer as expected about #{e.message}. Look again in some minutes: bundle exec fastlane store_status")
+end
+
+# Stops when something is in the way.
+#
+# @return [StorePage, nil] nothing when Apple has the version already
+def page_to_submit(account)
+  page = store_page(account)
+  if page.settled
+    UI.success("#{page.settled} There is nothing to send.")
+    return
+  end
+  stop_for(checkout.submission_problems(VERSION) + page.problems)
+  page
+end
+
+# Looks for a minute, because Apple's answer can be late, and goes on when one look fails.
+#
+# @return [StorePage, nil] nothing when Apple does not show the version in its review
+def wait_for_review(account)
+  7.times do |look|
+    sleep(10) if look.positive?
+    page = StorePage.new(StoreReader.new(account[:app], version: VERSION).version, version: VERSION, folder: FOLDER)
+    return page if page.settled
+  rescue StoreReader::Problem => e
+    UI.important("App Store Connect did not answer as expected about #{e.message}.")
+  end
+  nil
+rescue Interrupt
+  nil
+end
+
+# fastlane's own look at the page: addresses that do not answer, and words that Apple refuses. upload_to_app_store has
+# it too, but it submits whatever comes out.
+def look_for_what_apple_refuses(account)
+  precheck(api_key: account[:key], app_identifier: BUNDLE_ID, include_in_app_purchases: false, default_rule_level: :error)
+rescue StandardError
+  # When something is found, fastlane 2.243.0 fails with an error of its own, which says nothing. Its table does.
+  UI.user_error!("The page did not pass fastlane's check, or the check did not work. See above.")
+end
+
+def show(page)
+  UI.message("App Store Connect has:\n#{list(page.ready)}") if page.ready.any?
+  UI.important("Look at this. It stops nothing:\n#{list(page.remarks)}") if page.remarks.any?
+  UI.important("Apple does not tell us these, so look yourself in App Store Connect:\n#{list(StorePage::BY_HAND)}")
 end
 
 def archive_app(build:, team_id: nil, **options)

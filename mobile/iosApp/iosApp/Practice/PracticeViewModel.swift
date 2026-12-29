@@ -151,6 +151,7 @@ final class PracticeViewModel {
         case .clearPremoves: removePremoves(PracticeUiAction.ClearPremoves.shared)
         case .holdPremoves(let isHeld): game.store.onAction(PracticeUiAction.HoldPremoves(isHeld: isHeld))
         case .setAway(let isAway): game.store.onAction(PracticeUiAction.SetAway(isAway: isAway))
+        case .setCovered(let isCovered): game.store.onAction(PracticeUiAction.SetCovered(isCovered: isCovered))
         case .answerFinish(let accepted, let remember):
             if remember { rememberEasyWins(accepted ? .solve : .playOn) }
             tell(PracticeUiAction.AnswerTrivialSolve(isAccepted: accepted))
@@ -180,7 +181,7 @@ final class PracticeViewModel {
             step(PracticeUiAction.GoToStart.shared)
         case .openLessonPosition(let id): open(.lesson(id))
         // `route(for:)` has them.
-        case .openLesson, .openLessons: break
+        case .openLesson, .openLessons, .openApproach: break
         }
     }
 
@@ -189,8 +190,16 @@ final class PracticeViewModel {
         switch action {
         case .openLesson(let id): .lesson(id)
         case .openLessons: .lessons
+        // The menu can still be open when the app starts to play.
+        case .openApproach: state.canOpenApproach ? Self.approach(from: start, in: services) : nil
         default: nil
         }
+    }
+
+    /// `nil` outside the catalogue, and where the app has nothing to say.
+    private static func approach(from start: PracticeStart, in services: AppServices) -> Route? {
+        guard case .position(let id) = start else { return nil }
+        return ApproachPresentation.route(to: id.subcategoryId, from: id, in: services.graph.approachCatalog)
     }
 
     private func beginAttempt() {
@@ -393,7 +402,8 @@ final class PracticeViewModel {
             canRestart: false,
             hasPrevious: false,
             hasNext: false,
-            isInLesson: start.isInLesson
+            isInLesson: start.isInLesson,
+            hasApproach: approach(from: start, in: services) != nil
         )
     }
 

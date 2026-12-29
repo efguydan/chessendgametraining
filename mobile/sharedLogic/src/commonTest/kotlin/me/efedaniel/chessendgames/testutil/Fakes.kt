@@ -21,6 +21,7 @@ internal class FakePlatformEngine : PlatformEngine {
         val fen: String,
         val moves: List<String>,
         val depth: Int,
+        val enough: Int,
         val milliseconds: Int,
         val completion: SearchCompletion,
     ) : SearchHandle {
@@ -38,9 +39,10 @@ internal class FakePlatformEngine : PlatformEngine {
         fen: String,
         moves: List<String>,
         depth: Int,
+        enough: Int,
         milliseconds: Int,
         completion: SearchCompletion,
-    ): SearchHandle = Search(fen, moves, depth, milliseconds, completion).also { searches += it }
+    ): SearchHandle = Search(fen, moves, depth, enough, milliseconds, completion).also { searches += it }
 }
 
 /** Answers with [result], or fails as if offline. */

@@ -7,23 +7,47 @@ extension View {
     ///
     /// - Parameters:
     ///   - result: `nil` when there is none, or when it has a place of its own on the screen.
-    ///   - isUp: Tells whether the sheet shows.
+    ///   - position: Follows the sheet, for what is behind it.
     ///   - bottomInset: The safe area at the bottom of the screen.
     ///   - onAction: Runs when the player chooses something in the sheet.
     ///   - onClose: Runs when the player closes it.
     func resultSheet(
-        _ result: PracticeResult?, isUp: Binding<Bool>, hasNext: Bool, bottomInset: CGFloat,
+        _ result: PracticeResult?, position: ResultSheetPosition, hasNext: Bool, bottomInset: CGFloat,
         onAction: @escaping (PracticeAction) -> Void, onClose: @escaping () -> Void
     ) -> some View {
         modifier(ResultSheetPresenter(
-            result: result, isUp: isUp, hasNext: hasNext, bottomInset: bottomInset, onAction: onAction, onClose: onClose
+            result: result, position: position, hasNext: hasNext, bottomInset: bottomInset, onAction: onAction,
+            onClose: onClose
         ))
     }
 }
 
+/// Where the sheet is. It has one height, but it follows the finger that pulls it down.
+@Observable
+final class ResultSheetPosition {
+    /// From when it starts to rise until it is certain that it goes.
+    private(set) var isUp = false
+    /// Its upper edge, from the top of the window.
+    private var top = CGFloat.infinity
+
+    /// Whether the sheet lies over a part of something that ends at `bottom`, from the top of the window.
+    func covers(_ bottom: CGFloat) -> Bool { isUp && top < bottom }
+
+    func rise() {
+        // Not where the one before was last seen.
+        top = .infinity
+        isUp = true
+    }
+
+    /// The sheet moves on until it is gone, but nothing has to wait for that.
+    func leave() { isUp = false }
+
+    func move(to top: CGFloat) { self.top = top }
+}
+
 private struct ResultSheetPresenter: ViewModifier {
     let result: PracticeResult?
-    @Binding var isUp: Bool
+    let position: ResultSheetPosition
     let hasNext: Bool
     let bottomInset: CGFloat
     let onAction: (PracticeAction) -> Void
@@ -52,7 +76,7 @@ private struct ResultSheetPresenter: ViewModifier {
                 shown = Shown(result: wanted, hasNext: hasNext)
             }
             .onChange(of: shown != nil) { _, isShown in
-                isUp = isShown
+                if isShown { position.rise() } else { position.leave() }
                 // The player closed it. Everything else that closes it takes `wanted` away first.
                 if !isShown, wanted != nil { onClose() }
             }
@@ -60,6 +84,7 @@ private struct ResultSheetPresenter: ViewModifier {
                 ResultSheet(
                     result: shown.result, hasNext: shown.hasNext, bottomInset: bottomInset, onAction: onAction
                 )
+                .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).minY }, action: position.move)
             }
     }
 
@@ -151,42 +176,6 @@ private struct VoiceOverInSheet: UIViewControllerRepresentable {
         override func viewWillDisappear(_ animated: Bool) {
             super.viewWillDisappear(animated)
             behind?.accessibilityElementsHidden = false
-        }
-    }
-}
-
-/// Whether the player is on the screen, or on the way back from it.
-private enum Presence {
-    case here
-    /// Swiping back, which they can still think better of.
-    case swiping
-    case leaving
-}
-
-private struct PresenceWatcher: UIViewControllerRepresentable {
-    @Binding var presence: Presence
-
-    func makeUIViewController(context: Context) -> Controller { Controller() }
-
-    func updateUIViewController(_ controller: Controller, context: Context) {
-        controller.onChange = { if presence != $0 { presence = $0 } }
-    }
-
-    final class Controller: UIViewController {
-        var onChange: (Presence) -> Void = { _ in }
-
-        override func viewIsAppearing(_ animated: Bool) {
-            super.viewIsAppearing(animated)
-            onChange(.here)
-        }
-
-        override func viewWillDisappear(_ animated: Bool) {
-            super.viewWillDisappear(animated)
-            guard let transition = transitionCoordinator, transition.isInteractive else { return onChange(.leaving) }
-            onChange(.swiping)
-            transition.notifyWhenInteractionChanges { [weak self] in
-                self?.onChange($0.isCancelled ? .here : .leaving)
-            }
         }
     }
 }

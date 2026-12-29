@@ -19,14 +19,21 @@ public data class EndgamePosition(
     val mateIn: Int?,
     /** Only for positions from the catalogue, and only where it is known. */
     val composer: Composer? = null,
+    /** The move to start with, only where the app's engine does not find it by itself. */
+    val firstMove: Move? = null,
 )
 
 public data class EndgameSubcategory(val name: String, val games: List<EndgamePosition>)
 
 public data class EndgameCategory(val name: String, val subcategories: List<EndgameSubcategory>)
 
+/** Where a subcategory sits in the catalogue. */
+public data class SubcategoryId(val category: Int, val subcategory: Int)
+
 /** Where a position sits in the catalogue. */
-public data class PositionId(val category: Int, val subcategory: Int, val index: Int)
+public data class PositionId(val category: Int, val subcategory: Int, val index: Int) {
+    public val subcategoryId: SubcategoryId get() = SubcategoryId(category, subcategory)
+}
 
 public class PositionCatalog internal constructor(
     public val categories: List<EndgameCategory>,
@@ -45,6 +52,16 @@ public class PositionCatalog internal constructor(
     public operator fun get(@ObjCName("at") id: PositionId): EndgamePosition =
         categories[id.category].subcategories[id.subcategory].games[id.index]
 
+    @ObjCName("subcategory")
+    public operator fun get(@ObjCName("at") id: SubcategoryId): EndgameSubcategory =
+        categories[id.category].subcategories[id.subcategory]
+
+    /** Where to go on with a subcategory: its first position that is not solved, or its first of all when all are. */
+    public fun positionToPlay(@ObjCName("in") id: SubcategoryId, progress: PlayerProgress): PositionId {
+        val unsolved = this[id].games.indexOfFirst { !progress.isSolved(it) }
+        return PositionId(id.category, id.subcategory, index = maxOf(unsolved, 0))
+    }
+
     @ObjCName("position")
     public fun positionAfter(@ObjCName("after") id: PositionId): PositionId? = neighbour(id, offset = 1)
 
@@ -62,6 +79,13 @@ public class PositionCatalog internal constructor(
     /** The FEN of a random puzzle with mate in [moves]. */
     public fun randomMatePuzzle(@ObjCName("mateIn") moves: Int): String? =
         matePuzzles.getOrNull(moves - 1)?.randomOrNull()
+
+    /** By the names that upstream gives them, which are all it has. `null` when there is no such subcategory. */
+    internal fun subcategoryId(category: String, name: String): SubcategoryId? {
+        val categoryIndex = categories.indexOfFirst { it.name == category }
+        val index = categories.getOrNull(categoryIndex)?.subcategories?.indexOfFirst { it.name == name } ?: -1
+        return if (index < 0) null else SubcategoryId(categoryIndex, index)
+    }
 
     private fun neighbour(id: PositionId, offset: Int): PositionId? {
         val current = order.indexOf(id)

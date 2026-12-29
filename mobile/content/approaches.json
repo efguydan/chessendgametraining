@@ -1,0 +1,402 @@
+{
+  "version": 1,
+  "shortLessons": [
+    {
+      "id": "basic-queen",
+      "subcategories": {"Basic": ["Queen"]},
+      "goal": "Drive the king to the edge with the queen, then bring your king and mate.",
+      "plan": [
+        "Put the queen a knight's move from the king. There it is safe.",
+        "When the king steps, step the same way with the queen, until the king is on the edge.",
+        "Shut it in: queen on the rank or file next to the edge. Now bring your king, and leave the enemy king a square until you mate."
+      ],
+      "mistake": "The typical mistake is to follow the king into the corner. With the queen a knight's move away, that is stalemate.",
+      "example": {
+        "fen": "8/8/4k3/8/2K4Q/8/8/8 w - - 0 1",
+        "goal": "win",
+        "line": [
+          {"move": "Qf4", "note": "A knight's move away."},
+          {"move": "Kd7", "note": ""},
+          {"move": "Qe5", "note": "The king went one step left and up. So does the queen."},
+          {"move": "Kc8", "note": ""},
+          {"move": "Qe7", "note": "On the edge. Now the king can only walk along it."},
+          {"move": "Kb8", "note": ""},
+          {"move": "Kb5", "note": "The queen stays. The king comes."},
+          {"move": "Kc8", "note": ""},
+          {"move": "Kb6", "note": ""},
+          {"move": "Kb8", "note": ""},
+          {"move": "Qb7#", "note": "Mate, protected by the king."}
+        ],
+        "marks": [
+          {"from": 5, "to": 10, "area": "a7 h7", "spoken": "The white queen holds the seventh rank."}
+        ]
+      }
+    },
+    {
+      "id": "basic-rook",
+      "subcategories": {"Basic": ["Rook"]},
+      "goal": "Drive the king to the edge and mate it there.",
+      "plan": [
+        "Put the rook on a rank or file that the enemy king cannot cross. That is your fence.",
+        "Bring your king up until the kings face each other with one square between. A check from the side then pushes the enemy king back.",
+        "Until then, follow with your king or wait with the rook. If the rook is attacked, move it far along the fence."
+      ],
+      "mistake": "The typical mistake is to check too early. That opens the fence and lets the king out.",
+      "example": {
+        "fen": "8/5k2/2R5/5K2/8/8/8/8 w - - 0 1",
+        "goal": "win",
+        "line": [
+          {"move": "Rc7+", "note": "The kings face each other, so this check pushes the king back."},
+          {"move": "Ke8", "note": ""},
+          {"move": "Ke6", "note": "No more checks for now. The rook is the fence, and the king follows."},
+          {"move": "Kf8", "note": ""},
+          {"move": "Ra7", "note": "Waiting. If the king goes back to e8, Ra8 is mate."},
+          {"move": "Kg8", "note": ""},
+          {"move": "Kf6", "note": ""},
+          {"move": "Kh8", "note": ""},
+          {"move": "Kg6", "note": ""},
+          {"move": "Kg8", "note": "The kings face each other again."},
+          {"move": "Ra8#", "note": "Mate from the side."}
+        ],
+        "marks": [
+          {"from": 0, "to": 0, "area": "a6 h6", "spoken": "The white rook holds the sixth rank."},
+          {"from": 3, "to": 10, "area": "a7 h7", "spoken": "The white rook holds the seventh rank."}
+        ]
+      }
+    },
+    {
+      "id": "basic-two-rooks",
+      "subcategories": {"Basic": ["Two Rooks"]},
+      "goal": "Push the king to the edge with the rooks, rank by rank or file by file. Your own king is not needed.",
+      "plan": [
+        "One rook holds a rank, so that the king cannot cross it.",
+        "The other rook checks on the next rank, and the king has to step back. Then the rooks change roles.",
+        "When the king comes close to a rook, first swing that rook along its rank to the far side."
+      ],
+      "mistake": "The typical mistake is to give the next check while a rook is under attack, or to put one rook in the other's way.",
+      "example": {
+        "fen": "8/8/3k4/R7/8/8/8/1R4K1 w - - 0 1",
+        "goal": "win",
+        "line": [
+          {"move": "Rb6+", "note": "The rook on a5 holds the fifth rank, so the king must go back."},
+          {"move": "Kc7", "note": "It attacks the rook."},
+          {"move": "Rh6", "note": "Off to the far side, on the same rank."},
+          {"move": "Kb7", "note": ""},
+          {"move": "Rg5", "note": "On a7 the king would take it, so this rook goes far away too."},
+          {"move": "Kc7", "note": ""},
+          {"move": "Rg7+", "note": ""},
+          {"move": "Kd8", "note": ""},
+          {"move": "Rh8#", "note": "One rook holds the seventh rank, the other gives mate."}
+        ],
+        "marks": [
+          {"from": 1, "to": 1, "area": "a5 h5"},
+          {"from": 9, "to": 9, "area": "a7 h7"}
+        ]
+      }
+    },
+    {
+      "id": "pawn-checklist",
+      "subcategories": {"Pawn": ["Pawn vs Pawn", "Two Pawns vs King", "Two Pawns vs Pawn", "Two Pawns vs Two Pawns", "Three Pawns vs Two Pawns", "Three Pawns vs Three Pawns", "Four Pawns vs Three Pawns", "Four Pawns vs Four Pawns"]},
+      "goal": "Before you touch a pawn, ask three questions. They help you to win and to draw.",
+      "questions": [
+        {"question": "Can a pawn run?", "text": "Draw its square, count the moves of both sides, and look for a breakthrough.", "lessons": ["square-of-the-pawn", "breakthrough"]},
+        {"question": "Where does the king belong?", "text": "Look for a way that serves two aims, or that keeps the other king out.", "lessons": ["reti-manoeuvre", "shouldering", "key-squares", "rook-pawn-draw"]},
+        {"question": "Who has to move?", "text": "When pawns are locked, fight for the opposition and keep a spare pawn move.", "lessons": ["opposition", "distant-opposition", "outflanking", "triangulation", "trebuchet"]}
+      ],
+      "mistake": "The typical mistake is to push a pawn because nothing better comes to mind. Often the king has to go first, and a pawn cannot go back.",
+      "example": {
+        "fen": "8/8/1p6/1P6/8/K7/8/k7 w - - 0 1",
+        "goal": "win",
+        "line": [
+          {"move": "Kb3", "note": "No pawn can run. The king goes, and stands in the other king's way."},
+          {"move": "Kb1", "note": ""},
+          {"move": "Kc4", "note": ""},
+          {"move": "Ka2", "note": ""},
+          {"move": "Kd5", "note": "Around the pawn, which guards a5 and c5."},
+          {"move": "Kb3", "note": ""},
+          {"move": "Kc6", "note": "Black's king comes second and cannot protect the pawn."},
+          {"move": "Kc4", "note": ""},
+          {"move": "Kxb6", "note": ""}
+        ],
+        "marks": [
+          {"from": 5, "to": 5, "squares": "a5 c5", "arrows": ["c4 d5 c6"], "spoken": "The pawn's squares: a5, c5. The king's way: c4, d5, c6."}
+        ]
+      }
+    },
+    {
+      "id": "knight-against-pawn",
+      "subcategories": {"Knight": ["Knight vs Pawn"]},
+      "goal": "Mate with king and knight. The enemy king's own pawn takes its last square.",
+      "plan": [
+        "Shut the king in: with a pawn on a3, your king belongs on c2. The enemy king has only a1 and a2.",
+        "Whenever it stands on a1 and has to move, your knight must be one jump from b3. If the pawn steps to a2, you mate on b3.",
+        "When your king steps to c2, knight and enemy king must stand on the same colour. If not, lose a move with your king first."
+      ],
+      "mistake": "The typical mistake is to take the pawn. King and knight alone cannot mate.",
+      "example": {
+        "fen": "8/8/8/8/3N4/p7/k2K4/8 w - - 0 1",
+        "goal": "win",
+        "line": [
+          {"move": "Kc1", "note": "Kc2 at once only draws: the knight is on dark, the king on light."},
+          {"move": "Ka1", "note": ""},
+          {"move": "Kc2", "note": "Now the knight and the enemy king are both on dark squares."},
+          {"move": "Ka2", "note": ""},
+          {"move": "Ne2", "note": ""},
+          {"move": "Ka1", "note": ""},
+          {"move": "Nc1", "note": "One jump from b3, and Black must move."},
+          {"move": "a2", "note": ""},
+          {"move": "Nb3#", "note": "The pawn has taken the last square."}
+        ],
+        "marks": [
+          {"from": 1, "to": 1, "squares": "a2 d4", "spoken": "The knight on d4 and the enemy king on a2."},
+          {"from": 3, "to": 3, "squares": "a1 d4"},
+          {"from": 7, "to": 7, "arrows": ["c1 b3"]}
+        ]
+      },
+      "classicLessons": {
+        "lessons": ["knight-against-rook-pawn"],
+        "note": "The other side of it: how a knight holds such a pawn when it cannot win."
+      }
+    },
+    {
+      "id": "pawn-against-knight",
+      "subcategories": {"Knight": ["Pawn vs Knight"]},
+      "goal": "Queen the pawn, or win the knight if it is trapped.",
+      "plan": [
+        "Look at the knight first. On the edge, right in front of your pawn, it has few squares. Take them with your king and win it.",
+        "Otherwise count its jumps. If it cannot stop the pawn in time, run.",
+        "If it can, first take the squares it needs with your king, then push. After a check, the safest square is usually two steps from the knight on a diagonal."
+      ],
+      "mistake": "The typical mistake is to push without looking for checks. One check on the way can give the knight the move it needs.",
+      "example": {
+        "fen": "6n1/8/8/1P6/1K6/8/1k6/8 w - - 0 1",
+        "goal": "win",
+        "line": [
+          {"move": "Kc5", "note": "First the king. After b6 at once, Nf6 draws."},
+          {"move": "Nf6", "note": ""},
+          {"move": "Kc6", "note": "It takes d7 from the knight. After b6 at once, Nd7+ draws."},
+          {"move": "Ng4", "note": ""},
+          {"move": "b6", "note": "Now the pawn can run."},
+          {"move": "Ne5+", "note": ""},
+          {"move": "Kc7", "note": "Two steps away on a diagonal. The knight needs three jumps to check again."},
+          {"move": "Nc4", "note": ""},
+          {"move": "b7", "note": "Next it queens."}
+        ],
+        "marks": [
+          {"from": 7, "to": 7, "squares": "c7 d6 e5", "spoken": "The diagonal from the king to the knight: c7, d6, e5."}
+        ]
+      },
+      "classicLessons": {
+        "lessons": ["key-squares", "opposition"],
+        "note": "When you have won the knight, king and pawn against king is left."
+      }
+    },
+    {
+      "id": "two-knights-against-pawn",
+      "subcategories": {"Knight": ["Two Knights vs Pawn"]},
+      "goal": "Two knights cannot force mate on their own. The enemy pawn makes it possible: it can still move when the king cannot.",
+      "plan": [
+        "Put a knight, not your king, right in front of the pawn, before it crosses the middle if you can.",
+        "Leave it there. Drive the king into a corner with your king and the other knight, within fifty moves.",
+        "When the king is nearly shut in, bring the first knight over. The pawn runs, and you mate before it helps."
+      ],
+      "mistake": "The typical mistake is to take the pawn. Without it the cornered king is stalemated, not mated.",
+      "example": {
+        "fen": "8/4K1k1/6p1/6N1/6N1/8/8/8 w - - 0 1",
+        "goal": "win",
+        "line": [
+          {"move": "Ne6+", "note": "Now the knight in front of the pawn may leave."},
+          {"move": "Kh7", "note": ""},
+          {"move": "Kf7", "note": ""},
+          {"move": "Kh8", "note": ""},
+          {"move": "Nf6", "note": "The king cannot move. Without the pawn this is stalemate."},
+          {"move": "g5", "note": ""},
+          {"move": "Nf8", "note": ""},
+          {"move": "g4", "note": ""},
+          {"move": "Ng6#", "note": "The pawn was too slow."}
+        ],
+        "marks": [
+          {"from": 0, "to": 0, "squares": "g5", "spoken": "The square in front of the pawn: g5."},
+          {"from": 6, "to": 8, "arrows": ["e6 f8 g6"], "spoken": "The knight's way: e6, f8, g6."}
+        ]
+      }
+    },
+    {
+      "id": "rook-against-bishop",
+      "subcategories": {"Rook-Pieces": ["Rook vs Bishop"]},
+      "goal": "Catch the king near a corner of the bishop's colour. Elsewhere it is usually a draw.",
+      "plan": [
+        "A dark-squared bishop cannot protect its king at a1 or h8, a light-squared one at a8 or h1.",
+        "Keep the enemy king there. Bring your own a knight's move from the corner, such as g6 for h8.",
+        "Let the rook attack the bishop and threaten a check on the back rank. When the bishop blocks that check, wait with the rook."
+      ],
+      "mistake": "The typical mistake is to take the blocking bishop at once. The king takes back, and the win is gone.",
+      "example": {
+        "fen": "6k1/8/5b2/7K/8/8/8/1R6 w - - 0 1",
+        "goal": "win",
+        "line": [
+          {"move": "Kg6", "note": "The only winning move."},
+          {"move": "Be5", "note": "If the bishop goes to d8, Rb8 wins it."},
+          {"move": "Re1", "note": "Attacks the bishop and threatens a check on e8."},
+          {"move": "Bg7", "note": ""},
+          {"move": "Re8+", "note": ""},
+          {"move": "Bf8", "note": ""},
+          {"move": "Ra8", "note": "Not Rxf8+. Now Black must move the king."},
+          {"move": "Kh8", "note": ""},
+          {"move": "Rxf8#", "note": "Mate."}
+        ],
+        "marks": [
+          {"from": 0, "to": 9, "squares": "h8", "spoken": "A corner of the bishop's colour: h8."}
+        ]
+      }
+    },
+    {
+      "id": "rook-against-knight",
+      "subcategories": {"Rook-Pieces": ["Rook vs Knight"]},
+      "goal": "Cut the knight off from its king and trap it. A knight close to its king usually draws.",
+      "plan": [
+        "Keep them apart: your king in between, or the rook on a rank or file the other king cannot cross.",
+        "Then your king goes after the knight, while the rook holds the other king back.",
+        "Before you attack the knight, look where it can jump. On the edge it has four squares at most, in a corner two."
+      ],
+      "mistake": "The typical mistake is to attack the knight blindly. It jumps back to its king, and the win is gone.",
+      "example": {
+        "fen": "8/8/8/4R3/8/1k1K2n1/8/8 w - - 0 1",
+        "goal": "win",
+        "line": [
+          {"move": "Rg5", "note": "Your king stands between them, and the knight has only f1 and h1."},
+          {"move": "Nh1", "note": "If it goes to f1, Ke2 wins it too."},
+          {"move": "Ke2", "note": "King and rook cover both ways out, f2 and g3."},
+          {"move": "Kc4", "note": ""},
+          {"move": "Rg1", "note": "Now the knight has no way out."},
+          {"move": "Kd5", "note": ""},
+          {"move": "Rxh1", "note": ""}
+        ],
+        "marks": [
+          {"from": 1, "to": 1, "squares": "f1 h1"},
+          {"from": 3, "to": 3, "squares": "f2 g3"}
+        ]
+      }
+    },
+    {
+      "id": "queen-against-bishop-or-knight",
+      "subcategories": {"Queen": ["Queen vs Knight", "Queen vs Bishop"]},
+      "goal": "Drive the king to the edge with king and queen together. There you mate or win the piece.",
+      "plan": [
+        "Bring your king. The queen cannot do it alone.",
+        "Take squares away from the king and from its piece. A quiet move is often better than a check.",
+        "Keep your king on squares that a bishop cannot reach. Against a knight, look at its next jump, so that it never forks king and queen."
+      ],
+      "mistake": "The typical mistake is to chase the king with checks: it runs back to the middle. While its piece can move, there is no stalemate. Look out when you take it.",
+      "example": {
+        "fen": "8/8/7b/8/6Q1/3K4/5k2/8 w - - 0 1",
+        "goal": "win",
+        "line": [
+          {"move": "Ke4", "note": "A quiet move. On light squares the bishop cannot check the king."},
+          {"move": "Bf8", "note": ""},
+          {"move": "Qf3+", "note": ""},
+          {"move": "Kg1", "note": ""},
+          {"move": "Qg3+", "note": ""},
+          {"move": "Kf1", "note": ""},
+          {"move": "Kf3", "note": "The king has no square left, but the bishop can move. Qf2 would be mate."},
+          {"move": "Bc5", "note": "It guards f2, a dark square."},
+          {"move": "Qg2+", "note": ""},
+          {"move": "Ke1", "note": ""},
+          {"move": "Qe2#", "note": "Mate on a light square, where the bishop cannot help."}
+        ],
+        "marks": [
+          {"from": 7, "to": 7, "arrows": ["g3 f2"]},
+          {"from": 8, "to": 8, "arrows": ["c5 f2"]}
+        ]
+      }
+    },
+    {
+      "id": "queen-against-queen",
+      "subcategories": {"Queen": ["Queen vs Queen"]},
+      "goal": "Win the queen with a few checks before your opponent can give one.",
+      "plan": [
+        "Start with a check. One quiet move, and the win is gone.",
+        "Choose the check that drives the king on to a line with its own queen. It mostly comes from the edge of the board.",
+        "Check again along that line. The king has to step aside, and the queen behind it falls."
+      ],
+      "mistake": "The typical mistake is to give the first check you see. There are several, and often only one wins. Look where the king has to go.",
+      "example": {
+        "fen": "1K6/8/7Q/8/8/8/q7/5k2 w - - 0 1",
+        "goal": "win",
+        "line": [
+          {"move": "Qh1+", "note": "The king must step to the second rank, where its queen stands."},
+          {"move": "Ke2", "note": "If it goes to f2, Qh2+ wins the queen too."},
+          {"move": "Qg2+", "note": ""},
+          {"move": "Kd3", "note": ""},
+          {"move": "Qxa2", "note": "Now mate with king and queen."}
+        ],
+        "marks": [
+          {"from": 1, "to": 1, "area": "a2 h2"},
+          {"from": 2, "to": 3, "area": "a2 h2", "spoken": "The black king and the black queen stand on the second rank."},
+          {"from": 4, "to": 4, "arrows": ["g2 a2"], "spoken": "The white queen attacks the queen on a2."}
+        ]
+      }
+    }
+  ],
+  "classicLessons": [
+    {
+      "subcategories": {"Pawn": ["Pawn vs King"]},
+      "lessons": ["key-squares", "opposition", "rook-pawn-draw"]
+    },
+    {
+      "subcategories": {"Bishop": ["Two Bishops vs King"]},
+      "lessons": ["two-bishops-mate"]
+    },
+    {
+      "subcategories": {"Bishop": ["Bishop Pawn vs King"]},
+      "lessons": ["wrong-bishop"],
+      "note": "It helps when the pawn is a rook's pawn."
+    },
+    {
+      "subcategories": {"Bishop": ["King vs Bishop Pawn"]},
+      "lessons": ["wrong-bishop"]
+    },
+    {
+      "subcategories": {"Bishop": ["Bishop Pawn vs Bishop"]},
+      "lessons": ["centurini"],
+      "note": "It shows the end, when the pawn is close to queening. Before that, king and pawn go forward together."
+    },
+    {
+      "subcategories": {"Knight-Bishop": ["Knight Bishop vs King"]},
+      "lessons": ["bishop-and-knight-mate"]
+    },
+    {
+      "subcategories": {"Rook-Pawn": ["Rook vs Pawn"]},
+      "lessons": ["rook-against-pawn"]
+    },
+    {
+      "subcategories": {"Rook-Pawn": ["Rook vs Two Pawns"]},
+      "lessons": ["rook-against-pawn"],
+      "note": "The ideas are the same when you have the rook. When you have the pawns, it helps less."
+    },
+    {
+      "subcategories": {"Rook-Pawn": ["Rook Pawn vs Rook"]},
+      "lessons": ["cutting-off-the-king", "lucena", "philidor", "back-rank-defence", "short-side-defence", "vancura"],
+      "note": "To win, start with the first two. The other four show how to draw, but many of the drawn positions here have a trick of their own."
+    },
+    {
+      "subcategories": {"Queen": ["Queen vs Rook"]},
+      "lessons": ["queen-against-rook"],
+      "note": "It is for the side with the queen. The few draws for the rook have a trick of their own."
+    },
+    {
+      "subcategories": {"Queen": ["Queen vs Pawn"]},
+      "lessons": ["queen-against-pawn"]
+    },
+    {
+      "subcategories": {"Queen": ["Queen vs Two Pawns"]},
+      "lessons": ["queen-against-pawn"],
+      "note": "The ideas help against the pawn that is close to queening. While the second pawn can move, there is no stalemate, so do not rush to take it."
+    },
+    {
+      "subcategories": {"Queen": ["Queen vs Three Pawns"]},
+      "lessons": ["queen-against-pawn"],
+      "note": "The ideas help against the pawn that is close to queening. While another pawn can move, there is no stalemate, so do not rush to take it."
+    }
+  ]
+}

@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""Checks ../lessons.json against the Lichess tablebase. The README next to that file says how to run it."""
+"""Checks ../lessons.json and ../approaches.json against the Lichess tablebase, and their good moves against what Stockfish
+says. The README next to them says how to run it."""
 import functools, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
-import chess
+import chess, chess.engine
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 LESSONS = os.path.join(ROOT, "..", "lessons.json")
+APPROACHES = os.path.join(ROOT, "..", "approaches.json")
+UPSTREAM = os.path.join(ROOT, "..", "..", "..", "code", "src", "static")
 CACHE = os.path.join(ROOT, "tablebase-cache.jsonl")
+ANSWERS = os.path.join(ROOT, "engine-answers.jsonl")
 OFFLINE = "--offline" in sys.argv
 VERBOSE = "-v" in sys.argv
 problems, notes = [], []
@@ -40,15 +44,16 @@ def query(board):
     if k in _mem:
         return _mem[k]
     if OFFLINE:
-        raise SystemExit(f"not in the cache: {k} (run without --offline)")
+        raise SystemExit("\n".join(problems + [f"not in the cache: {k} (run without --offline)"]))
     if chess.popcount(board.occupied) > 7:
         raise ValueError("more than seven pieces: " + k)
     url = "https://tablebase.lichess.org/standard?fen=" + urllib.parse.quote(k + " 0 1")
+    request = urllib.request.Request(url, headers={"User-Agent": "endgame-lesson-check"})
     while True:
         time.sleep(max(0, 1.05 - (time.time() - _last)))
         _last = time.time()
         try:
-            with urllib.request.urlopen(url, timeout=30) as r:
+            with urllib.request.urlopen(request, timeout=30) as r:
                 d = json.load(r)
             break
         except urllib.error.HTTPError as e:
@@ -105,6 +110,58 @@ def after(f, line):
     for s in line.split():
         b.push_san(s)
     return b
+
+
+# ------------------------------------------------------------------ what Stockfish thinks of the good moves
+STOCKFISH = sys.argv[sys.argv.index("--stockfish") + 1] if "--stockfish" in sys.argv else None
+answers = {(a["fen"], a["move"]): a for a in map(json.loads, open(ANSWERS))} if os.path.exists(ANSWERS) else {}
+judged = set()
+
+# A level score is less than one pawn. But Stockfish does not see that the wrong bishop cannot win: it says up to 1.5 pawns
+# however long it searches. The tablebase proves those draws.
+LEVEL = {"wrong-bishop": 200}
+
+
+def agrees(answer, goal, lesson):
+    """The score is for the side that plays the move. A win needs a mate or five pawns, and a draw a level score."""
+    mate, cp = answer.get("mate"), answer.get("cp")
+    if goal == "win":
+        return mate > 0 if mate is not None else cp >= 500
+    return mate is None and abs(cp) < LEVEL.get(lesson, 100)
+
+
+def judge(where, b, san, goal):
+    """A lesson calls this move good. Stockfish has to agree that it keeps the goal, unless the move ends the game."""
+    m, over, lesson = b.parse_san(san), b.copy(), re.split("[ :]", where)[0]
+    over.push(m)
+    if over.is_game_over():
+        return
+    k = key(b.fen()), b.san(m)
+    judged.add(k)
+    if k not in answers and STOCKFISH:
+        answers[k] = {"fen": k[0], "move": k[1], **ask_stockfish(chess.Board(k[0] + " 0 1"), m, goal, lesson)}
+        with open(ANSWERS, "a") as f:
+            f.write(json.dumps(answers[k]) + "\n")
+    if k not in answers:
+        bad(where, f"no answer of Stockfish for {k[1]} in {k[0]} (run with --stockfish)")
+    elif not agrees(answers[k], goal, lesson):
+        bad(where, f"Stockfish does not agree that {k[1]} in {k[0]} keeps the {goal}: {answers[k]}")
+
+
+def ask_stockfish(b, m, goal, lesson):
+    """Searches 20 million positions, and ten and a hundred times as many while the score does not fit."""
+    with chess.engine.SimpleEngine.popen_uci([STOCKFISH], timeout=60) as engine:
+        engine.configure({"Threads": 1, "Hash": 1024})
+        for nodes in (20_000_000, 200_000_000, 2_000_000_000):
+            with engine.analysis(b, chess.engine.Limit(nodes=nodes), root_moves=[m], game=object()) as search:
+                found = [dict(i) for i in search if "score" in i and not i.get("lowerbound") and not i.get("upperbound")][-1]
+            score = found["score"].pov(b.turn)
+            answer = {"mate": score.mate()} if score.is_mate() else {"cp": score.score()}
+            answer["depth"] = found["depth"]
+            print(f"{b.fen()} {b.san(m)}: {answer}", flush=True)
+            if agrees(answer, goal, lesson):
+                break
+    return answer
 
 
 # ------------------------------------------------------------------ king and pawn against king, solved here from scratch
@@ -341,6 +398,7 @@ def each(fens, want):
     return f"expected {want}: {out[:4]}" if out else None
 
 
+@functools.lru_cache(maxsize=None)
 def custom(name):
     if name == "a7_guard":
         b = after("8/3k4/1K6/P7/8/8/8/8 b", "Kc8 a6 Kb8 a7+ Ka8")
@@ -564,16 +622,147 @@ def custom(name):
     elif name == "bn_max":
         ply = LONGEST["KBNvK"][0]["ply"]
         return None if (ply + 1) // 2 == 33 else f"{ply} plies"
+    elif name == "queen_shadow":                    # a queen a knight's move from the king, with White's king anywhere
+        n = 0
+        for k, q in ((k, q) for k in range(64) for q in chess.SquareSet(chess.BB_KNIGHT_ATTACKS[k])):
+            if q in chess.SquareSet(chess.BB_KING_ATTACKS[k]):
+                return f"the king on {names([k])} attacks the queen on {names([q])}"
+            for b in with_king({k: "k", q: "Q"}, chess.BLACK) if k in (chess.A1, chess.A8, chess.H1, chess.H8) else ():
+                n += 1
+                if not b.is_stalemate():
+                    return "no stalemate: " + b.fen()
+        notes.append(f"queen a knight's move from a king in the corner: stalemate in all {n} positions")
+    elif name == "queen_shuts_in":                  # queen on the seventh rank, king on the eighth, and White's king not in between
+        for k, q in ((k, q) for k in range(56, 64) for q in range(48, 56) if dist(k, q) > 1):
+            for b in with_king({k: "k", q: "Q"}, chess.BLACK):
+                if R(b.king(chess.WHITE)) != 6 and any(R(m.to_square) != 7 for m in b.legal_moves):
+                    return "the king leaves the edge: " + b.fen()
+    elif name == "side_check":                      # the kings face each other, and the rook checks from the side
+        return pushed_back([{k: "k", r: "R", k - 16: "K"} for k in range(16, 56) for r in range(64) if R(r) == R(k) and dist(r, k) > 1])
+    elif name == "rook_ladder":                     # one rook holds the rank below the king, the other one checks, and White's king is far away
+        return pushed_back([{k: "k", h: "R", r: "R", chess.A1 if F(k) > 3 else chess.H1: "K"} for k in range(16, 56) for h in range(64) for r in range(64)
+                            if R(h) == R(k) - 1 and R(r) == R(k) and min(dist(h, k), dist(r, k)) > 1])
+    elif name == "bishop_corner":                   # kings on g6 and h8, Black to move, the rook on the first rank
+        tally = {True: [], False: []}
+        for r, q in ((r, q) for r in ("a1", "c1", "e1") for q in ("b4", "d2", "c3", "f4", "a5", "e7", "b5", "d3", "c4", "f3")):
+            b = placed({chess.G6: "K", chess.H8: "k", chess.parse_square(r): "R", chess.parse_square(q): "b"}, chess.BLACK)
+            if b.is_valid() and not b.attackers(chess.BLACK, chess.parse_square(r)) and not b.attackers(chess.WHITE, chess.parse_square(q)):
+                tally[is_light(chess.parse_square(q))].append(result(b))
+        dark, light = tally[False], tally[True]
+        notes.append(f"rook against bishop with the king on h8: lost in {dark.count('loss')} of {len(dark)} samples with a dark-squared bishop, in {light.count('loss')} of {len(light)} with a light-squared one")
+        return None if min(len(dark), len(light)) >= 6 and dark.count("loss") == len(dark) and light.count("loss") * 4 <= len(light) else str(tally)
+    elif name == "knight_on_the_edge":
+        jumps = {s: len(chess.SquareSet(chess.BB_KNIGHT_ATTACKS[s])) for s in range(64)}
+        edge = [jumps[s] for s in range(64) if F(s) in (0, 7) or R(s) in (0, 7)]
+        if max(edge) != 4 or {jumps[s] for s in (chess.A1, chess.A8, chess.H1, chess.H8)} != {2}:
+            return str(jumps)
+    elif name == "three_jumps":                     # to attack a king two steps away on a diagonal, on an empty board
+        for n, k in ((n, k) for n in range(64) for k in range(64) if abs(F(n) - F(k)) == 2 == abs(R(n) - R(k))):
+            if jumps_to_check(n, k) != 3:
+                return f"knight on {names([n])}, king on {names([k])}: {jumps_to_check(n, k)} jumps"
+    elif name in ("jump_from_b3", "same_colour"):   # kings on c2 and a1 or a2, pawn on a3, Black to move, the knight anywhere
+        won = {}
+        for k, n in ((k, n) for k in ((chess.A1,) if name == "jump_from_b3" else (chess.A1, chess.A2)) for n in range(64) if n not in (k, chess.C2, chess.A3)):
+            if name == "same_colour" and is_light(k) == is_light(n):
+                continue
+            b = placed({chess.C2: "K", k: "k", chess.A3: "p", n: "N"}, chess.BLACK)
+            if b.is_valid() and not (name == "same_colour" and b.is_check()):      # a move of White's king gives no check here
+                won[k, n] = result(b) == "loss"
+        if name == "same_colour":
+            return None if len(won) >= 50 and not any(won.values()) else str(won)
+        good = {n for (_, n), x in won.items() if x}
+        return None if good == set(chess.SquareSet(chess.BB_KNIGHT_ATTACKS[chess.B3])) - {chess.A1} else f"won with the knight on {names(good)}"
+    elif name == "several_checks":
+        b = board_of(SHORT["queen-against-queen"]["example"]["fen"])
+        checks = [b.san(m) for m in b.legal_moves if b.gives_check(m)]
+        return None if len(checks) > 3 else f"checks {checks}"
     else:
         return "unknown check " + name
     return None
+
+
+def placed(pieces, turn):
+    b = chess.Board(None)
+    b.set_piece_map({s: chess.Piece.from_symbol(c) for s, c in pieces.items()})
+    b.turn = turn
+    return b
+
+
+def with_king(pieces, turn):
+    """The position with White's king on every square where that is possible."""
+    return [b for s in range(64) if s not in pieces for b in [placed({**pieces, s: "K"}, turn)] if b.is_valid()]
+
+
+def pushed_back(cases):
+    """In every case Black's king is in check, and can only step on to the next rank up."""
+    for pieces in cases:
+        b = placed(pieces, chess.BLACK)
+        if not b.is_valid() or not b.is_check() or {R(m.to_square) for m in b.legal_moves} != {R(b.king(chess.BLACK)) + 1}:
+            return "the king is not pushed back: " + b.fen()
+
+
+def jumps_to_check(knight, king):
+    reach, n = {knight}, 0
+    while not reach & set(chess.SquareSet(chess.BB_KNIGHT_ATTACKS[king])):
+        reach, n = {t for s in reach for t in chess.SquareSet(chess.BB_KNIGHT_ATTACKS[s])} - {king}, n + 1
+    return n
+
+
+def is_light(s):
+    return bool(chess.BB_LIGHT_SQUARES & chess.BB_SQUARES[s])
+
+
+def escape(b, square, n):
+    """What saves the piece on the square, or every piece: a move after which the other side cannot win by taking it within n moves."""
+    if not any(b.legal_moves):
+        return "the end of the game"
+    for m in list(b.legal_moves):
+        b.push(m)
+        good = [b.parse_san(s) for s in keepers(b)] if result(b) == "win" else []
+        falls = any(b.is_capture(x) and square in (None, x.to_square) for x in good)
+        for x in good if n > 1 and not falls else []:
+            b.push(x)
+            falls = falls or not b.is_checkmate() and not escape(b, square, n - 1)
+            b.pop()
+        b.pop()
+        if not falls:
+            return b.san(m)
+
+
+def free_squares(b, s):
+    """Where the piece on a square can go without being taken."""
+    side, out = b.color_at(s), []
+    for t in b.attacks(s) - chess.SquareSet(b.occupied_co[side]):
+        after_it = b.copy()
+        after_it.set_piece_at(t, after_it.remove_piece_at(s))
+        out += [] if after_it.is_attacked_by(not side, t) else [t]
+    return out
 
 
 # ------------------------------------------------------------------ run a claim
 UNPROVEN = ("fact", "advice")                      # say where a sentence comes from or that it was read, and prove nothing
 
 
+def good_moves(where, c):
+    """The moves that a claim names and that keep a win or a draw. The others are the mistakes that a text warns of."""
+    if c[0] not in ("keep", "move", "best", "slower", "prove", "line") or c[-1] in ("loss", "notwin"):
+        return
+    b = board_of(c[1])
+    side, goal = b.turn, "win" if c[0] == "prove" else result(b)
+    if goal not in ("win", "draw"):
+        return
+    if c[0] == "line":
+        for s in c[2].split():
+            if b.turn == side:
+                judge(where, b, s, goal)
+            b.push_san(s)
+    elif c[0] != "move" or c[3] == goal:
+        for s in (c[3] if c[0] == "slower" else c[2]).split():
+            judge(where, b, s, goal)
+
+
 def claim(where, c):
+    good_moves(where, c)
     kind = c[0]
     if kind == "general":
         e = general_cached(c[1])
@@ -639,6 +828,41 @@ def claim(where, c):
         o.turn = not b.turn
         if not (result(b) == "win" and result(o) == "loss" and dtm(o) < dtm(b)):
             bad(where, "the other side to move is not better for the attacker")
+    elif kind == "legal":                          # exactly these moves are possible
+        b = board_of(c[1])
+        got = sorted(b.san(m) for m in b.legal_moves)
+        if got != sorted(c[2].split()):
+            bad(where, f"{c[1]}: possible are {got}, not {c[2]}")
+    elif kind == "slower":                         # both moves win, and the first one takes longer
+        after_it = [abs(m[4]) for s in c[2:4] for m in query(board_of(c[1]))["moves"] if m[1] == s and FLIP[m[2]] == "win"]
+        if len(after_it) != 2 or after_it[0] <= after_it[1]:
+            bad(where, f"{c[1]}: half-moves to mate after {c[2]} and {c[3]}: {after_it}")
+    elif kind == "falls":                          # whatever the other side does, the piece on the square, or "any" one, can be taken within so many moves
+        saved = escape(board_of(c[1]), None if c[2] == "any" else chess.parse_square(c[2]), c[3] if len(c) > 3 else 1)
+        if saved:
+            bad(where, f"{c[1]}: what should fall ({c[2]}) is saved by {saved}")
+    elif kind == "queens":                         # whatever the other side does, a pawn queens and wins
+        b = board_of(c[1])
+        if not any(b.legal_moves):
+            bad(where, f"{c[1]}: no pawn queens, because the game is over")
+        for m in list(b.legal_moves):
+            b.push(m)
+            if result(b) != "win" or not any("=Q" in s for s in keepers(b)):
+                bad(where, f"{c[1]}: no queen after {chess.square_name(m.from_square)}{chess.square_name(m.to_square)}")
+            b.pop()
+    elif kind == "free":                           # where the piece on a square can go without being taken
+        got = names(sorted(free_squares(board_of(c[1]), chess.parse_square(c[2]))))
+        if got != names(sorted(map(chess.parse_square, c[3].split()))):
+            bad(where, f"{c[1]}: the piece on {c[2]} can go to {got or 'no square'}, not {c[3]}")
+    elif kind == "guards":                         # the piece on the first square attacks all the others
+        if not {chess.parse_square(s) for s in c[3].split()} <= set(board_of(c[1]).attacks(chess.parse_square(c[2]))):
+            bad(where, f"{c[1]}: {c[2]} does not guard {c[3]}")
+    elif kind == "between":                        # the first square is between the other two
+        if chess.parse_square(c[1]) not in chess.SquareSet.between(*map(chess.parse_square, c[2:4])):
+            bad(where, f"{c[1]} is not between {c[2]} and {c[3]}")
+    elif kind == "colour":
+        if {is_light(chess.parse_square(s)) for s in c[2].split()} != {c[1] == "light"}:
+            bad(where, f"not all {c[1]}: {c[2]}")
     elif kind not in UNPROVEN:
         bad(where, "unknown claim " + kind)
 
@@ -672,7 +896,7 @@ def only(b, kind, side):
     return s
 
 
-# What an area or the marked squares must be, worked out from the position. `line` has the boards of the whole main line.
+# What an area or the marked squares must be, worked out from the position. `line` has the boards of the whole line.
 def pawns_square(b, line):
     p, k = only(b, chess.PAWN, BLACK), b.king(WHITE)
     return rectangle(p, chess.square(F(p) + (R(p) if F(k) > F(p) else -R(p)), 0))
@@ -701,9 +925,9 @@ def shoulder(b, line):                             # what White's king guards on
     return {s for s in b.attacks(k) if F(s) == F(k) + (1 if F(q) > F(k) else -1)}
 
 
-def held(side, along):                             # a rook's rank (R) or file (F), up to the first piece on each side
+def held(side, along, kind=chess.ROOK):            # a rook's rank (R) or file (F), up to the first piece on each side
     def squares(b, line):
-        r = only(b, chess.ROOK, side)
+        r = only(b, kind, side)
         return {r} | {s for s in b.attacks(r) if along(s) == along(r)}
     return squares
 
@@ -734,6 +958,44 @@ def room(b, line):                                 # every square Black's king c
     return seen
 
 
+def fence(b, line):                                # what the white rook on the rank next to Black's king holds of it
+    return {s for r in b.pieces(chess.ROOK, WHITE) if abs(R(r) - R(b.king(BLACK))) == 1 for s in b.attacks(r) | chess.SquareSet([r]) if R(s) == R(r)}
+
+
+def corner_of_bishop(b, line):                     # the corner of the bishop's colour that is nearest to Black's king
+    light = is_light(only(b, chess.BISHOP, BLACK) if b.bishops else only(line[0], chess.BISHOP, BLACK))
+    return {min((s for s in (chess.A1, chess.A8, chess.H1, chess.H8) if is_light(s) == light), key=lambda s: dist(s, b.king(BLACK)))}
+
+
+def blocked(b, line):                              # the square in front of Black's pawn, when a knight stands there
+    s = only(b, chess.PAWN, BLACK) - 8
+    return {s} if b.piece_type_at(s) == chess.KNIGHT else set()
+
+
+def ways_out(b, line):                             # where Black's knight can go. When it can go nowhere, the squares it would have
+    s = only(b, chess.KNIGHT, BLACK)
+    return set(free_squares(b, s) or b.attacks(s))
+
+
+def line_to_queen(b, line):                        # the rank of Black's queen, when Black's king is on it or has to step on to it
+    q, k = only(b, chess.QUEEN, BLACK), b.king(BLACK)
+    to = {R(m.to_square) for m in b.legal_moves if m.from_square == k} if b.is_check() and R(k) != R(q) else {R(k)}
+    return {s for s in range(64) if R(s) == R(q)} if to == {R(q)} else set()
+
+
+def diagonal_to_knight(b, line):                   # from White's king to the knight, when it is two steps on a diagonal
+    k, n = b.king(WHITE), only(b, chess.KNIGHT, BLACK)
+    return {k, n} | set(chess.SquareSet.between(k, n)) if abs(F(k) - F(n)) == abs(R(k) - R(n)) == 2 else set()
+
+
+def knight_and_king(b, line):                      # the two whose colours matter
+    return {only(b, chess.KNIGHT, WHITE), b.king(BLACK)}
+
+
+def guarded_by_pawn(b, line):
+    return set(b.attacks(only(b, chess.PAWN, BLACK)))
+
+
 MARKED = {
     "square-of-the-pawn": pawns_square, "opposition": between_kings, "key-squares": key_squares, "rook-pawn-draw": corner(False),
     "distant-opposition": between_kings, "outflanking": between_kings, "shouldering": shoulder,
@@ -742,6 +1004,10 @@ MARKED = {
     "short-side-defence": short_side, "cutting-off-the-king": held(WHITE, F),
     "wrong-bishop": corner(False), "knight-against-rook-pawn": lambda b, line: {only(x, chess.KNIGHT, WHITE) for x in line[1:]},
     "two-bishops-mate": room, "opposite-bishops-fortress": stopped_by_bishop, "bishop-and-knight-mate": corner(True),
+    # the short lessons
+    "basic-queen": held(WHITE, R, chess.QUEEN), "basic-rook": fence, "basic-two-rooks": fence, "rook-against-bishop": corner_of_bishop,
+    "two-knights-against-pawn": blocked, "rook-against-knight": ways_out, "queen-against-queen": line_to_queen,
+    "pawn-against-knight": diagonal_to_knight, "knight-against-pawn": knight_and_king, "pawn-checklist": guarded_by_pawn,
 }
 
 
@@ -805,10 +1071,15 @@ def malformed(m):
         return "blank words"
 
 
+def named_squares(lesson, text):
+    """In a short lesson also the ones where a move ends, such as f2 in Qf2. The classic lessons name the square itself."""
+    return re.findall(r"\b(?:[KQRBN][a-h]?[1-8]?x?)?([a-h][1-8])\b" if lesson in SHORT else SQUARE, text)
+
+
 def marks():
     count = 0
-    for l in DATA["lessons"]:
-        b, played, shown = chess.Board(l["positions"][0]["fen"]), set(), {}
+    for l in lines():
+        b, played, shown = chess.Board(l["fen"]), set(), {}
         line = [b.copy()]
         for k in l["line"]:
             m = b.push_san(k["move"])
@@ -824,7 +1095,7 @@ def marks():
             bad(l["id"], "the square of the pawn is not marked at every step")
         for i, m in shown.items():
             b, w, text = line[i], f"{l['id']} marks at step {i}", m.get("spoken", "")
-            note = l["line"][i - 1]["note"] if i else l["idea"]
+            note = l["line"][i - 1]["note"] if i else l["said at the start"]
             ends, squares, *arrows = [[chess.parse_square(s) for s in x.split()] for x in [m.get("area", ""), m.get("squares", ""), *m.get("arrows", [])]]
             area, squares = rectangle(*ends) if ends else set(), set(squares)
             count += 1
@@ -835,9 +1106,9 @@ def marks():
                 if got != right:
                     bad(w, f"{names(sorted(got))} should be {names(sorted(right)) or 'nothing'}")
             for r in arrows:
-                if not can_go(b, r, played, explanation(l)):
+                if not can_go(b, r, played, l["text"]):
                     bad(w, f"no piece can go {names(r)}")
-                if chess.square_name(r[-1]) not in re.findall(SQUARE, f"{note} {text}"):
+                if chess.square_name(r[-1]) not in named_squares(l["id"], f"{note} {text}"):
                     bad(w, f"neither the note nor `spoken` names the end of {names(r)}")
             if l["id"] == "square-of-the-pawn":    # the arrow and its sentence show exactly when the king can step in
                 k = b.king(WHITE)
@@ -852,9 +1123,11 @@ def marks():
 
 # ------------------------------------------------------------------ main
 DATA = json.load(open(LESSONS, encoding="utf-8"))
+APPROACH = json.load(open(APPROACHES, encoding="utf-8"))
 CLAIMS = json.load(open(os.path.join(ROOT, "claims.json"), encoding="utf-8"))
 LONGEST = json.load(open(os.path.join(ROOT, "longest.json")))
 LESSON = {l["id"]: l for l in DATA["lessons"]}
+SHORT = {a["id"]: a for a in APPROACH["shortLessons"]}
 SENTENCES = re.compile(r"(?<=[.?!])\s+(?=[A-Z0-9])")
 
 
@@ -866,6 +1139,23 @@ def moves_to_mate(plies):
     return (abs(plies) + 1) // 2
 
 
+def steps(a):
+    """The steps of a short lesson. Those of a checklist have a question each."""
+    return a["plan"] if "plan" in a else [f"{q['question']} {q['text']}" for q in a["questions"]]
+
+
+def lines():
+    """Every line that the app shows on a board: the main lines of the lessons, and the examples of the short ones."""
+    for l in DATA["lessons"]:
+        yield {"id": l["id"], **l["positions"][0], "line": l["line"], "marks": l["marks"], "said at the start": l["idea"], "text": explanation(l)}
+    for a in APPROACH["shortLessons"]:
+        yield {"id": a["id"], **a["example"], "said at the start": "", "text": " ".join([a["goal"], *steps(a), a["mistake"]])}
+
+
+def places(a):
+    return [f"{category}: {name}" for category, names_of in a["subcategories"].items() for name in names_of]
+
+
 def texts(l):
     yield "idea", l["idea"]
     yield "explanation", explanation(l)
@@ -874,6 +1164,43 @@ def texts(l):
     for i, p in enumerate(l["positions"]):
         yield f"title {i + 1}", p["title"]
         yield f"hint {i + 1}", p["hint"]
+
+
+def short_texts(a):
+    yield "goal", a["goal"]
+    for i, s in enumerate(steps(a)):
+        yield f"step {i + 1}", s
+    yield "mistake", a["mistake"]
+    for i, k in enumerate(a["example"]["line"]):
+        yield f"note {i + 1}", k["note"]
+    if "classicLessons" in a:
+        yield "links", a["classicLessons"].get("note", "")
+
+
+def all_texts():
+    """Everything the player reads, by the lesson it is in. Links to classic lessons go by their first subcategory."""
+    yield from ((l["id"], list(texts(l))) for l in DATA["lessons"])
+    yield from ((a["id"], list(short_texts(a))) for a in APPROACH["shortLessons"])
+    yield from ((places(x)[0], [("links", x["note"])]) for x in APPROACH["classicLessons"] if "note" in x)
+
+
+def sentences_with(t, covered):
+    """Each sentence of a text, with what of it is not covered."""
+    at = 0
+    for s in SENTENCES.split(t):
+        at = t.index(s, at)
+        yield s, " ".join("".join(" " if p else x for x, p in zip(s, covered[at:])).split())
+        at += len(s)
+
+
+def covered(lesson, t):
+    """For each character of a text whether a check proves the statement it belongs to."""
+    out = [False] * len(t)
+    for c in CLAIMS["claims"]:
+        if c["lesson"] == lesson and any(x[0] not in UNPROVEN for x in c["checks"]):
+            for m in re.finditer(re.escape(c["quote"]), t):
+                out[m.start():m.end()] = [True] * len(c["quote"])
+    return out
 
 
 def structure():
@@ -921,6 +1248,93 @@ def structure():
                 bad(w, "dash or ellipsis character in the text")
     if order != sorted(order):
         bad("lessons", "groups are mixed")
+
+
+def same_for_a_player(fen):
+    """The position in every form that is played in the same way: with the colours swapped, mirrored, and without pawns also turned."""
+    b = chess.Board(fen)
+    ways = [lambda x: x, chess.flip_horizontal]
+    if not b.pawns:
+        ways += [chess.flip_vertical, chess.rotate_180, chess.flip_diagonal, chess.flip_anti_diagonal, chess.rotate_90, chess.rotate_270]
+    return {(x.board_fen(), "w" if x.turn else "b") for c in (b, b.mirror()) for x in map(c.transform, ways)}
+
+
+def approaches():
+    """The short lessons and the links: that everything they name is there, their form, and that the examples are new."""
+    catalogue = json.load(open(os.path.join(UPSTREAM, "endgamedatabase.json"), encoding="utf-8"))["categories"]
+    puzzles = json.load(open(os.path.join(UPSTREAM, "checkmate.json"), encoding="utf-8"))
+    there = {f"{c['name']}: {s['name']}" for c in catalogue for s in c["subcategories"]}
+    fens = [g["fen"] for c in catalogue for s in c["subcategories"] for g in s["games"]]
+    known = {tuple(f.split()[:2]) for f in fens + sum(puzzles, []) + [p["fen"] for l in DATA["lessons"] for p in l["positions"]]}
+
+    def linked(w, ids):
+        if not ids or len(set(ids)) != len(ids) or not set(ids) <= set(LESSON):
+            bad(w, f"lessons that do not exist, or one twice: {ids}")
+
+    def written(w, *paragraphs):
+        for p in paragraphs:
+            if p != p.strip() or p[-1:] not in tuple(".?!"):
+                bad(w, f"not made of whole sentences: {p}")
+
+    if sorted(APPROACH) != ["classicLessons", "shortLessons", "version"] or len(SHORT) != len(APPROACH["shortLessons"]):
+        bad("approaches", "fields, or an id twice")
+    taken, longest = {}, 0
+    for a in APPROACH["shortLessons"] + APPROACH["classicLessons"]:
+        w = a.get("id") or places(a)[0]
+        for p in places(a):
+            if p not in there:
+                bad(w, f"no such subcategory: {p}")
+            if p in taken:
+                bad(w, f"{p} has an approach already: {taken[p]}")
+            taken[p] = w
+        for t in [t for _, t in short_texts(a)] if "id" in a else [a.get("note", "")]:
+            if re.search("[\u2013\u2014\u2026\u2018\u2019]", t):
+                bad(w, "dash, ellipsis or curly apostrophe in the text")
+    for x in APPROACH["classicLessons"]:
+        w = places(x)[0]
+        if sorted(set(x) - {"note"}) != ["lessons", "subcategories"]:
+            bad(w, "fields")
+        linked(w, x["lessons"])
+        written(w, x.get("note", "."))
+    for a in APPROACH["shortLessons"]:
+        w, e = a["id"], a["example"]
+        if sorted(set(a) - {"plan", "questions", "classicLessons"}) != ["example", "goal", "id", "mistake", "subcategories"] or ("plan" in a) == ("questions" in a):
+            bad(w, "fields")
+        if not re.fullmatch(r"[a-z]+(-[a-z]+)*", w) or w in LESSON:
+            bad(w, "id")
+        if len(steps(a)) != 3:
+            bad(w, f"{len(steps(a))} steps")
+        for q in a.get("questions", []):
+            if sorted(q) != ["lessons", "question", "text"] or q["question"][-1:] != "?":
+                bad(w, "a question without its fields or its question mark")
+            linked(w, q["lessons"])
+        if "classicLessons" in a:
+            linked(w, a["classicLessons"]["lessons"])
+            written(w, a["classicLessons"].get("note", "."))
+        written(w, a["goal"], *steps(a), a["mistake"], *[k["note"] for k in e["line"] if k["note"]])
+        # every text has these words, and the app sets them apart
+        start = "The typical mistake "
+        if not a["mistake"].startswith(start + "is "):
+            bad(w, f"the mistake does not start with \"{start}is\"")
+        n = len(" ".join([a["goal"], *steps(a), a["mistake"].removeprefix(start)]).split())
+        longest = max(longest, n)
+        if n > 100:
+            bad(w, f"{n} words")
+        if sorted(e) != ["fen", "goal", "line", "marks"] or not 1 <= len(e["line"]) <= 11:
+            bad(w, f"fields of the example, or its {len(e['line'])} half-moves")
+        if same_for_a_player(e["fen"]) & known:
+            bad(w, "the example is a position of the catalogue, a mate puzzle or a position of a lesson, maybe mirrored or turned")
+        b = chess.Board(e["fen"])
+        if not b.is_valid() or b.is_game_over() or chess.popcount(b.occupied) > 7:
+            bad(w, "the example is illegal, already over, or too large for the tablebase")
+        elif result(b) != e["goal"]:
+            bad(w, f"the goal of the example is {e['goal']} but the tablebase says {result(b)}")
+        for i, k in enumerate(e["line"]):
+            for s, left in sentences_with(k["note"], covered(w, k["note"])):
+                if re.search("[a-h][1-8]", s) and re.search(r"\w", left):
+                    bad(w, f"note {i + 1} names a move or a square, and no check proves it: {left}")
+    notes.append(f"{len(taken)} of {len(there)} subcategories have an approach: {sum(len(places(a)) for a in APPROACH['shortLessons'])} one of {len(SHORT)} short lessons, {sum(len(places(x)) for x in APPROACH['classicLessons'])} links to classic ones")
+    notes.append(f"the longest short lesson has {longest} words, and no example is one of {len(known)} positions that the app has")
 
 
 def positions():
@@ -991,11 +1405,15 @@ def need(rows):
     notes.append(f"{sum(q is None for *_, q in rows)} positions have eight pieces: the win is proven by search down to the tablebase")
 
 
+# Defences that last much longer than the one in the line, but only because they give a piece away at once. The text says so.
+LASTS_LONGER = {("rook-against-bishop", "Be5"): "Bd8"}
+
+
 def main_lines():
-    for l in DATA["lessons"]:
+    for l in lines():
         w = l["id"] + " line"
-        b = chess.Board(l["positions"][0]["fen"])
-        side, goal = b.turn, l["positions"][0]["goal"]
+        b = chess.Board(l["fen"])
+        side, goal = b.turn, l["goal"]
         for k in l["line"]:
             try:
                 m = b.parse_san(k["move"])
@@ -1005,12 +1423,19 @@ def main_lines():
             if b.san(m) != k["move"]:
                 bad(w, f"{k['move']} should be written {b.san(m)}")
             small = chess.popcount(b.occupied) <= 7
+            if b.turn == side:
+                judge(w, b, k["move"], goal)
             if small and b.turn == side and k["move"] not in keepers(b):
                 bad(w, f"{k['move']} throws away the {goal}")
+            if not small and b.turn == side:
+                b.push(m); kept = goal == "win" and proven(b, side, 4); b.pop()
+                if not kept:
+                    bad(w, f"{k['move']} is not proven to keep the {goal}")
             if small and b.turn != side and goal == "win" and dtm(b) is not None:
-                b.push(m); d = dtm(b); b.pop()
-                if d is not None and dtm(b) - 1 - d > 8:
-                    bad(w, f"defence {k['move']} loses {dtm(b) - 1 - d} plies faster than the best one")
+                left = {x[1]: x[4] for x in query(b)["moves"]}
+                longest = max(abs(d or 0) for s, d in left.items() if s != LASTS_LONGER.get((l["id"], k["move"])))
+                if left[k["move"]] is not None and longest - abs(left[k["move"]]) > 8:
+                    bad(w, f"defence {k['move']} loses {longest - abs(left[k['move']])} plies faster than the best one")
             if small and b.turn != side and goal == "draw" and result(b) != "draw":
                 bad(w, "position is no longer a draw")
             b.push(m)
@@ -1019,9 +1444,9 @@ def main_lines():
 
 
 def claims():
+    said = dict(all_texts())
     for c in CLAIMS["claims"]:
-        l = LESSON[c["lesson"]]
-        if not any(c["quote"] in t for _, t in texts(l)):
+        if not any(c["quote"] in t for _, t in said.get(c["lesson"], [])):
             bad(c["lesson"], f"quote not in the text: {c['quote'][:70]}")
         for x in c["checks"]:
             claim(f"{c['lesson']}: \"{c['quote'][:60]}\"", x)
@@ -1039,6 +1464,8 @@ def hints(rows):
         wrong = [m for m in h["moves"].split() if m not in keep]
         if wrong or not h["moves"]:
             bad(v, f"the hint points to {wrong or 'no move'}, but the result is kept by {keep}")
+        for m in h["moves"].split():
+            judge(v, chess.Board(p["fen"]), m, p["goal"])
     for k in said:
         bad(str(k), "hint without a position")
 
@@ -1046,24 +1473,15 @@ def hints(rows):
 def by_hand():
     """Everything that no check covers, sentence by sentence. Of a sentence that is covered in part, also what is left."""
     out = []
-    for l in DATA["lessons"]:
-        mine = [c for c in CLAIMS["claims"] if c["lesson"] == l["id"]]
-        meant = {f"hint {h['position']}": h["moves"] for h in CLAIMS["hints"] if h["lesson"] == l["id"]}
-        for name, t in texts(l):
-            proven = [False] * len(t)
-            for c in mine:
-                if any(x[0] not in UNPROVEN for x in c["checks"]):
-                    for m in re.finditer(re.escape(c["quote"]), t):
-                        proven[m.start():m.end()] = [True] * len(c["quote"])
-            at = 0
-            for s in SENTENCES.split(t):
-                at = t.index(s, at)
-                left = " ".join("".join(" " if p else x for x, p in zip(s, proven[at:])).split())
-                at += len(s)
+    for lesson, said in all_texts():
+        mine = [c for c in CLAIMS["claims"] if c["lesson"] == lesson]
+        meant = {f"hint {h['position']}": h["moves"] for h in CLAIMS["hints"] if h["lesson"] == lesson}
+        for name, t in said:
+            for s, left in sentences_with(t, covered(lesson, t)):
                 if not re.search(r"\w", left):
                     continue
                 because = [x[1] for c in mine if s in c["quote"] or c["quote"] in s for x in c["checks"] if x[0] == "fact"]
-                out.append(f"{l['id']} {name}: {s}" + (f" [not covered: {left}]" if left != s else "")
+                out.append(f"{lesson} {name}: {s}" + (f" [not covered: {left}]" if left != s else "")
                            + (f" [taken to mean {meant[name]}]" if name in meant else "") + "".join(f" [source: {b}]" for b in because))
     return out
 
@@ -1071,12 +1489,15 @@ def by_hand():
 if __name__ == "__main__":
     t0 = time.time()
     structure()
+    approaches()
     rows = positions()
     need(rows)
     main_lines()
     marks()
     claims()
     hints(rows)
+    for fen, move in answers.keys() - judged:
+        bad("engine-answers.jsonl", f"no lesson needs the answer for {move} in {fen}")
     manual = by_hand()
     if VERBOSE:
         for v, p, r, keep, n, q in rows:
@@ -1090,7 +1511,8 @@ if __name__ == "__main__":
         print("  " + n)
     long = sorted((p["mateIn"], v) for v, p, *_ in rows if "mateIn" in p)[::-1][:4]
     print("  longest wins to mate: " + ", ".join(f"{v} {n} moves" for n, v in long))
-    print(f"\n{len(DATA['lessons'])} lessons, {len(rows)} positions, {len(CLAIMS['claims'])} claims, {len(CLAIMS['hints'])} hints, {len(manual)} sentences that no check covers (--manual)")
+    print(f"\n{len(DATA['lessons'])} lessons, {len(rows)} positions, {len(SHORT)} short lessons, {len(CLAIMS['claims'])} claims, {len(CLAIMS['hints'])} hints, {len(manual)} sentences that no check covers (--manual)")
+    print(f"{len(judged)} good moves that Stockfish judged")
     print(f"{len(used)} tablebase positions used, {asked} asked now, {time.time() - t0:.1f} s")
     if problems:
         print(f"\n{len(problems)} PROBLEMS")

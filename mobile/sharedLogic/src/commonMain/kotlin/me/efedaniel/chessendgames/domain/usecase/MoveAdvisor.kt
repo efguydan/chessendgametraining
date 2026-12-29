@@ -17,6 +17,8 @@ internal data class Advice(
     val mateIn: Int?,
     /** The tablebase should have answered but could not be reached. */
     val tablebaseFailed: Boolean = false,
+    /** The engine ran out of time before its score was what the search wanted. */
+    val isDoubtful: Boolean = false,
 ) {
     enum class Outlook { WINNING, DRAWN, LOSING, UNKNOWN }
 }
@@ -39,6 +41,7 @@ internal class MoveAdvisor(
 
     private suspend fun adviceFrom(result: TablebaseResult, game: Game, limit: SearchLimit): Advice {
         val outlook = outlookOf(result.category)
+        if (outlook == Advice.Outlook.UNKNOWN) return engineAdvice(game, limit)
 
         fun accept(candidate: TablebaseResult.Candidate): Advice? {
             val move = Move.of(candidate.uci)?.takeIf(game.board::isLegal) ?: return null
@@ -62,27 +65,26 @@ internal class MoveAdvisor(
         }
         candidates.singleOrNull()?.let(::accept)?.let { return it }
 
-        // Several moves keep the result, so let the engine choose the most testing one among them.
-        val reply = engine.bestMove(game.start.fen, game.history.map { it.move }, limit)
-        if (candidates.isNotEmpty() && candidates.none { it.uci == reply.move.uci }) {
+        // Several moves keep the result, so let the engine choose the most testing one among them. As the result is
+        // known, a score says nothing new, but a mate that has to come in time still needs to be found.
+        val mateInTime = (limit.enough as? EngineScore.Mate)?.takeIf { outlook == Advice.Outlook.WINNING }
+        val choice = engineAdvice(game, limit.copy(enough = mateInTime))
+        if (candidates.isNotEmpty() && candidates.none { it.uci == choice.move.uci }) {
             // Best first is good enough for a draw, where the shortest distance to mate would be the worst choice.
             val best = if (outlook == Advice.Outlook.WINNING) {
                 candidates.minBy { abs(it.dtm ?: Int.MAX_VALUE) }
             } else {
                 candidates.first()
             }
-            accept(best)?.let { return it }
+            accept(best)?.let { return it.copy(isDoubtful = choice.isDoubtful) }
         }
-        return Advice(
-            move = reply.move,
-            outlook = if (outlook == Advice.Outlook.UNKNOWN) outlookOf(reply.score) else outlook,
-            mateIn = mateInOf(reply.score),
-        )
+        return choice.copy(outlook = outlook)
     }
 
     private suspend fun engineAdvice(game: Game, limit: SearchLimit): Advice {
         val reply = engine.bestMove(game.start.fen, game.history.map { it.move }, limit)
-        return Advice(reply.move, outlookOf(reply.score), mateInOf(reply.score))
+        val isDoubtful = limit.enough != null && (reply.score == null || reply.score < limit.enough)
+        return Advice(reply.move, outlookOf(reply.score), mateInOf(reply.score), isDoubtful = isDoubtful)
     }
 
     /** The engine counts the move it chose as the first one when its own side is mating. */

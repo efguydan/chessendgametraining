@@ -75,6 +75,7 @@ struct RowText: View {
                     .textStyle(.note)
                     .foregroundStyle(palette.inkSecondary)
                     .contentTransition(.opacity)
+                    .transition(.opening)
             }
         }
         .multilineTextAlignment(.leading)
@@ -154,5 +155,15 @@ struct RowNumber: View {
         .background(isDone ? palette.solved : palette.inset, in: .rect(cornerRadius: Radius.tile))
         .animation(Motion.change, value: isDone)
         .accessibilityHidden(true)
+    }
+}
+
+extension AnyTransition {
+    /// For what a row shows only while it is open, or only while it is closed. The rest of the row and the ones below
+    /// move past where it is, so it is gone before that, and comes after.
+    static var opening: AnyTransition {
+        .asymmetric(
+            insertion: .opacity.animation(Motion.change.delay(0.12)), removal: .opacity.animation(Motion.press)
+        )
     }
 }

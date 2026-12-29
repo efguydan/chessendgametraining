@@ -7,6 +7,7 @@ struct AppInfoTests {
     private let info = Bundle(for: AppServices.self).infoDictionary ?? [:]
 
     @Test func ratingLeadsToTheReviewPageOnceTheAppHasOne() {
+        #expect(AppInfo.reviewPage() != nil)
         #expect(AppInfo.reviewPage(appStoreID: "") == nil)
         #expect(AppInfo.reviewPage(appStoreID: "1234567890")?.absoluteString
             == "https://apps.apple.com/app/id1234567890?action=write-review")

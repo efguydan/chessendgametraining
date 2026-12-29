@@ -53,14 +53,17 @@ public final class StockfishEngine: @unchecked Sendable {
     deinit { sf_destroy(pointer) }
 
     /// Finds the best move after `moves` have been played from `fen`. Stops at `depth` or after
-    /// `milliseconds`, whichever comes first. Throws `StockfishError`.
+    /// `milliseconds`, whichever comes first. With `enough`, it goes on beyond `depth` until the score is at least that
+    /// good, in centipawns. There, a mate in 3 counts as 100,000 - 3. Throws `StockfishError`.
+    ///
+    /// The engine remembers what it has found until a search starts from another `fen`.
     public func search(
-        fen: String, moves: [String] = [], depth: Int, milliseconds: Int
+        fen: String, moves: [String] = [], depth: Int, enough: Int = .min, milliseconds: Int
     ) async throws -> StockfishResult {
         let search = StockfishSearch(engine: self)
         let result = await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
-                start(search, fen: fen, moves: moves, depth: depth, milliseconds: milliseconds) {
+                start(search, fen: fen, moves: moves, depth: depth, enough: enough, milliseconds: milliseconds) {
                     continuation.resume(returning: $0)
                 }
             }
@@ -74,28 +77,30 @@ public final class StockfishEngine: @unchecked Sendable {
     /// on a background queue, whether the search finishes, fails or is cancelled.
     @discardableResult
     public func search(
-        fen: String, moves: [String] = [], depth: Int, milliseconds: Int,
+        fen: String, moves: [String] = [], depth: Int, enough: Int = .min, milliseconds: Int,
         completion: @escaping @Sendable (Result<StockfishResult, StockfishError>) -> Void
     ) -> StockfishSearch {
         let search = StockfishSearch(engine: self)
         start(
-            search, fen: fen, moves: moves, depth: depth, milliseconds: milliseconds,
+            search, fen: fen, moves: moves, depth: depth, enough: enough, milliseconds: milliseconds,
             completion: completion
         )
         return search
     }
 
     private func start(
-        _ search: StockfishSearch, fen: String, moves: [String], depth: Int, milliseconds: Int,
+        _ search: StockfishSearch, fen: String, moves: [String], depth: Int, enough: Int, milliseconds: Int,
         completion: @escaping @Sendable (Result<StockfishResult, StockfishError>) -> Void
     ) {
         queue.async {
-            completion(self.run(search, fen: fen, moves: moves, depth: depth, milliseconds: milliseconds))
+            completion(self.run(
+                search, fen: fen, moves: moves, depth: depth, enough: enough, milliseconds: milliseconds
+            ))
         }
     }
 
     private func run(
-        _ search: StockfishSearch, fen: String, moves: [String], depth: Int, milliseconds: Int
+        _ search: StockfishSearch, fen: String, moves: [String], depth: Int, enough: Int, milliseconds: Int
     ) -> Result<StockfishResult, StockfishError> {
         let texts = moves.map { strdup($0) }
         defer { texts.forEach { free($0) } }
@@ -103,7 +108,8 @@ public final class StockfishEngine: @unchecked Sendable {
         var result = sf_result()
         let status = sf_search(
             pointer, fen, texts.map { UnsafePointer($0) }, Int32(texts.count),
-            Int32(clamping: depth), Int32(clamping: milliseconds), search.token, &result
+            Int32(clamping: depth), Int32(clamping: enough), Int32(clamping: milliseconds),
+            search.token, &result
         )
         switch status {
         case SF_FOUND: break

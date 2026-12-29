@@ -75,9 +75,11 @@ jobs:
           changed() {
             if [[ -n "$base" ]] && git diff --quiet "$base" HEAD -- "$@"; then echo false; else echo true; fi
           }
-          # Everything the release tools job reads. It lies in the app's folder, but the app does not read it.
+          # What the release tools job reads. It lies in the app's folder, but the app does not read it.
           fastlane=(mobile/iosApp/{fastlane,Gemfile,Gemfile.lock,.bundle,.gitignore,.ruby-version})
-          release="$(changed "${fastlane[@]}" .github)"
+          # The pictures for the App Store show positions from these files, by these arguments.
+          pictures=(mobile/content/lessons.json code/src/static/checkmate.json mobile/iosApp/iosApp/App/LaunchOptions.swift)
+          release="$(changed "${fastlane[@]}" "${pictures[@]}" .github)"
           # Everything the core and macOS jobs read. Extend it when they read more.
           app="$(changed mobile ':(exclude)mobile/docs' ':(exclude)mobile/website' "${fastlane[@]/#/:(exclude)}" \
             'code/src/static/*.json' LICENSE .github)"
@@ -107,7 +109,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.release == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -115,12 +117,18 @@ jobs:
       - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
           # The newest 3.4, and not .ruby-version: GitHub's Linux image does not have every patch
-          # release. The test needs no gems.
+          # release. The gems are the same for all of them.
           ruby-version: "3.4"
-          bundler: none
+          # Installs the gems of the lock file, and keeps them for the next run.
+          bundler-cache: true
+          working-directory: mobile/iosApp
       - name: Test the checks before a release, and check the store texts
         working-directory: mobile/iosApp
         run: ruby fastlane/tests/checks_test.rb
+      # The real lanes, with a stand-in for Apple. No key is needed, and none is here.
+      - name: Test the submission to the App Store
+        working-directory: mobile/iosApp
+        run: ruby fastlane/tests/submit_test.rb
 
   core-jvm:
     name: Shared core (JVM)
@@ -146,13 +154,22 @@ jobs:
       - name: Run the shared tests
         working-directory: mobile
         run: ./gradlew --init-script ../.github/gradle/test-logging.init.gradle.kts :sharedLogic:jvmTest
-      - name: Check the corrections of the positions
-        # Also after a failed test, so that one failure does not hide the other.
+      # These also run after a failed test, so that one failure does not hide another.
+      - name: Install python-chess for the checks of the content
         if: ${{ !cancelled() }}
-        # With python-chess, the script also plays through the lines of the engine.
         run: |
           python3 -m venv "$RUNNER_TEMP/content"
           "$RUNNER_TEMP/content/bin/pip" install --require-hashes --only-binary :all: -r mobile/content/requirements.txt
+      # The app tells its players that the moves in the lessons are checked by the engine.
+      # The script compares them with the stored answers of Stockfish and of the tablebase.
+      - name: Check the lessons
+        if: ${{ !cancelled() }}
+        run: |
+          "$RUNNER_TEMP/content/bin/python" mobile/content/check/check.py --offline
+      # With python-chess, the script also plays through the lines of the engine.
+      - name: Check the corrections of the positions
+        if: ${{ !cancelled() }}
+        run: |
           "$RUNNER_TEMP/content/bin/python" mobile/content/corrections/check.py --offline
       - name: Upload the test reports
         if: failure()

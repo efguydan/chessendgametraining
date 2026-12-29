@@ -9,9 +9,10 @@ struct PracticeContentView: View {
     @State private var contentHeight: CGFloat = 0
     @State private var isTouchingBoard = false
     @State private var remembersAnswer = false
-    @State private var isSheetUp = false
-    /// When the player chose what to do after a game.
-    @State private var leftResultAt: ContinuousClock.Instant?
+    @State private var sheet = ResultSheetPosition()
+    /// When the player chose what to do after a game, or came from another screen. The tools then are where another
+    /// button was, so for a moment nothing there gets the second half of a double tap.
+    @State private var toolsCameAt: ContinuousClock.Instant?
     @Environment(\.palette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -23,6 +24,7 @@ struct PracticeContentView: View {
             let sides = arrangement == .wide ? PracticeLayout.Sides(viewport: size, safeArea: safeArea) : nil
             // A phone has no place of its own for the result, which comes up in a sheet.
             let usesSheet = arrangement == .phone
+            let reachesEdges = arrangement.boardReachesEdges(safeArea: safeArea)
             // The controls would stick out behind the panel.
             let givesWay = state.result != nil && !usesSheet
             ScrollView {
@@ -34,7 +36,7 @@ struct PracticeContentView: View {
                     )
                         .modifier(HiddenByResult(isHidden: givesWay && sides?.isRoomy != true))
                     BoardView(content: state.board, onTouch: { isTouchingBoard = $0 }) { onAction(.board($0)) }
-                        .clipShape(.rect(cornerRadius: arrangement == .phone ? 0 : Radius.board))
+                        .clipShape(.rect(cornerRadius: reachesEdges ? 0 : Radius.board))
                         .pieceDragsWinOverSwipingBack { point, size in
                             let geometry = BoardGeometry(side: size.width, isFlipped: state.board.isFlipped)
                             return geometry.square(at: point).map(state.board.canPickUp) ?? false
@@ -45,17 +47,17 @@ struct PracticeContentView: View {
                         onStep: { onAction(.step($0)) }, onRemove: { onAction(.removeMove($0)) },
                         onRemovePremove: { onAction(.removePremove($0)) }
                     )
-                    .modifier(HiddenByResult(isHidden: givesWay))
+                    .modifier(HiddenByResult(isHidden: givesWay, sheet: sheet))
                     StatusView(
                         status: state.status, isAsking: state.isAskingToFinish,
                         alignment: arrangement == .tall ? .leading : .center, remembersAnswer: $remembersAnswer
                     ) { onAction(.requestReply) }
-                    .modifier(HiddenByResult(isHidden: givesWay))
+                    .modifier(HiddenByResult(isHidden: givesWay, sheet: sheet))
                     PracticeTools(
                         state: state, remembersAnswer: remembersAnswer, onAction: onAction, onWayOn: leaveResult
                     )
-                    .allowsHitTesting(leftResultAt == nil && !state.awaitsChoice)
-                    .modifier(HiddenByResult(isHidden: givesWay))
+                    .allowsHitTesting(toolsCameAt == nil && !state.awaitsChoice)
+                    .modifier(HiddenByResult(isHidden: givesWay, sheet: sheet))
                 }
                 .onGeometryChange(for: CGFloat.self, of: \.size.height) { contentHeight = $0 }
             }
@@ -73,28 +75,28 @@ struct PracticeContentView: View {
                 .animation(Motion.sheet, value: state.result)
             }
             .resultSheet(
-                usesSheet ? state.result : nil, isUp: $isSheetUp, hasNext: state.hasNext,
+                usesSheet ? state.result : nil, position: sheet, hasNext: state.hasNext,
                 bottomInset: safeArea.bottom, onAction: leaveResult, onClose: { onAction(.closeResult) }
             )
         }
-        .task(id: leftResultAt) {
-            guard leftResultAt != nil, (try? await Task.sleep(for: Motion.buttonRest)) != nil else { return }
-            leftResultAt = nil
+        .onAppear { toolsCameAt = .now }
+        .task(id: toolsCameAt) {
+            guard toolsCameAt != nil, (try? await Task.sleep(for: Motion.buttonRest)) != nil else { return }
+            toolsCameAt = nil
         }
         .background(palette.surround.ignoresSafeArea())
         .barTitle(state.title, subtitle: state.subtitle)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                PracticeMenu(state: state, isBehindSheet: isSheetUp, onAction: onAction)
+                PracticeMenu(state: state, isBehindSheet: sheet.isUp, onAction: onAction)
             }
         }
     }
 
-    /// Does what the player chose after a game. The tools then come out from behind the result, or Hint comes back, so
-    /// for a moment nothing there gets the second half of a double tap.
+    /// Does what the player chose after a game. The tools then come out from behind the result, or Hint comes back.
     private func leaveResult(_ action: PracticeAction) {
-        guard leftResultAt == nil else { return }
-        leftResultAt = .now
+        guard toolsCameAt == nil else { return }
+        toolsCameAt = .now
         onAction(action)
     }
 }
@@ -124,11 +126,18 @@ private struct ResultPlace: ViewModifier {
 
 private struct HiddenByResult: ViewModifier {
     let isHidden: Bool
+    /// Also hides the view while this lies over a part of it, because half of it would be no use.
+    var sheet: ResultSheetPosition?
+
+    @State private var bottom: CGFloat = 0
 
     func body(content: Content) -> some View {
+        let isHidden = isHidden || sheet?.covers(bottom) == true
         content
             .opacity(isHidden ? 0 : 1)
             .animation(Motion.change, value: isHidden)
+            .accessibilityHidden(isHidden)
+            .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).maxY }) { bottom = $0 }
     }
 }
 

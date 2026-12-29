@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import me.efedaniel.chessendgames.data.local.CloudStore
 import me.efedaniel.chessendgames.data.local.NoCloudStore
 import me.efedaniel.chessendgames.data.repository.SyncedProgressRepository
+import me.efedaniel.chessendgames.domain.model.Approach
 import me.efedaniel.chessendgames.domain.model.Attempt
 import me.efedaniel.chessendgames.domain.model.Challenge
 import me.efedaniel.chessendgames.domain.model.LessonPositionId
@@ -14,6 +15,7 @@ import me.efedaniel.chessendgames.domain.model.PracticeSettings
 import me.efedaniel.chessendgames.presentation.state.PracticeActivity
 import me.efedaniel.chessendgames.presentation.state.PracticeUiAction
 import me.efedaniel.chessendgames.testutil.FakePlatformEngine
+import me.efedaniel.chessendgames.testutil.approachesFile
 import me.efedaniel.chessendgames.testutil.composersFile
 import me.efedaniel.chessendgames.testutil.correctionsFile
 import me.efedaniel.chessendgames.testutil.lessonsFile
@@ -27,6 +29,7 @@ import platform.Foundation.dateWithTimeIntervalSinceNow
 import platform.Foundation.runUntilDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -36,7 +39,7 @@ class IosAppGraphTest {
 
     private fun graph(directory: Path): AppGraph = createIosAppGraph(
         engine, positionsFile("endgamedatabase.json"), positionsFile("checkmate.json"), composersFile(),
-        correctionsFile(), lessonsFile(), "TestApp/1.0", "$directory",
+        correctionsFile(), lessonsFile(), approachesFile(), "TestApp/1.0", "$directory",
     )
 
     private fun emptyDirectory(): Path = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / NSUUID().UUIDString
@@ -91,6 +94,14 @@ class IosAppGraphTest {
     }
 
     @Test
+    fun theApproachesFitTheCatalogueAndTheLessons() {
+        val graph = graph(emptyDirectory())
+        val id = PositionId(category = 0, subcategory = 1, index = 0).subcategoryId
+        assertEquals("Rook", graph.positionCatalog[id].name)
+        assertEquals("basic-rook", assertIs<Approach.ShortLesson>(graph.approachCatalog[id]).id)
+    }
+
+    @Test
     fun ownStorageDirectoryStartsCleanAndStaysOffICloud() {
         val directory = emptyDirectory()
         val graph = graph(directory)
@@ -115,9 +126,10 @@ class IosAppGraphTest {
         val directory = emptyDirectory()
         val noComposers = """{"version":1,"composers":{}}"""
         val noCorrections = """{"version":1,"corrections":{}}"""
+        val noApproaches = """{"version":1,"shortLessons":[],"classicLessons":[]}"""
         val graph = createGraph(
-            engine, """{"categories":[]}""", "[]", noComposers, noCorrections, lessonsFile(), "TestApp/1.0",
-            { directory }, cloud,
+            engine, """{"categories":[]}""", "[]", noComposers, noCorrections, lessonsFile(), noApproaches,
+            "TestApp/1.0", { directory }, cloud,
         )
         waitUntil { reads.value > 0 }
         assertSame(cloud, graph.cloudStore)

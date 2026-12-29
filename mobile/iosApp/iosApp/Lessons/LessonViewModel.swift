@@ -10,26 +10,23 @@ final class LessonViewModel: ObservableObject {
     private(set) var state: LessonScreenState
     @ObservationIgnored private let services: AppServices
     @ObservationIgnored private let lesson: Lesson
-    @ObservationIgnored private var sprites: PieceSprites
-    /// How many moves of the main line lead to the shown position.
-    @ObservationIgnored private var played = 0
+    @ObservationIgnored private var line: LessonLine
 
     init(services: AppServices, lesson id: String) {
         self.services = services
         let lesson = services.graph.lessonCatalog[id]
         self.lesson = lesson
-        sprites = PieceSprites(lesson.start)
+        line = LessonLine(
+            start: lesson.start, startMarks: lesson.startMarks, steps: lesson.line, introduction: lesson.idea
+        )
         let progress = services.graph.progressRepository.progress.value
-        let notes = LessonPresentation.notes(of: lesson)
         state = LessonScreenState(
             title: lesson.name,
             otherNames: LessonPresentation.otherNames(of: lesson),
             paragraphs: lesson.paragraphs,
-            mistake: LessonPresentation.mistake(of: lesson),
-            board: BoardContent(position: lesson.start, sprites: []),
-            strip: [],
-            notes: notes,
-            note: notes[0],
+            mistake: LessonPresentation.mistake(lesson.mistake),
+            aiNote: LessonPresentation.aiNote,
+            line: line.state,
             positions: LessonPresentation.positions(of: lesson, progress: progress),
             main: .position(0)
         )
@@ -43,9 +40,11 @@ final class LessonViewModel: ObservableObject {
 
     func send(_ action: LessonAction) {
         switch action {
-        case .step(.back): show(played - 1)
-        case .step(.forward): show(played + 1)
-        case .step(.to(let move)): show(Int(move) + 1)
+        case .step(let step):
+            guard line.go(step) else { return }
+            refresh()
+            services.feedback.play(.pickUp)
+            services.feedback.announce(state.line.note.spoken)
         // `route(for:)` has them.
         case .openPosition, .main: break
         }
@@ -64,30 +63,10 @@ final class LessonViewModel: ObservableObject {
         }
     }
 
-    private func show(_ count: Int) {
-        guard count != played, (0...lesson.line.count).contains(count) else { return }
-        played = count
-        sprites.update(to: board)
-        refresh()
-        services.feedback.play(.pickUp)
-        services.feedback.announce(state.note.spoken)
-    }
-
-    private var board: Board { played == 0 ? lesson.start : lesson.line[played - 1].played.board }
-
     private func refresh() {
         let progress = services.graph.progressRepository.progress.value
         var next = state
-        next.board = BoardContent(position: board, sprites: sprites.all)
-        next.board.isFlipped = lesson.start.sideToMove == .black
-        next.board.lastMove = played == 0 ? nil : lesson.line[played - 1].played.move
-        next.board.lessonMarks = played == 0 ? lesson.startMarks : lesson.line[played - 1].marks
-        next.strip = PracticePresentation.strip(
-            lesson.line.enumerated().map { LineMove(id: Int32($0), played: $1.played, alternatives: []) },
-            currentIndex: played - 1
-        )
-        next.currentMove = played == 0 ? nil : Int32(played - 1)
-        next.note = next.notes[played]
+        next.line = line.state
         next.positions = LessonPresentation.positions(of: lesson, progress: progress)
         next.main = main(progress)
         if next != state { state = next }
