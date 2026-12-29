@@ -2,6 +2,12 @@
 
 One short entry per merged pull request, newest first.
 
+## Version 0.1.0 (December 2026)
+
+- **Landed:** the version is 0.1.0, the first one meant for the App Store. About has a row to rate the app. The store description names "How to approach it", and the iPad's picture of a lesson is new, because the note about AI shows in it.
+- **Deviations, follow-ups:** the row to rate the app leads nowhere until the app is in the App Store. Testers are told.
+- **Verified:** all 18 screenshots were made again and looked at. The other 17 are the same to the eye, so the old files stay. The tests of the release tools, and app tests on iOS 27.2 and 26.5. A small change, so without a review of its own.
+
 ## The App Store starts with 0.1.0 (December 2026)
 
 - **Landed:** `submit` and `store_status` take 0.1.0 as the first version for the App Store, and no longer 1.0.0. Versions below it are for TestFlight only.

@@ -6,9 +6,9 @@ enum AppInfo {
     static let issues = source.appending(path: "issues")
     /// The app that this one is based on.
     static let original = URL(string: "https://github.com/supertorpe/chessendgametraining")!
-    /// The number App Store Connect gives the app, such as "1234567890". Empty until there is one, and then the app
+    /// The number App Store Connect gave the app. Its page exists from the first release on. Without a number, the app
     /// does not ask for a rating.
-    static let appStoreID = ""
+    static let appStoreID = "6852841473"
 
     /// The App Store's page to write a review on. `nil` without an app there.
     static func reviewPage(appStoreID: String = appStoreID) -> URL? {
