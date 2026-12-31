@@ -26,7 +26,6 @@ What the code takes for granted today. Update this list in the same change that 
 - A build on TestFlight runs for up to 90 days. The beta page says so. Nothing checks this.
 - The texts for the App Store describe what the app does, and `age_rating.json` is right about its content. Nothing checks this. Their lengths are *checked by `checks_test.rb`.*
 - The screenshots for the App Store show the app as it is. They only change when `make_pictures` runs, so run it before each version that goes to the App Store, and look at them. Their positions are from lessons or mate puzzles, and the numbers in their headlines are right. *Those two are checked by `checks_test.rb`.*
-- The App Store's page for the app exists only from its first release on. "Rate the app" in About, which `AppInfo.appStoreID` switches on, leads nowhere until then.
 - `develop` goes into `master` with a merge commit, so the tags of uploads are in `master` too. *Checked by the lane `submit`.*
 - The app is free, and offered everywhere except China mainland and Vietnam. *Checked by the lanes `store_status` and `submit`.*
 

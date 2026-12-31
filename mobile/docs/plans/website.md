@@ -8,6 +8,7 @@ A small public site at `chessendgames.efedaniel.me` that the App Store listing c
 
 - The site is built, in `mobile/website`, and online. The rest of `efedaniel.me` is used for other things.
 - The page for beta testers is online, and its public link takes testers since 28 December 2026.
+- The app is in the App Store since 31 December 2026, and Home leads there.
 - The app has a privacy policy (`PrivacyPolicy.swift`), and "Report a problem" opens the repository's GitHub issues.
 - The app's look is settled: see [the iOS app plan](ios-app.md).
 
@@ -19,7 +20,7 @@ A small public site at `chessendgames.efedaniel.me` that the App Store listing c
 
 | Page | What it holds |
 | --- | --- |
-| `/` | What the app does, screenshots, "Coming soon to the App Store", a button to the beta, the source code |
+| `/` | What the app does, screenshots, a button to the App Store, a small link to the beta, the source code |
 | `/iosbeta` | How to join the beta on TestFlight, in three steps, and how to send feedback |
 | `/privacy` | The app's privacy policy, with the same words as in the app |
 | `/support` | Common questions, and how to report a problem |
@@ -44,10 +45,10 @@ A small public site at `chessendgames.efedaniel.me` that the App Store listing c
 - No previews on `workers.dev`, so no old version of the privacy policy stays readable there.
 - No analytics, no cookies and no email address.
 - The beta page has one column, like Support, and only what a tester needs to join. It promises nothing about results from the beta in the App Store version, because Apple does not promise that they stay.
+- The beta page stays after the release, for those who want new versions early. Home leads to the App Store first, and so does the beta page for everybody who only wants the app.
 - UK English, like the app.
 - The upstream project, Stockfish and GPL-3.0 are credited on every page, and the site says that the app is not upstream's.
 
 ## Open questions
 
-- What happens to the beta page and its button once the app is in the App Store.
 - An email address for support, once mail on the domain is set up.

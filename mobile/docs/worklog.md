@@ -2,6 +2,14 @@
 
 One short entry per merged pull request, newest first.
 
+## The website leads to the App Store (December 2026)
+
+- **Landed:** Home says that the app is free on the App Store, with a button to it, and has a small link to the beta. The beta page and Support lead there too. A test compares the links with the app's number in `AppInfo.swift`.
+- **Decisions:** the beta page stays, for those who want new versions early.
+- **Also:** the plans say that 0.1.0 was approved and released.
+- **Deviations, follow-ups:** none.
+- **Verified:** the website's test, and pictures of the changed pages on a desktop and a phone. A small change, so without a review of its own.
+
 ## Version 0.1.0 (December 2026)
 
 - **Landed:** the version is 0.1.0, the first one meant for the App Store. About has a row to rate the app. The store description names "How to approach it", and the iPad's picture of a lesson is new, because the note about AI shows in it.
