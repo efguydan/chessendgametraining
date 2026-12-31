@@ -7,12 +7,12 @@ Get the [iOS app](ios-app.md) to TestFlight, and later to the App Store, with on
 ## Current state
 
 - The lanes for TestFlight, for the store page and for the submission are ready. [Release](../architecture/release.md) describes them. Their checks and the unsigned release build are tried.
-- `store_status` says what App Store Connect has, and what is missing. On 28 December 2026 that was the price, the countries, the licence, the contact for App Review and the content rights. `submit` is tried with a stand-in for Apple only.
+- **Version 0.1.0 is in the App Store,** released by the owner on 31 December 2026. `submit` sent it to Apple's review two days before, and Apple had no objections.
 - The app has its record in App Store Connect since 27 December 2026, so the name is ours. `account` confirms that the key, the team and the app belong together.
 - Version 0.0.1 was uploaded on 27 December 2026, still built with Xcode 26. Signing, the upload and the tag worked. From 0.0.2 on we build with Xcode 27. `store_texts` and `store_pictures` ran on 28 December 2026 for the first time, as a trial.
 - Apple approved 0.0.2 for testers from outside on 28 December 2026, and 0.0.3 a day later. They can join with the public link.
 - The website is online, with a page for testers.
-- The screenshots are made from the app by `make_pictures`, and are in the repository. [Release](../architecture/release.md#the-screenshots) says how. Make them again from the version that goes to the App Store.
+- The screenshots are made from the app by `make_pictures`, and are in the repository. [Release](../architecture/release.md#the-screenshots) says how. Make them again from every version that goes to the App Store.
 
 ## Stages
 
@@ -21,7 +21,7 @@ Get the [iOS app](ios-app.md) to TestFlight, and later to the App Store, with on
 3. **Internal TestFlight,** from version 0.0.1 on, one version for each upload: `beta`, then the app on a real iPhone. No review by Apple. Look at iCloud between two devices, and at a crash report with readable names.
 4. **Store page:** website online, the screenshots, and the second part of the list. Set the price, the countries, the licence, the contact and the content rights now, and run `store_status`. When one of its checks is wrong, it has to show before the next stage: from the tag of 0.1.0 on, the lanes cannot be corrected for that version.
 5. **App Store candidate:** when the app has everything its first public version should have, a pull request raises `MARKETING_VERSION` to 0.1.0, and sets `AppInfo.appStoreID` for the row in About that leads to rating the app. `beta` uploads it, and it is tested on TestFlight like any other build. Then `store_texts` and `store_pictures` give the page its version.
-6. **App Store:** `store_status` until nothing is missing, then `develop` into `master`, then [`submit`](../architecture/release.md#submitting) sends that same build. If a check is wrong, never move the tag, but [submit by hand](../architecture/release.md#submitting). If something has to be fixed first, the next one is 0.1.1. The owner releases it by hand once Apple approves.
+6. **App Store:** `store_status` until nothing is missing, then `develop` into `master`, then [`submit`](../architecture/release.md#submitting) sends that same build. If a check is wrong, never move the tag, but [submit by hand](../architecture/release.md#submitting). If something has to be fixed first, the next one is 0.1.1. The owner releases it by hand once Apple approves. Done with 0.1.0. Every later version also needs `release_notes.txt`.
 
 ### Testers from outside
 
@@ -79,6 +79,7 @@ Made by the owner on 27 December 2026, unless another date is given. [ADR 0005](
 - **Licence:** our own text, because Apple's standard one contradicts the GPL.
 - **Screenshots:** six, dark, in three sizes, taken by our own script.
 - **Copyright line,** decided on 28 December 2026: "2026 Efe Ejemudaro and contributors".
+- **Countries that Apple adds later** are left out, because a game may need a licence there.
 
 ## Problems to expect
 
@@ -89,9 +90,7 @@ Made by the owner on 27 December 2026, unless another date is given. [ADR 0005](
 
 ## Open questions
 
-- **Countries that Apple adds later.** The dialog for the countries has a box for them. With it, the app would also be offered where a game may need a licence.
 - **Digital goods,** if Apple asks: whether lessons and puzzles that cost nothing count as such. There is nothing to pay in the app either way.
-- **Contact details.** Apple's minimum terms ask for the developer's name, address, telephone number and email address in the licence. The support page should also lead to a real contact, and so far has only GitHub.
-- **Trader status in the EU.** A trader's address, telephone number and email address are shown there. Apple says that a hobbyist without commercial plans may not be one, but only the owner can answer.
+- **A real contact on the support page.** So far it has only GitHub.
 - **A second set of texts in US English,** or UK English everywhere.
 - Whether a position sent to Lichess counts as collected data. Apple's [definition](https://developer.apple.com/app-store/app-privacy-details/) leaves out what is only used to answer the request. We do not know how long Lichess keeps its logs.

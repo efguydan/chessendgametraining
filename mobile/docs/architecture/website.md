@@ -22,7 +22,7 @@ The app's public website, in `mobile/website`: a few pages of plain HTML and CSS
 
 ## The iOS beta
 
-`/iosbeta` tells testers how to join on TestFlight, and Home has a button to it. Testers join with the public link of a group in App Store Connect. The [release plan](../plans/release.md#testers-from-outside) says how to get one.
+`/iosbeta` tells testers how to join on TestFlight, and Home has a small link to it. The button on Home leads to the App Store. Testers join with the public link of a group in App Store Connect. The [release plan](../plans/release.md#testers-from-outside) says how to get one.
 
 - **The link is in `iosbeta.html` only.** Without it the [test](#test) fails. Do not merge while it does: GitHub does not stop a merge when a check is red.
 - **What Apple shares about testers** is in the privacy policy, under TestFlight. The page links to that heading.
@@ -58,6 +58,7 @@ It needs nothing but Python 3, and [CI](ci.md) runs it. It fails when:
 - the privacy page and `PrivacyPolicy.swift` differ in a text, a heading or a link. "This website" at the end of the page is not in the app.
 - a link leads to a page, a file or a heading that does not exist.
 - the beta page has no invitation to TestFlight, or still has the placeholder.
+- Home, the beta page or Support has no link to our app in the App Store, by the number in `AppInfo.swift`.
 - a page loads something from another host, or has a script or a style in it, or the Content-Security-Policy no longer forbids that.
 - the two sets of dark colours differ, or a value in them does not fade.
 - the header or the footer differs between pages, apart from the mark on the current page.

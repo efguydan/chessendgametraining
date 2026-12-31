@@ -92,6 +92,5 @@ We have not seen the app on an open or half-folded phone, because only Device Hu
 
 - M. Croitor's collection, where many of the endgame positions come from, has no licence text. On 27 December 2026 the user [asked](https://github.com/mcroitor/endgame.md/issues/23) whether the app may use them, and waits for an answer. The tags match those of Harold van der Heijden's study database, so part of the collection may come from there. The owner decided on 28 December 2026 that the positions stay in the app, also for the release. The mate puzzles are GPL-3.0 and fine.
 - GPL-3.0 and the App Store's terms conflict on paper. Upstream has no objection, but Stockfish's authors cannot realistically all be asked. Lichess's GPL app also ships Stockfish on the App Store. Submit a custom GPL licence text instead of Apple's standard one.
-- Read Lichess's terms of service for use of the tablebase by other apps. We could not load the page automatically.
-- EU trader status in App Store Connect. Apple asks for it also when an app is free.
-- The name is ours in App Store Connect since 27 December 2026. It is one letter away from upstream's, so have a suffix or alternative ready in case App Review objects. The limit is 30 characters, and the name uses 23.
+- We could not load Lichess's terms of service automatically. The owner decided on 29 December 2026 that the app may use the tablebase, as upstream's app does.
+- The name is ours in App Store Connect since 27 December 2026, and Apple approved the app with it. It is one letter away from upstream's, so have a suffix or alternative ready in case somebody objects. The limit is 30 characters, and the name uses 23.
