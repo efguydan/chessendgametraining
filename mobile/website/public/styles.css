@@ -293,7 +293,7 @@ p a { padding-block: 13px; }
 
 .hero-copy .lede { margin-top: 24px; }
 
-.soon {
+.store {
   display: flex;
   align-items: center;
   gap: 18px;
@@ -304,7 +304,7 @@ p a { padding-block: 13px; }
   letter-spacing: -.01em;
 }
 
-.soon img {
+.store img {
   flex: none;
   width: 64px;
   height: 64px;
@@ -312,6 +312,11 @@ p a { padding-block: 13px; }
 }
 
 .hero-copy .main-button { margin-top: 28px; }
+
+.early {
+  margin-top: 18px;
+  color: var(--ink2);
+}
 
 .board {
   width: 100%;
@@ -531,7 +536,7 @@ p a { padding-block: 13px; }
 
   .hero-copy { padding: 24px var(--gutter) 40px; }
 
-  .soon { margin-top: 32px; }
+  .store { margin-top: 32px; }
 
   .goal { padding: 16px var(--gutter) 0; }
 
@@ -569,13 +574,13 @@ p a { padding-block: 13px; }
 
   .hero-copy .lede { margin-top: 16px; }
 
-  .soon {
+  .store {
     gap: 14px;
     margin-top: 28px;
     font-size: 1.1875rem;
   }
 
-  .soon img {
+  .store img {
     width: 52px;
     height: 52px;
     border-radius: 12px;

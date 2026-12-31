@@ -123,6 +123,13 @@ class SiteTest(unittest.TestCase):
             "it with the public link from App Store Connect, https://testflight.apple.com/join/ and a code.",
         )
 
+    def test_links_to_the_app_store_lead_to_our_app(self):
+        number = re.search(r'let appStoreID = "(\d+)"', (ABOUT / "AppInfo.swift").read_text(encoding="utf-8"))[1]
+        for page in ("/", "/iosbeta", "/support"):
+            links = [tag["attributes"].get("href", "") for tag in Tags(PAGES[page]).found if tag["tag"] == "a"]
+            with self.subTest(page=page):
+                self.assertIn(f"https://apps.apple.com/app/id{number}", links)
+
     def test_nothing_comes_from_another_host_or_is_inline(self):
         for page, source in PAGES.items():
             for tag in Tags(source).found:
