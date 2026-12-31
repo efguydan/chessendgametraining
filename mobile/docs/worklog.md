@@ -2,6 +2,12 @@
 
 One short entry per merged pull request, newest first.
 
+## One button to the App Store (December 2026)
+
+- **Landed:** on Home, the button "Get it on the App Store" stands where the icon and the line "Free on the App Store" were. The owner asked for it.
+- **Deviations, follow-ups:** none.
+- **Verified:** the website's test, and pictures on a desktop and a phone. A small change, so without a review of its own.
+
 ## The website leads to the App Store (December 2026)
 
 - **Landed:** Home says that the app is free on the App Store, with a button to it, and has a small link to the beta. The beta page and Support lead there too. A test compares the links with the app's number in `AppInfo.swift`.
