@@ -7,8 +7,8 @@ One short entry per merged pull request, newest first.
 - **Landed:** after stepping back to the opponent's turn, the player can no longer move the opponent's pieces. That happened by mistake, and the result then did not count. Only "Move both sides" in the menu allows it. The player can still let the opponent move, step on or solve.
 - **Decisions:** the owner asked for it. Hint rests on the opponent's turn too, because it would show a move that nobody can play.
 - **Deviations, follow-ups:** none.
-- **Review:** REVIEW
-- **Verified:** VERIFIED
+- **Review:** nothing serious. Two tests no longer proved what their names say: one is gone, and the other covers both sides' turns now.
+- **Verified:** the shared tests, and app tests on iOS 27.2 and 26.5. Not verified: a real device.
 
 ## One button to the App Store (December 2026)
 
