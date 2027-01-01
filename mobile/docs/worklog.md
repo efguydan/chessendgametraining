@@ -2,6 +2,14 @@
 
 One short entry per merged pull request, newest first.
 
+## Only your own pieces (January 2027)
+
+- **Landed:** after stepping back to the opponent's turn, the player can no longer move the opponent's pieces. That happened by mistake, and the result then did not count. Only "Move both sides" in the menu allows it. The player can still let the opponent move, step on or solve.
+- **Decisions:** the owner asked for it. Hint rests on the opponent's turn too, because it would show a move that nobody can play.
+- **Deviations, follow-ups:** none.
+- **Review:** REVIEW
+- **Verified:** VERIFIED
+
 ## One button to the App Store (December 2026)
 
 - **Landed:** on Home, the button "Get it on the App Store" stands where the icon and the line "Free on the App Store" were. The owner asked for it.

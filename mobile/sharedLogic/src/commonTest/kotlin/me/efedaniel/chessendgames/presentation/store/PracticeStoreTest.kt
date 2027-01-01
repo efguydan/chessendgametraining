@@ -505,12 +505,28 @@ class PracticeStoreTest {
         harness.settle()
         assertTrue(harness.state.canRequestReply)
 
+        harness.act(PracticeUiAction.SetManual(true))
         harness.store.onAction(PracticeUiAction.RequestHint)
         runCurrent()
         assertEquals(PracticeActivity.FINDING_HINT, harness.state.activity)
         harness.act(PracticeUiAction.Stop)
         assertEquals(2, engine.searches.size)
-        assertTrue(harness.state.canRequestReply)
+        assertEquals(listOf("Kf7"), harness.sans)
+    }
+
+    @Test
+    fun aHintForTheOpponentEndsWithMovingBothSides() = runTest {
+        val engine = FakePlatformEngine()
+        val harness = PracticeHarness(this, MATE_IN_TWO, PlatformChessEngine(engine))
+        harness.act(PracticeUiAction.SetManual(true))
+        harness.play("f6f7")
+        harness.store.onAction(PracticeUiAction.RequestHint)
+        runCurrent()
+        assertEquals(PracticeActivity.FINDING_HINT, harness.state.activity)
+        harness.store.onAction(PracticeUiAction.SetManual(false))
+        runCurrent()
+        assertEquals(PracticeActivity.REPLYING, harness.state.activity)
+        assertFalse(harness.state.isAssisted)
     }
 
     @Test
@@ -553,6 +569,7 @@ class PracticeStoreTest {
         // On the opponent's turn it is their move that is looked for.
         harness.act(PracticeUiAction.StepBack)
         harness.act(PracticeUiAction.StepBack)
+        harness.act(PracticeUiAction.SetManual(true))
         engine.limits.clear()
         harness.act(PracticeUiAction.RequestHint)
         assertEquals(listOf(reply), engine.limits)
@@ -686,7 +703,7 @@ class PracticeStoreTest {
         assertFalse(harness.state.canRequestReply, "it is the player's turn")
         harness.play("f6f7")
         harness.act(PracticeUiAction.StepBack)
-        assertTrue(harness.state.canRequestReply && harness.state.canMove)
+        assertTrue(harness.state.canRequestReply)
 
         harness.store.onAction(PracticeUiAction.RequestReply)
         assertEquals(PracticeActivity.REPLYING, harness.state.activity)
@@ -715,12 +732,31 @@ class PracticeStoreTest {
     }
 
     @Test
-    fun playerCanMoveForTheOpponentInstead() = runTest {
+    fun onlyMovingBothSidesLetsThePlayerMoveForTheOpponent() = runTest {
         val harness = harness(MATE_IN_TWO, 1 to "h8h7")
         harness.play("f6f7")
         harness.act(PracticeUiAction.StepBack)
+        assertFalse(harness.state.canMove || harness.state.canRequestHint)
+        assertTrue(harness.state.legalMoves.isEmpty())
+        harness.act(PracticeUiAction.Play(Move.of("h8h7")!!))
+        harness.act(PracticeUiAction.RequestHint)
+        assertEquals(0, harness.state.currentIndex)
+        assertFalse(harness.state.isAssisted)
+
+        harness.act(PracticeUiAction.SetManual(true))
+        assertTrue(harness.state.canMove)
         harness.play("h8h7")
+        assertEquals(1, harness.state.currentIndex)
         assertTrue(harness.state.isAssisted)
+    }
+
+    @Test
+    fun solvingCanBeginOnTheOpponentsTurn() = runTest {
+        val harness = harness(MATE_IN_TWO, 1 to "h8h7", 2 to "g1h1")
+        harness.play("f6f7")
+        harness.act(PracticeUiAction.StepBack)
+        harness.act(PracticeUiAction.Solve)
+        assertEquals(listOf("Kf7", "Kh7", "Qh1#"), harness.sans)
     }
 
     @Test
