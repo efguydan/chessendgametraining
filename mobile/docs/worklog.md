@@ -2,6 +2,12 @@
 
 One short entry per merged pull request, newest first.
 
+## No layout for a half-folded iPhone Duo (January 2027)
+
+- **Decisions:** the owner dropped it. Half folded, the app keeps the layout for the open phone. We know of no rule by Apple that asks for more. From April 2027 it wants screenshots of the iPhone Duo, and those do not need it.
+- **Also:** the unfinished branch is deleted. It was never on GitHub.
+- **Verified:** nothing to check, because only documents changed.
+
 ## A test that always failed on GitHub (January 2027)
 
 - **Landed:** the macOS checks can pass again. Since the short lessons, one test failed on every Mac that GitHub gave us. It expected a notice at once, which comes a moment later in a window without a scene. Now it checks that the notice comes before the screen is gone.
