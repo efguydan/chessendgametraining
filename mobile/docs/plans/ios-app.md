@@ -77,16 +77,16 @@ Each stage ends in something that can be run and reviewed.
 
 ## iPhone Duo
 
-The owner approved a design for it on 28 December 2026. Version 0.0.3 has its first part, and the half-folded phone comes after that version. It uses the layouts that iPads and phones on their side have already, with as few special cases as possible.
+The owner approved a design for it on 28 December 2026, and it is built since version 0.0.3. It uses the layouts that iPads and phones on their side have already, with as few special cases as possible.
 
-1. **The layouts for both displays** are built. [What the app does on each](../architecture/ios.md#iphone-duo).
-2. **The fold** comes after version 0.0.3, as the owner decided on 28 December 2026. Half folded, the board stays on one side of it. Like a book, the board ends at the fold and the controls start after it. Like a laptop, the board stands above the fold, and the controls stay where they are below it. The board gets smaller for that, but it does not jump. iOS 27.1 tells where the fold is, only while the phone is half folded, as a `ReservedRegion`.
+- **Closed and open,** the app has a layout for each display. [What it does on each](../architecture/ios.md#iphone-duo).
+- **Half folded,** it keeps the layout for the open phone, so the board can lie across the fold. The owner dropped a layout of its own on 1 January 2027: we know of no rule by Apple that asks for one, and keeping the reader's place in a lesson made it complicated. iOS 27.1 would tell where the fold is, as a `ReservedRegion`.
 
 The layouts follow the space and not the device, so windows on an iPad change as well. In one that is up to 925 points wide and at least 500 high, the controls beside the board were too narrow. The board makes room for them: it has 352 points instead of 397 in a window 640 wide, 387 instead of 436 at 704, and 448 instead of 496 at 800.
 
 Practice keeps a menu of its own behind the three dots. Apple asks for its `ToolbarOverflowMenu` there, but on other iPhones and iPads its button has black dots instead of the theme's colour, and VoiceOver says "More" instead of "More options".
 
-We have not seen the app on an open or half-folded phone, because only Device Hub can open and fold a simulator with iOS 27.2. Xcode 27.3 also has `XCUIHinge` for UI tests, which that simulator does not support. Somebody should fold the app in Device Hub before the second part is released.
+We have not seen the app on an open or half-folded phone, because only Device Hub can open and fold a simulator with iOS 27.2. Xcode 27.3 also has `XCUIHinge` for UI tests, which that simulator does not support. The screenshots that Apple wants from April 2027 need an open phone, so look at the app there then.
 
 ## Open questions
 
