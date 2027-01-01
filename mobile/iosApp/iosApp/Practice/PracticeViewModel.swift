@@ -465,7 +465,7 @@ final class PracticeViewModel {
         next.activity = shared.activity
         next.isAskingToFinish = shared.isAskingToSolveTrivialPosition
         next.isManual = shared.isManual
-        next.canSolve = shared.canMove || shared.activity == .replying
+        next.canSolve = shared.canMove || shared.canRequestReply || shared.activity == .replying
         next.canRequestHint = shared.canRequestHint
         // In a lesson it also brings the sentence back.
         next.canRestart = !shared.line.isEmpty || shared.isAssisted || shared.isManual || start.isInLesson && hasPlayed

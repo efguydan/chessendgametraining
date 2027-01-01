@@ -69,7 +69,7 @@ public data class PracticeUiState(
     val canMove: Boolean,
     /**
      * It is the opponent's turn and nothing is coming, as after stepping back or a failed search. The player can ask
-     * for a reply with [PracticeUiAction.RequestReply], or move for the opponent.
+     * for a reply with [PracticeUiAction.RequestReply]. Only [isManual] lets them move for the opponent.
      */
     val canRequestReply: Boolean,
     val canStepBack: Boolean,

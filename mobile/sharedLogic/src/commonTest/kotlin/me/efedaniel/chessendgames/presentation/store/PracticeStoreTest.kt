@@ -161,26 +161,33 @@ class PracticeStoreTest {
 
     @Test
     fun nothingElseWorksUntilTheAnswer() = runTest {
-        val harness = harness(ALMOST_TRIVIAL, 1 to "h8h7", 3 to "h7h8")
-        harness.play("g1g2")
-        val asked = harness.state
-        assertTrue(asked.isAskingToSolveTrivialPosition)
-        val ignored = listOf(
-            PracticeUiAction.StepBack, PracticeUiAction.GoToStart, PracticeUiAction.RemoveMove(asked.line.first().id),
-            PracticeUiAction.RequestHint, PracticeUiAction.Solve, PracticeUiAction.RequestReply, PracticeUiAction.Stop,
-            PracticeUiAction.Play(Move.of("h8h7")!!),
-        )
-        for (action in ignored) {
-            harness.act(action)
-            assertEquals(asked, harness.state, "$action")
-        }
+        for (isPlayersTurn in listOf(false, true)) {
+            val harness = harness(ALMOST_TRIVIAL, 1 to "h8h7", 3 to "h7h8")
+            // The question does not come while the player moves both sides, and so only after the next reply.
+            harness.act(PracticeUiAction.SetManual(isPlayersTurn))
+            harness.play("g1g2")
+            harness.act(PracticeUiAction.SetManual(false))
+            val asked = harness.state
+            assertTrue(asked.isAskingToSolveTrivialPosition)
+            assertEquals(isPlayersTurn, asked.board.sideToMove == Side.WHITE)
+            val ignored = listOf(
+                PracticeUiAction.StepBack, PracticeUiAction.GoToStart,
+                PracticeUiAction.RemoveMove(asked.line.first().id), PracticeUiAction.RequestHint,
+                PracticeUiAction.Solve, PracticeUiAction.RequestReply, PracticeUiAction.Stop,
+                PracticeUiAction.Play(asked.board.legalMoves().first()),
+            )
+            for (action in ignored) {
+                harness.act(action)
+                assertEquals(asked, harness.state, "$action")
+            }
 
-        // Only restarting does, and the next attempt asks again.
-        harness.act(PracticeUiAction.Restart)
-        assertFalse(harness.state.isAskingToSolveTrivialPosition)
-        assertTrue(harness.state.canMove && harness.state.line.isEmpty())
-        harness.play("g1g2")
-        assertTrue(harness.state.isAskingToSolveTrivialPosition)
+            // Only restarting does, and the next attempt asks again.
+            harness.act(PracticeUiAction.Restart)
+            assertFalse(harness.state.isAskingToSolveTrivialPosition)
+            assertTrue(harness.state.canMove && harness.state.line.isEmpty())
+            harness.play("g1g2")
+            assertTrue(harness.state.isAskingToSolveTrivialPosition)
+        }
     }
 
     @Test
@@ -492,25 +499,18 @@ class PracticeStoreTest {
     }
 
     @Test
-    fun stoppingAHintDoesNotMakeTheOpponentMove() = runTest {
+    fun aHintForTheOpponentEndsWithMovingBothSides() = runTest {
         val engine = FakePlatformEngine()
         val harness = PracticeHarness(this, MATE_IN_TWO, PlatformChessEngine(engine))
         harness.act(PracticeUiAction.SetManual(true))
         harness.play("f6f7")
-        harness.act(PracticeUiAction.StepBack)
-        harness.act(PracticeUiAction.StepForward)
-        harness.store.onAction(PracticeUiAction.SetManual(false))
-        runCurrent()
-        engine.searches.single().completion.failed()
-        harness.settle()
-        assertTrue(harness.state.canRequestReply)
-
         harness.store.onAction(PracticeUiAction.RequestHint)
         runCurrent()
         assertEquals(PracticeActivity.FINDING_HINT, harness.state.activity)
-        harness.act(PracticeUiAction.Stop)
-        assertEquals(2, engine.searches.size)
-        assertTrue(harness.state.canRequestReply)
+        harness.store.onAction(PracticeUiAction.SetManual(false))
+        runCurrent()
+        assertEquals(PracticeActivity.REPLYING, harness.state.activity)
+        assertFalse(harness.state.isAssisted)
     }
 
     @Test
@@ -553,6 +553,7 @@ class PracticeStoreTest {
         // On the opponent's turn it is their move that is looked for.
         harness.act(PracticeUiAction.StepBack)
         harness.act(PracticeUiAction.StepBack)
+        harness.act(PracticeUiAction.SetManual(true))
         engine.limits.clear()
         harness.act(PracticeUiAction.RequestHint)
         assertEquals(listOf(reply), engine.limits)
@@ -686,7 +687,7 @@ class PracticeStoreTest {
         assertFalse(harness.state.canRequestReply, "it is the player's turn")
         harness.play("f6f7")
         harness.act(PracticeUiAction.StepBack)
-        assertTrue(harness.state.canRequestReply && harness.state.canMove)
+        assertTrue(harness.state.canRequestReply)
 
         harness.store.onAction(PracticeUiAction.RequestReply)
         assertEquals(PracticeActivity.REPLYING, harness.state.activity)
@@ -715,12 +716,31 @@ class PracticeStoreTest {
     }
 
     @Test
-    fun playerCanMoveForTheOpponentInstead() = runTest {
+    fun onlyMovingBothSidesLetsThePlayerMoveForTheOpponent() = runTest {
         val harness = harness(MATE_IN_TWO, 1 to "h8h7")
         harness.play("f6f7")
         harness.act(PracticeUiAction.StepBack)
+        assertFalse(harness.state.canMove || harness.state.canRequestHint)
+        assertTrue(harness.state.legalMoves.isEmpty())
+        harness.act(PracticeUiAction.Play(Move.of("h8h7")!!))
+        harness.act(PracticeUiAction.RequestHint)
+        assertEquals(0, harness.state.currentIndex)
+        assertFalse(harness.state.isAssisted)
+
+        harness.act(PracticeUiAction.SetManual(true))
+        assertTrue(harness.state.canMove)
         harness.play("h8h7")
+        assertEquals(1, harness.state.currentIndex)
         assertTrue(harness.state.isAssisted)
+    }
+
+    @Test
+    fun solvingCanBeginOnTheOpponentsTurn() = runTest {
+        val harness = harness(MATE_IN_TWO, 1 to "h8h7", 2 to "g1h1")
+        harness.play("f6f7")
+        harness.act(PracticeUiAction.StepBack)
+        harness.act(PracticeUiAction.Solve)
+        assertEquals(listOf("Kf7", "Kh7", "Qh1#"), harness.sans)
     }
 
     @Test

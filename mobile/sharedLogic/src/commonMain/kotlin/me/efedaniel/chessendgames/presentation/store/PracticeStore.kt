@@ -100,9 +100,12 @@ public class PracticeStore internal constructor(
 
     private val practiceSettings: PracticeSettings get() = settings.settings.value.practice
     private val end: GameEnd? get() = tree.game.end(practiceSettings.countsRepetition)
-    private val canMove: Boolean
+
+    /** The game can go on, and nothing is coming by itself. */
+    private val isWaiting: Boolean
         get() = activity == PracticeActivity.IDLE && !isAskingToSolveTrivialPosition && end == null
-    private val canRequestReply: Boolean get() = canMove && !isManual && tree.board.sideToMove != player
+    private val canMove: Boolean get() = isWaiting && (isManual || tree.board.sideToMove == player)
+    private val canRequestReply: Boolean get() = isWaiting && !canMove
 
     /** The engine is looking for a move for the player, and not for the opponent. */
     private val isHelping: Boolean
@@ -143,7 +146,7 @@ public class PracticeStore internal constructor(
             PracticeUiAction.RequestReply -> replyIfNeeded()
             PracticeUiAction.RequestHint -> if (canMove && !isHintResting) think(PracticeActivity.FINDING_HINT)
             PracticeUiAction.Solve ->
-                if (canMove || activity == PracticeActivity.REPLYING) think(PracticeActivity.SOLVING)
+                if (isWaiting || activity == PracticeActivity.REPLYING) think(PracticeActivity.SOLVING)
             PracticeUiAction.Stop -> stop()
             is PracticeUiAction.SetManual -> setManual(action.isManual)
             is PracticeUiAction.AnswerTrivialSolve -> answerTrivialSolve(action.isAccepted)
@@ -212,7 +215,11 @@ public class PracticeStore internal constructor(
             if (activity == PracticeActivity.REPLYING) stopThinking()
             keepPremoves(0)
         }
-        if (!manual) replyIfNeeded()
+        if (!manual) {
+            // A hint for the opponent is of no use any more.
+            if (activity == PracticeActivity.FINDING_HINT && tree.board.sideToMove != player) stopThinking()
+            replyIfNeeded()
+        }
     }
 
     private fun answerTrivialSolve(isAccepted: Boolean) {
