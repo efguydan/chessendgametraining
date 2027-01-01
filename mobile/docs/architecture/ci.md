@@ -88,4 +88,4 @@ SIMCTL_CHILD_DYLD_LIBRARY_PATH="$app:$sdk/usr/lib" \
   xcrun simctl spawn 'iPhone 18 Pro' "$sdk/Library/Xcode/Agents/xctest" "$app/PlugIns/iosAppTests.xctest"
 ```
 
-The app itself does not start this way, so `Bundle.main` is not the app's. Tests use `Bundle(for: AppServices.self)`.
+The app itself does not start this way, so `Bundle.main` is not the app's. Tests use `Bundle(for: AppServices.self)`. Without a running app, windows also behave a little differently: SwiftUI tells a window without a scene of a change at once, and on GitHub a moment later. A test that looks too early then passes here and fails there.
