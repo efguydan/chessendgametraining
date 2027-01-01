@@ -586,7 +586,8 @@ class StorePageTest < Minitest::Test
     assert_problem(/keywords not there/, texts: { "keywords" => " " })
     assert_remark(/description not as in the repository/, texts: { "description" => "Something else" })
     assert_empty page(texts: { "description" => TEXTS["description"].gsub("\n", "\r\n") }).remarks
-    assert_problem(/release_notes not there/, update: true)
+    assert_problem(/release_notes not there/, update: true, texts: { "release_notes" => nil })
+    assert_empty page(update: true, texts: { "release_notes" => "Something new" }).problems
   end
 
   def test_screenshots_are_counted_and_compared

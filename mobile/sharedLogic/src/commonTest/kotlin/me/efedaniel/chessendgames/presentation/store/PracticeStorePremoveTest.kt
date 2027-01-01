@@ -471,7 +471,9 @@ class PracticeStorePremoveTest {
                 if (isReplyShown) pass(THINKING)
                 harness.act(PracticeUiAction.StepBack)
                 assertTrue(harness.queued.isEmpty())
-                assertTrue(harness.state.canMove)
+                // Before the reply it is the opponent's turn, and at the start the player's.
+                assertEquals(isReplyShown, harness.state.canRequestReply)
+                assertEquals(!isReplyShown, harness.state.canMove)
                 assertEquals(if (isReplyShown) 0 else -1, harness.state.currentIndex)
                 assertEquals(if (isReplyShown) 2 else 1, harness.sans.size, "nothing arrives later")
             }

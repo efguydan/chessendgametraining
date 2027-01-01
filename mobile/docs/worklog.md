@@ -2,6 +2,20 @@
 
 One short entry per merged pull request, newest first.
 
+## Version 0.1.1 (January 2027)
+
+- **Landed:** the version is 0.1.1. Testers read what is new, and the App Store has a text for it too, which every version after the first needs.
+- **Deviations, follow-ups:** none.
+- **Verified:** the tests of the release tools, and an unsigned release build. The screenshots were made again and compared with the old ones: 12 are identical, and in the other six nothing visible changed, so the old files stay. A small change, so without a review of its own.
+
+## Only your own pieces (January 2027)
+
+- **Landed:** after stepping back to the opponent's turn, the player can no longer move the opponent's pieces. That happened by mistake, and the result then did not count. Only "Move both sides" in the menu allows it. The player can still let the opponent move, step on or solve.
+- **Decisions:** the owner asked for it. Hint rests on the opponent's turn too, because it would show a move that nobody can play.
+- **Deviations, follow-ups:** none.
+- **Review:** nothing serious. Two tests no longer proved what their names say: one is gone, and the other covers both sides' turns now.
+- **Verified:** the shared tests, and app tests on iOS 27.2 and 26.5. Not verified: a real device.
+
 ## One button to the App Store (December 2026)
 
 - **Landed:** on Home, the button "Get it on the App Store" stands where the icon and the line "Free on the App Store" were. The owner asked for it.

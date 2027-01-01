@@ -327,6 +327,25 @@ struct PracticeViewModelTests {
         }
     }
 
+    @Test func onlyMovingBothSidesMovesTheOpponentsPieces() async throws {
+        engine.replies = ["d7e6"]
+        try await practise(Self.queenEnding) { model, _ in
+            play("c1", "g5", in: model)
+            try await eventually("the reply arrives") { model.state.strip.count == 2 }
+            model.send(.step(.back))
+            #expect(model.state.status.title == "Black to move")
+            #expect(model.state.status.offersReply)
+            #expect(model.state.canUseSolve && !model.state.canUseHint)
+            play("d7", "c6", in: model)
+            #expect(model.state.board.selected == nil)
+            #expect(model.state.strip.map(\.san) == ["Qg5", "Ke6"])
+
+            model.send(.setManual(true))
+            play("d7", "c6", in: model)
+            #expect(model.state.strip.map(\.san) == ["Qg5", "Kc6"])
+        }
+    }
+
     @Test func aFailedSearchOffersToAskAgain() async throws {
         engine.fails = true
         try await practise(Self.queenEnding) { model, _ in
