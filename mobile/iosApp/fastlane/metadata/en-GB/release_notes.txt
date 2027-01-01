@@ -1,0 +1,3 @@
+When you step back to your opponent's turn, their pieces now stay where they are. Before, you could move one by mistake, and your result did not count.
+
+To move both sides yourself, switch on "Move both sides" in the menu.
