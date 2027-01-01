@@ -2,6 +2,13 @@
 
 One short entry per merged pull request, newest first.
 
+## A test that always failed on GitHub (January 2027)
+
+- **Landed:** the macOS checks can pass again. Since the short lessons, one test failed on every Mac that GitHub gave us. It expected a notice at once, which comes a moment later in a window without a scene. Now it checks that the notice comes before the screen is gone.
+- **Also:** the app was never affected: in its own window the notice comes at once. The failures were overlooked, because most red runs are only those without a Mac.
+- **Deviations, follow-ups:** none.
+- **Verified:** app tests on iOS 27.2 and 26.5 on the owner's Mac. In a small app of its own, which runs as on GitHub, the new check passes, and it fails when the notice comes only at the end. Not verified: a run on GitHub, which needs one of its Macs. A small change, so without a review of its own.
+
 ## Version 0.1.1 (January 2027)
 
 - **Landed:** the version is 0.1.1. Testers read what is new, and the App Store has a text for it too, which every version after the first needs.

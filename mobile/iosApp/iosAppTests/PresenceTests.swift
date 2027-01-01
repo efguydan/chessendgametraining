@@ -6,7 +6,13 @@ import Testing
 struct PresenceTests {
     @Test func aScreenIsCoveredUntilTheWayBackHasEnded() async throws {
         var covered: [Bool] = []
-        let screen = UIHostingController(rootView: Color.clear.onCover { covered.append($0) })
+        var isGone = false
+        var wasGoneWhenTold: Bool?
+        let screen = Screen(rootView: AnyView(Color.clear.onCover {
+            covered.append($0)
+            if $0 { wasGoneWhenTold = isGone }
+        }))
+        screen.onGone = { isGone = true }
         let navigation = UINavigationController(rootViewController: screen)
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 300, height: 600))
         window.rootViewController = navigation
@@ -18,7 +24,9 @@ struct PresenceTests {
 
         navigation.pushViewController(UIViewController(), animated: true)
         window.beginTransition()
-        #expect(covered == [true], "at the start of the way out")
+        // In a running app, SwiftUI tells a window without a scene a moment later.
+        try await eventually("the screen is covered") { covered == [true] }
+        #expect(wasGoneWhenTold == false, "on the way out, and not at its end")
         try await eventually("the other screen shows") { !navigation.isBusy }
 
         navigation.popViewController(animated: true)
@@ -49,6 +57,15 @@ struct PresenceTests {
         window.beginTransition()
         #expect(works == true, "it may be this very swipe")
         try await eventually("off again") { works == false }
+    }
+}
+
+private final class Screen: UIHostingController<AnyView> {
+    var onGone: () -> Void = {}
+
+    override func viewDidDisappear(_ animated: Bool) {
+        onGone()
+        super.viewDidDisappear(animated)
     }
 }
 
